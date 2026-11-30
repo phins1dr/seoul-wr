@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>휠체어럭비 퀴즈 챔피언십</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6f7f9">
+<meta name="description" content="Wheelchair Rugby Quiz Championship — call the 2026 WWR casebook situations, climb the referee path, and top the weekly ranking. 휠체어럭비 판정 퀴즈.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="휠체어럭비 퀴즈 챔피언십 · Wheelchair Rugby Quiz Championship">
+<meta property="og:description" content="내 심판 실력, 몇 점일까? How sharp is your referee eye? 2026 WWR Casebook quiz">
+<meta property="og:image" content="https://phins1dr.github.io/seoul-wr/academy/quiz/og-quiz.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="fonts/gothic-a1-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="landing.css">
+<link rel="stylesheet" href="share.css">
+</head>
+<body>
+<div id="loadError" class="load-error" hidden></div>
+
+<!-- ================= 랜딩(소개) 덮개: 시작을 누르면 아래 앱이 그대로 보인다 ================= -->
+<div id="landing" class="landing" hidden role="dialog" aria-modal="true" aria-labelledby="lpTitle">
+  <div class="lp-hero"><div class="lp-hero-in">
+    <div class="lp-top">
+      <span class="lp-logo" id="lpLogo">휠체어럭비 퀴즈 챔피언십</span>
+      <div class="lp-lang" role="group" aria-label="Language">
+        <button type="button" id="lpLang-ko" aria-pressed="true">한</button>
+        <button type="button" id="lpLang-en" aria-pressed="false">EN</button>
+        <span id="lpJp" aria-disabled="true">日本語 準備中</span>
+        <button type="button" id="lpClose" class="lp-close" hidden aria-label="닫기">×</button>
+      </div>
+    </div>
+    <div class="lp-main">
+      <h1 class="lp-title" id="lpTitle">내 심판 실력,<br><em>몇 점일까?</em></h1>
+      <p class="lp-sub" id="lpSub"></p>
+      <div class="lp-facts">
+        <div><b id="lpQ">–</b><span id="lpQL">문항</span></div>
+        <div><b id="lpG">–</b><span id="lpGL">등급</span></div>
+        <div><b id="lpB">–</b><span id="lpBL">배지</span></div>
+      </div>
+    </div>
+  </div></div>
+  <div class="lp-wrap">
+    <details class="lp-aca"><summary id="lpAcaS">아카데미에서 더 배우기 · 준비 중</summary><p id="lpAcaB"></p></details>
+  </div>
+  <div class="lp-cta"><div class="lp-cta-in">
+    <button class="lp-start" id="lpStart" type="button">지금 시작하기</button>
+    <p class="lp-src" id="lpSrc">2026 WWR 공식 케이스북 기준</p>
+    <!-- 시작을 누른 뒤 나오는 닉네임 단계 (건너뛰기 가능) -->
+    <div class="lp-nick" id="lpNickStep" hidden>
+      <label class="lp-nick-l" for="lpNick"><span id="lpNickL">닉네임</span><span class="lp-chip" id="lpNickChip">선택</span></label>
+      <input class="lp-nick-i" id="lpNick" type="text" maxlength="14" autocomplete="off" placeholder="예: 서울 감독">
+      <p class="lp-nick-h" id="lpNickH" role="status"></p>
+      <p class="lp-nick-s" id="lpNickS">건너뛰면 순위에는 오르지 않아요</p>
+      <button class="lp-start" id="lpNickGo" type="button">시작하기</button>
+      <button class="lp-skip" id="lpNickSkip" type="button">건너뛰고 시작</button>
+    </div>
+  </div></div>
+</div>
+
+<main id="app">
+
+  <!-- ================= 홈 (게임 우선) ================= -->
+  <section class="view" id="view-home">
+    <header class="home-head">
+      <div class="home-top">
+        <h1 class="home-title-sm">휠체어럭비 <span>퀴즈 챔피언십</span> <b>2026 WWR</b></h1>
+        <div class="lang-switch" role="group" aria-label="Language"><button type="button" data-lang="ko">한</button><button type="button" data-lang="en">EN</button></div>
+      </div>
+      <button class="hello" id="helloBar" type="button" aria-label="내 기록 보기">
+        <span class="hello-art" id="helloArt"></span>
+        <span class="hello-txt">
+          <b class="hello-name" id="helloName">처음 오셨네요 👋</b>
+          <span class="hello-meta" id="helloMeta">기록심 · 0점</span>
+        </span>
+        <span class="hello-rank" id="helloRank" hidden><small>이번 주</small><b>—</b></span>
+      </button>
+      <div class="nick-row hello-join" id="homeNickRow">
+        <input id="homeNick" class="rank-input" type="text" maxlength="14" placeholder="닉네임 (예: 서울 감독)" autocomplete="off" aria-label="닉네임">
+        <button class="btn primary" id="homeNickSave" type="button">랭킹 참가</button>
+      </div>
+    </header>
+
+    <!-- 게임: 첫 화면의 주인공 -->
+    <section class="game-card">
+      <p class="game-kicker">TODAY'S CHALLENGE</p>
+      <p class="game-state" id="homeDailyState">오늘의 10문제</p>
+      <button class="btn primary big" id="btnDaily" type="button">오늘의 10문제 도전</button>
+      <p class="mode-desc">하루 동안 고정된 10문제입니다. 누구나 같은 문제를 풀고, 풀면 연속 도전일수에 반영됩니다.</p>
+      <p class="game-note" id="dailyNote"></p>
+      <div class="game-sub">
+        <button class="btn" id="btnRandom" type="button">전체 랜덤 10문제</button>
+        <button class="btn ghost" id="btnResume" type="button" hidden>이어풀기</button>
+      </div>
+      <p class="mode-desc">풀 때마다 새로 섞입니다. 연속 도전일수에는 반영되지 않지만, 맞힌 문항은 등급과 경험치에 똑같이 쌓입니다.</p>
+    </section>
+
+    <button class="text-link intro-link" id="btnIntro" type="button">ⓘ 설명 다시 보기</button>
+
+    <!-- 심판 사다리 -->
+    <section class="home-rank ladder-card">
+      <div class="home-rank-head">
+        <p class="game-kicker">REFEREE PATH</p>
+        <button class="text-link" id="btnHomeLadder" type="button">사다리 전체 →</button>
+      </div>
+      <p class="rank-level" id="homeLadTitle">기록심</p>
+      <p class="lad-tier" id="homeLadTier"></p>
+      <ol class="lad-steps" id="homeLadSteps" aria-label="심판 등급 단계"></ol>
+      <p class="rank-next" id="homeLadNext"></p>
+      <div class="level-bar"><span id="homeLadBar"></span></div>
+      <p class="lad-count" id="homeLadCount"></p>
+      <button class="btn primary big" id="homeBtnExam" type="button">승급 시험 보기</button>
+      <p class="lad-goal">최종 목표 <b>WWR 월드 레퍼리</b> → 명예의 전당. 영어로 월드까지 가면 <b>👑 최고 배지</b></p>
+    </section>
+
+    <!-- 공유 랭킹 -->
+    <section class="home-rank" id="homeRankCard">
+      <div class="home-rank-head">
+        <p class="game-kicker">RANKING</p>
+        <button class="text-link" id="btnHomeRank" type="button">전체 순위 →</button>
+      </div>
+      <div class="rank-tabs" id="homeRankTabs" role="tablist">
+        <button type="button" role="tab" data-tab="week">이번 주</button>
+        <button type="button" role="tab" data-tab="all">역대</button>
+        <button type="button" role="tab" data-tab="hall">명예의 전당</button>
+      </div>
+      <div class="rank-mini" id="homeRankBoard"></div>
+      <p class="rank-note" id="homeRankStatus"></p>
+      <p class="rank-calc">경험치 = 정답 10점 + 연속 정답 보너스(최대 +10) + 승급 시험 합격 50점. 같은 문항은 하루 한 번만 점수가 붙고, 이번 주 순위는 월요일에 새로 시작합니다.</p>
+    </section>
+
+    <!-- 배지·최근 기록 한 줄 -->
+    <div class="mini-row">
+      <button class="mini-card" id="btnHomeBadges" type="button">
+        <span class="mini-label">배지</span>
+        <span class="mini-value" id="homeBadgeCount">0 / 18</span>
+        <span class="mini-sub" id="homeBadgeStrip">아직 없음</span>
+      </button>
+      <div class="mini-card static">
+        <span class="mini-label">최근 기록</span>
+        <span class="mini-value" id="homeRecent">아직 기록 없음</span>
+        <span class="mini-sub" id="homeSolved">푼 문항 0 / 217</span>
+      </div>
+    </div>
+
+    <!-- 보조: 찾으면 보는 메뉴 -->
+    <nav class="aux-grid" aria-label="자료와 다른 메뉴">
+      <button class="aux" id="entryRules" type="button">
+        <span class="aux-kicker">Ⅰ. 경기규정</span>
+        <span class="aux-title">규정 보기</span>
+        <span class="aux-sub"><b id="ruleCount">111</b>개 조항 · 14장 · 조항 검색</span>
+      </button>
+      <button class="aux" id="entryQuiz" type="button">
+        <span class="aux-kicker">Ⅱ. 케이스북</span>
+        <span class="aux-title">케이스 목록</span>
+        <span class="aux-sub"><b id="caseCount">217</b>문항<span id="sceneBit"> · 코트 장면 <b id="sceneCount">7</b></span> · 장별로 풀기</span>
+      </button>
+      <button class="aux" id="entryChanges" type="button">
+        <span class="aux-kicker">Ⅲ. 2026 개정</span>
+        <span class="aux-title">개정 사항</span>
+        <span class="aux-sub">8초 · 페널티 시간 · 타임아웃</span>
+      </button>
+      <button class="aux" id="entryMe" type="button">
+        <span class="aux-kicker">Ⅳ. 내 기록</span>
+        <span class="aux-title">등급 · 배지</span>
+        <span class="aux-sub">전체 순위 · 명예의 전당</span>
+      </button>
+    </nav>
+
+    <a class="form-link home-ask" id="homeAsk" href="#" target="_blank" rel="noopener noreferrer">문의·제안</a>
+
+    <!-- 찾으면 보는 자료실 -->
+    <details class="archive">
+      <summary>자료실 · 출처와 설명</summary>
+      <div class="archive-body">
+        <!-- 장면 문항 복귀 시 아래 문장을 이 원래 문장으로: 국제 경기규정 전문을 조항별로 읽고, 케이스북의 상황을 코트 위 움직이는 장면으로 보면서 판정을 맞혀보세요. -->
+        <p class="archive-lead">국제 경기규정 전문을 조항별로 읽고, 케이스북의 상황을 판정해 보세요. 코트 장면 그림은 준비 중이라 해당 문항은 글로 풀 수 있습니다.</p>
+        <p class="src-label">출처</p>
+        <p id="metaSource"></p>
+        <p class="muted" id="metaEdition"></p>
+        <p class="muted">영문 원문은 World Wheelchair Rugby 2026년 4월판 규정과 케이스북을 그대로 옮겼습니다. 국문은 2021년 대한장애인럭비협회 번역을 조항 내용이 같은 부분에 재사용하고, 2026년에 바뀐 부분은 새로 번역했습니다. 권리는 원저작자에게 있습니다.</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- ================= 규정 목록 ================= -->
+  <section class="view" id="view-rules" hidden>
+    <header class="bar">
+      <button class="icon-btn" data-back="home" type="button" aria-label="홈으로">←</button>
+      <div class="bar-title"><b>경기규정</b><small>Ⅰ. 휠체어럭비 경기규정 · 1~91쪽</small></div>
+    </header>
+
+    <div class="search-wrap">
+      <input id="ruleSearch" type="search" inputmode="search" enterkeyhint="search"
+             placeholder="조항 번호·키워드 (예: 29, 범퍼)" aria-label="규정 검색" autocomplete="off">
+      <button id="searchClear" class="search-clear" type="button" aria-label="검색어 지우기" hidden>✕</button>
+    </div>
+
+    <div id="searchPanel" hidden>
+      <p class="search-summary" id="searchSummary"></p>
+      <div id="searchResults" class="result-list"></div>
+    </div>
+
+    <div id="chapterAccordion" class="accordion"></div>
+    <p class="foot-note">조항 번호와 장 구성은 2026 WWR 국제 경기규정 원문 목차를 따릅니다.</p>
+  </section>
+
+  <!-- ================= 조문 ================= -->
+  <section class="view" id="view-article" hidden>
+    <header class="bar">
+      <button class="icon-btn" data-back="rules" type="button" aria-label="규정 목록으로">←</button>
+      <div class="bar-title"><b id="artNo">1조</b><small id="artChapter">1장</small></div>
+      <button class="icon-btn lang-btn" id="btnLang" type="button" aria-label="원문 언어 전환">EN</button>
+    </header>
+
+    <article class="article">
+      <h2 id="artTitleKo">정의</h2>
+      <p class="art-title-en" id="artTitleEn">Definition</p>
+      <div class="art-2026" id="art2026" hidden></div>
+      <div class="art-body" id="artBodyKo"></div>
+      <div class="art-body en" id="artBodyEn" hidden></div>
+      <p class="art-src" id="artSrc"></p>
+
+      <section class="related" id="artRelated" hidden>
+        <h3>이 조항을 다룬 케이스</h3>
+        <div id="artCaseList" class="result-list"></div>
+      </section>
+    </article>
+
+    <nav class="pager">
+      <button class="btn ghost" id="btnPrevArt" type="button">← 이전 조항</button>
+      <button class="btn ghost" id="btnNextArt" type="button">다음 조항 →</button>
+    </nav>
+  </section>
+
+  <!-- ================= 퀴즈 홈 ================= -->
+  <section class="view" id="view-quizhome" hidden>
+    <header class="bar">
+      <button class="icon-btn" data-back="home" type="button" aria-label="홈으로">←</button>
+      <div class="bar-title"><b>케이스 목록</b><small>Ⅱ. 휠체어럭비 케이스북 · 92~203쪽</small></div>
+    </header>
+
+    <p class="muted" id="homeStats"></p>
+    <p class="muted" id="homeProgress"></p>
+
+    <div class="list-actions">
+      <button class="btn primary" id="btnListRandom" type="button">섞어서 랜덤 10문제</button>
+    </div>
+
+    <h2 class="sec-title">장별로 골라 풀기</h2>
+    <div id="chapterList" class="chapters"></div>
+    <!-- 장면 문항 복귀 시 아래 끝 문장을 이 원래 문장으로: 장면이 있는 문항은 위치·이동이 판정을 가르는 케이스입니다. -->
+    <p class="foot-note">2026 케이스북의 케이스 항목을 하나씩 퀴즈로 옮겼습니다. 코트 장면 그림은 준비 중이라 해당 문항은 글로 풀 수 있습니다.</p>
+  </section>
+
+  <!-- ================= 장별 케이스 ================= -->
+  <section class="view" id="view-chapter" hidden>
+    <header class="bar">
+      <button class="icon-btn" data-back="quizhome" type="button" aria-label="퀴즈 홈으로">←</button>
+      <div class="bar-title"><b id="chapterTitle">3장 장비</b><small id="chapterSub"></small></div>
+    </header>
+    <div class="chapter-actions">
+      <button class="btn primary" id="btnChapterAll" type="button">이 장 풀기</button>
+    </div>
+    <div id="caseList" class="case-list"></div>
+  </section>
+
+  <!-- ================= 문제 ================= -->
+  <section class="view" id="view-quiz" hidden>
+    <header class="bar quiz-bar">
+      <button class="icon-btn" id="btnQuizBack" type="button" aria-label="그만두기">←</button>
+      <div class="bar-progress">
+        <b id="quizStep">1 / 10</b>
+        <span id="quizMode"></span>
+      </div>
+      <button class="icon-btn lang-btn" id="btnQuizLang" type="button" aria-label="문제 언어 전환">EN</button>
+      <span class="score-pill" id="quizScore">0점</span>
+    </header>
+
+    <div class="quiz-body">
+      <div class="q-head">
+        <span class="q-no" id="qNo">케이스 3.21.2</span>
+        <span class="q-ch" id="qChapter">3장 장비</span>
+      </div>
+
+      <div id="sceneBox" class="scene-card">
+        <div id="sceneWrap" class="scene-wrap"><canvas id="sceneCanvas"></canvas></div>
+        <button class="replay" id="sceneReplay" type="button" aria-label="장면 다시 재생">↻ 다시</button>
+      </div>
+      <div id="textOnlyBox" class="text-only" hidden>
+        <span class="text-only-label">글 문제</span>
+        <span>선수 위치가 아니라 규정·절차가 핵심인 케이스입니다.</span>
+      </div>
+
+      <h2 class="q-text" id="qText"></h2>
+      <div class="choices" id="choices"></div>
+      <div id="feedback" class="feedback" hidden></div>
+    </div>
+
+    <div class="quiz-foot" id="quizFoot">
+      <button class="btn primary big" id="btnCheck" type="button" disabled>정답 확인</button>
+      <button class="btn primary big" id="btnNext" type="button" hidden>다음 문제</button>
+    </div>
+    <div id="origBox" class="orig-box" hidden></div>
+  </section>
+
+  <!-- ================= 결과 ================= -->
+  <section class="view" id="view-result" hidden>
+    <div class="result-hero">
+      <p class="eyebrow">RESULT</p>
+      <div class="score-ring"><b id="resScore">0 / 0</b><span id="resPct">0%</span></div>
+      <p id="resMsg"></p>
+      <p class="res-xp" id="resXp"></p>
+    </div>
+    <div id="resExam" class="res-exam" hidden></div>
+    <div class="result-actions">
+      <button class="btn primary" id="btnAgain" type="button">한 판 더 (랜덤 10문제)</button>
+      <button class="btn" id="btnWrongAgain" type="button" hidden>틀린 문제만 다시 풀기</button>
+      <button class="btn ghost" id="btnHome" type="button">홈으로</button>
+    </div>
+    <h2 class="sec-title">틀린 문제</h2>
+    <div id="resWrong" class="result-list"></div>
+  </section>
+
+  <!-- ================= 2026 개정 사항 ================= -->
+  <section class="view" id="view-changes" hidden>
+    <header class="bar">
+      <button class="icon-btn" data-back="home" type="button" aria-label="홈으로">←</button>
+      <div class="bar-title"><b>2026 개정 사항</b><small>WWR Summary of Rule Changes · 2026-01-01</small></div>
+    </header>
+    <div id="changesBody" class="changes-body"></div>
+  </section>
+
+  <!-- ================= 내 기록 / 배지 / 랭킹 ================= -->
+  <section class="view" id="view-me" hidden>
+    <header class="bar">
+      <button class="icon-btn" data-back="home" type="button" aria-label="홈으로">←</button>
+      <div class="bar-title"><b>내 기록</b><small>심판 등급 · 배지 · 공유 랭킹</small></div>
+    </header>
+
+    <div class="me-card">
+      <p class="me-label">현재 등급</p>
+      <p class="me-level" id="meLadTitle">기록심</p>
+      <p class="lad-tier" id="meLadTier"></p>
+      <ol class="lad-steps" id="meLadSteps" aria-label="심판 등급 단계"></ol>
+      <p class="muted" id="meLadNext"></p>
+      <div class="level-bar"><span id="meLadBar"></span></div>
+      <p class="lad-count" id="meLadCount"></p>
+      <button class="btn primary big" id="meBtnExam" type="button">승급 시험 보기</button>
+      <div class="track-row" id="meTrack" hidden>
+        <span class="rank-label">국제 시험 언어</span>
+        <button class="btn ghost sm" type="button" data-track="ko">한국어</button>
+        <button class="btn ghost sm" type="button" data-track="en">English</button>
+      </div>
+      <p class="me-streak" id="meStreak"></p>
+    </div>
+
+    <h2 class="sec-title">심판 사다리</h2>
+    <ol class="lad-table">
+      <li><b>기록심</b><span>테이블에서 시작</span></li>
+      <li><b>National 2급</b><span>맞힌 문항 15% → 시험 10문항 80점</span></li>
+      <li><b>National 1급</b><span>35% → 시험 20문항 80점</span></li>
+      <li class="intl"><b>WWR 교육생</b><span>도전! 국제심판 · 50% → 필기 20문항 80점</span></li>
+      <li class="intl"><b>WWR 비기너</b><span>65% → 20문항 85점</span></li>
+      <li class="intl"><b>WWR 존 레퍼리</b><span>80% → 30문항 85점</span></li>
+      <li class="intl"><b>WWR 월드 레퍼리</b><span>90% → 30문항, 최근 5회 중 3회 90점↑ + 평균 90점 → 명예의 전당</span></li>
+    </ol>
+    <p class="foot-note">실제 WWR 심판 경로(국내 급수 → Candidate → Provisional → Zone → World)를 따랐습니다. 월드 기준은 WWR 평가 규정(최근 5회 중 3회 90점 이상, 평균 90점대)을 퀴즈에 맞게 줄인 것입니다. 시험은 단계마다 하루 한 번입니다.</p>
+
+    <h2 class="sec-title">배지 <span class="sec-count" id="badgeCount"></span></h2>
+    <div id="badgeShowcase" class="showcase"></div>
+    <div id="badgeGrid" class="badge-grid"></div>
+
+    <h2 class="sec-title">공유 랭킹</h2>
+    <div class="rank-box" id="rankBox">
+      <p class="rank-meta">이번 주 내 경험치 <b id="meMyWeek">0</b> · 누적 <b id="meMyTotal">0</b></p>
+      <div class="rank-tabs" id="meRankTabs" role="tablist">
+        <button type="button" role="tab" data-tab="week">이번 주</button>
+        <button type="button" role="tab" data-tab="all">역대</button>
+        <button type="button" role="tab" data-tab="hall">명예의 전당</button>
+      </div>
+      <div id="meRankBoard" class="rank-board"></div>
+      <div class="nick-row" id="meNickRow">
+        <input id="meNick" class="rank-input" type="text" maxlength="14" placeholder="닉네임 (예: 서울 감독)" autocomplete="off" aria-label="닉네임">
+        <button class="btn" id="meNickSave" type="button">저장</button>
+      </div>
+      <p class="rank-note" id="meRankStatus"></p>
+    </div>
+
+    <h2 class="sec-title">저장 데이터</h2>
+    <p class="muted">푼 문제, 등급, 경험치, 배지는 이 브라우저에 저장됩니다. 공유 순위에는 닉네임·경험치·등급만 올라갑니다.</p>
+    <button class="btn ghost danger" id="btnReset" type="button">내 기록 모두 지우기</button>
+  </section>
+
+  <div id="popup" class="popup" hidden>
+    <div class="popup-card">
+      <div class="popup-art" id="popupArt" hidden></div>
+      <p class="popup-kicker" id="popupKicker">LEVEL UP</p>
+      <p class="popup-title" id="popupTitle"></p>
+      <p class="popup-text" id="popupText"></p>
+      <div class="popup-actions" id="popupActions"></div>
+    </div>
+  </div>
+
+  <footer class="site-foot">
+    <p class="foot-src"><b>출처</b> World Wheelchair Rugby, International rules for the sport of Wheelchair Rugby (April 2026) · WWR Casebook 2026 · Summary of Rule Changes (01 Jan 2026). 국문 번역은 2021년 대한장애인럭비협회 번역본을 일부 재사용하고 2026년 변경분을 새로 번역했습니다.</p>
+    <p>원문을 변형 없이 인용 형태로 수록했습니다. 규정 본문과 번역의 권리는 원저작자에게 있습니다.</p>
+  </footer>
+
+</main>
+
+<script src="../../engine/pixi.min.js"></script>
+<script src="../../engine/rugby-chairs.js"></script>
+<script src="../../engine/rugby-court.js"></script>
+<script src="scene.js"></script>
+<script src="badge-art.js"></script>
+<script src="i18n.js"></script>
+<script src="firebase-config.js"></script>
+<script src="rank-online.js"></script>
+<script src="nickfilter.js"></script>
+<script src="app.js"></script>
+<script src="landing.js"></script>
+<script src="share.js"></script>
+</body>
+</html>

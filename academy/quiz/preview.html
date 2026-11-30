@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>배지·등급 카드 미리보기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Noto+Sans+KR:wght@400;700;900&family=Noto+Serif+KR:wght@700;900&display=swap" rel="stylesheet">
+<style>
+/* 미리보기 전용 페이지 (대표 확인용, 공개 메뉴에 링크 없음).
+   배지·등급의 이름/조건/숫자는 app.js · badge-art.js · i18n.js 를 읽어와서 그린다 → 거기를 고치면 여기도 자동으로 바뀐다.
+   (등급 색깔만 아래 GRADE_COLOR에 있음 — 디자인 시안 값) */
+:root{
+  --bg:#eceef2; --fg:#111827; --muted:#5b6475; --card:#fff; --line:#d5d9e2;
+  --navy:#0e1b33; --paper:#f6f1e7; --ink:#111827; --orange:#ff6b2c;
+  --sans:"Noto Sans KR",system-ui,sans-serif; --num:"Barlow Condensed","Noto Sans KR",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root{--bg:#0b0f17;--fg:#e8ecf3;--muted:#98a2b5;--card:#141a26;--line:#2a3345}}
+*{box-sizing:border-box;margin:0}
+body{font-family:var(--sans);background:var(--bg);color:var(--fg);line-height:1.5;padding:0 16px 64px}
+.wrap{max-width:1040px;margin:0 auto}
+h1{font-size:21px;margin:14px 0 2px} h2{font-size:18px;margin:34px 0 4px} .note{color:var(--muted);font-size:13px}
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center;border-bottom:1px solid var(--line)}
+.seg{display:inline-flex;gap:0;border:1.5px solid var(--muted);border-radius:999px;overflow:hidden;background:var(--card)}
+.seg button{font:inherit;font-size:13px;font-weight:700;border:0;background:transparent;color:var(--fg);padding:6px 13px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--orange);color:#fff}
+.lbl{font-size:12px;color:var(--muted);font-weight:700}
+.err{background:#fde8e8;color:#8a1c1c;padding:12px 14px;border-radius:10px;margin-top:14px;font-size:14px}
+
+/* 배지 */
+.bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:10px}
+.bcard{background:var(--card);border-radius:14px;padding:12px 8px 12px;text-align:center;border:1px solid var(--line)}
+.bcard svg{width:92px;height:92px}
+.bcard b{display:block;font-family:var(--num);letter-spacing:.06em;font-size:15px;margin-top:4px}
+.bcard span{display:block;font-size:12.5px;color:var(--muted);margin-top:2px;padding:0 4px}
+.bcard i{display:block;font-style:normal;font-size:11px;margin-top:6px;font-weight:700;color:var(--orange)}
+.bcard.lock i{color:var(--muted)}
+
+/* 등급 카드: 1cqw = 카드 폭의 1% */
+.pick{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.pick button{font:inherit;font-size:13px;font-weight:700;border:2px solid var(--muted);background:var(--card);color:var(--fg);padding:5px 11px;border-radius:999px;cursor:pointer}
+.pick button[aria-pressed=true]{color:#fff;border-color:transparent}
+.ctl{display:flex;flex-wrap:wrap;gap:14px 20px;align-items:center;margin:8px 0}
+.ctl input[type=text]{font:inherit;font-size:18px;font-weight:800;width:110px;padding:6px 10px;border-radius:10px;border:2px solid var(--muted);background:var(--card);color:var(--fg);text-align:center}
+.main{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px;align-items:start;margin-top:12px}
+.verdict{font-size:14px;margin-top:8px}
+.verdict b.ok{color:#15803d}.verdict b.no{color:#b91c1c}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px;margin-top:12px}
+.cap{font-size:12.5px;color:var(--muted);margin-top:6px}
+.card{container-type:inline-size;width:100%;aspect-ratio:1/1;position:relative;overflow:hidden;border-radius:6px;box-shadow:0 10px 30px #0003;font-family:var(--sans)}
+.P{--ac:#ff6b2c;background:var(--paper);color:var(--ink);background-image:radial-gradient(#00000008 1px,transparent 1.2px);background-size:1.4cqw 1.4cqw}
+.P:before{content:"";position:absolute;inset:3.4cqw;border:.4cqw solid var(--ink);pointer-events:none}
+.P:after{content:"";position:absolute;inset:4.6cqw;border:.15cqw solid #11182755;pointer-events:none}
+.P .rib{position:absolute;left:3.4cqw;right:3.4cqw;top:3.4cqw;height:1.6cqw;background:var(--ac)}
+.P .in{position:absolute;inset:0;padding:8.4cqw 9.5cqw 8.4cqw;display:flex;flex-direction:column;min-height:0}
+.P .brand{display:flex;justify-content:space-between;font-family:var(--num);font-weight:600;letter-spacing:.2em;font-size:2.5cqw;padding-bottom:2cqw;border-bottom:.3cqw solid var(--ink)}
+.P .tier{margin-top:3cqw;font-family:var(--num);font-weight:600;letter-spacing:.18em;font-size:2.7cqw;color:var(--ac);text-transform:uppercase}
+.P .grade{font-family:"Noto Serif KR",serif;font-weight:900;font-size:7.6cqw;line-height:1.12;margin-top:1cqw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.P .mid{display:flex;align-items:center;margin-top:2cqw}
+.P .score{font-family:"Noto Serif KR",serif;font-weight:900;font-size:27cqw;line-height:.95;letter-spacing:-.03em}
+.P .score small{font-size:8cqw;font-weight:700;margin-left:1cqw;color:#4b5563}
+.P .stamp{margin-left:auto;width:22cqw;height:22cqw;border-radius:50%;border:.7cqw solid var(--ac);box-shadow:inset 0 0 0 1cqw var(--paper),inset 0 0 0 1.35cqw var(--ac);color:var(--ac);display:grid;place-content:center;text-align:center;font-weight:900;transform:rotate(-11deg);line-height:1.1;font-size:2.7cqw;font-family:var(--num);letter-spacing:.06em}
+.P .stamp b{display:block;font-size:6.2cqw;letter-spacing:0}
+.P.world .stamp{box-shadow:inset 0 0 0 1cqw var(--paper),inset 0 0 0 1.35cqw var(--ac),0 0 0 1.1cqw var(--paper),0 0 0 1.5cqw var(--ac)}
+.P .ladder{display:flex;gap:1.2cqw;margin-top:2.6cqw}
+.P .ladder i{flex:1;height:2.4cqw;border-radius:99px;background:#00000018}
+.P .ladder i.on{background:var(--ac)}
+.P .ladder i.cur{background:var(--ink)}
+.P .lstep{display:flex;justify-content:space-between;font-size:2.4cqw;color:#4b5563;margin-top:1.4cqw;font-family:var(--num);letter-spacing:.1em}
+.P .line{font-size:2.9cqw;line-height:1.35;color:#374151;margin-top:2.2cqw;max-height:4.1cqw;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.P .foot{margin-top:auto;display:flex;justify-content:space-between;align-items:flex-end;border-top:.35cqw dashed var(--ink);padding-top:2.2cqw;gap:2cqw}
+.P .foot b{font-size:4.2cqw;font-weight:900;display:block;line-height:1.2}
+.P .foot i{font-style:normal;font-size:2.5cqw;color:#4b5563;display:block;line-height:1.3}
+.P .url{font-family:var(--num);font-weight:800;font-size:3.6cqw;letter-spacing:.06em;border:.4cqw solid var(--ink);padding:1.1cqw 2.6cqw;white-space:nowrap;flex:none}
+/* 작은 갤러리 카드는 글자가 작으니 푸터만 숨김 */
+.gal .P .foot{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="ttl">배지·등급 카드 미리보기</h1>
+  <p class="note" id="sub">이 페이지는 확인용입니다. 점수·이름은 실제 앱 데이터(app.js)를 읽어서 보여줍니다.</p>
+
+  <div class="bar">
+    <span class="lbl">언어</span>
+    <span class="seg" id="langSeg"><button data-v="ko" aria-pressed="true">한국어</button><button data-v="en" aria-pressed="false">English</button></span>
+    <a class="lbl" href="#sBadge" style="margin-left:auto">배지</a><a class="lbl" href="#sCard">등급 카드</a>
+  </div>
+
+  <div id="err" class="err" hidden></div>
+
+  <h2 id="sBadge">① 배지 18종</h2>
+  <div class="ctl">
+    <span class="lbl" id="stLbl">상태</span>
+    <span class="seg" id="stSeg"><button data-v="got" aria-pressed="true">획득(컬러)</button><button data-v="lock" aria-pressed="false">잠금(회색)</button><button data-v="mix" aria-pressed="false">반반</button></span>
+  </div>
+  <div id="badges"></div>
+
+  <h2 id="sCard">② 등급 카드 (7단계)</h2>
+  <p class="note" id="cardNote">등급을 고르고 점수를 넣어 보세요. 카드의 큰 숫자를 어떻게 할지 아래 스위치로 비교할 수 있습니다.</p>
+  <div class="pick" id="pick"></div>
+  <div class="ctl">
+    <span class="lbl" id="scLbl">점수(맞은 개수/문항 수)</span>
+    <input type="text" id="scIn" inputmode="numeric" value="17/20" aria-label="score" autocomplete="off">
+    <span class="lbl" id="bigLbl">큰 숫자</span>
+    <span class="seg" id="bigSeg"><button data-v="score" aria-pressed="true">승급 시험 점수</button><button data-v="step" aria-pressed="false">등급 단계 (4/7)</button></span>
+  </div>
+  <div class="main"><div><div id="mainCard"></div><div class="verdict" id="verdict"></div></div></div>
+  <h2 id="galH" style="font-size:15px;margin-top:26px">7개 한눈에</h2>
+  <div class="gal" id="gal"></div>
+</div>
+
+<script src="badge-art.js"></script>
+<script src="i18n.js"></script>
+<script>
+(function () {
+  'use strict';
+  var LANG = 'ko', STATE = 'got', BIG = 'score', cur = 3;
+  var LADDER = null, BADGES = null;
+  // 디자인 시안의 등급 색 (id 기준). 이름·숫자는 app.js에서 읽는다.
+  var GRADE_COLOR = { table: '#7a6a58', court2: '#2f8f83', court1: '#1f5fae', cand: '#ff6b2c', prov: '#b0307a', zone: '#c01f2f', world: '#b8860b' };
+  var SEC_TITLE = { grade: ['등급 배지', 'REFEREE GRADE'], chapter: ['장 마스터', 'RULE MASTER'], special: ['스페셜', 'SPECIAL'] };
+  var EN = window.I18N_EN || {};
+  function tr(s) { return LANG === 'en' ? (EN[s] || s) : s; }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function $(id) { return document.getElementById(id); }
+
+  // ---- app.js 에서 LADDER · BADGES 목록만 읽어온다 (app.js는 건드리지 않음) ----
+  function grab(src, name) {
+    var i = src.indexOf('const ' + name + ' = [');
+    if (i < 0) throw new Error(name + ' 를 찾지 못했습니다');
+    var j = src.indexOf('\n  ];', i);
+    return (new Function('return ' + src.slice(i + ('const ' + name + ' = ').length, j + 4) + ';'))();
+  }
+  function gradeEn(g) { return EN[g.name] || g.en || g.name; }
+  function gradeName(g) { return LANG === 'en' ? gradeEn(g) : g.name; }
+
+  /* ---------- 배지 ---------- */
+  function renderBadges() {
+    var h = '';
+    ['grade', 'chapter', 'special'].forEach(function (sec) {
+      var list = BADGES.filter(function (b) { return b.sec === sec; });
+      h += '<p class="lbl" style="margin-top:14px">' + SEC_TITLE[sec][LANG === 'en' ? 1 : 0] + ' · ' + list.length + '</p><div class="bgrid">';
+      list.forEach(function (b) {
+        var idx = BADGES.indexOf(b);
+        var got = STATE === 'got' || (STATE === 'mix' && idx % 2 === 0);
+        var cond = LANG === 'en' ? (EN[b.ko] || b.ko) : b.ko;
+        h += '<div class="bcard' + (got ? '' : ' lock') + '">' + window.BadgeArt.svg(b, got, 'pv' + b.id) +
+          '<b>' + esc(b.name) + '</b><span>' + esc(cond) + '</span><i>' + (got ? (LANG === 'en' ? 'EARNED' : '획득') : (LANG === 'en' ? 'LOCKED' : '잠금')) + '</i></div>';
+      });
+      h += '</div>';
+    });
+    $('badges').innerHTML = h;
+  }
+
+  /* ---------- 등급 카드 ---------- */
+  function parseScore(g) {
+    var m = $('scIn').value.replace(/\s/g, '').match(/^(\d+)(?:\/(\d+))?$/);
+    var total = g.n || 0;
+    if (!m) return null;
+    var s = +m[1]; if (m[2]) total = +m[2];
+    return { s: s, t: total };
+  }
+  function cardHTML(g, i, sc, big) {
+    var step = i + 1, lad = '';
+    for (var k = 1; k <= LADDER.length; k++) lad += '<i class="' + (k < step ? 'on' : k === step ? 'cur' : '') + '"></i>';
+    var tier = g.tier === '국제' ? (LANG === 'en' ? 'International' : '국제') : (LANG === 'en' ? 'National' : '국내');
+    if (i === 0) tier += (LANG === 'en' ? ' · Start' : ' · 출발점');
+    var big1, sub1;
+    if (BIG === 'step') { big1 = step; sub1 = '/' + LADDER.length; }
+    else if (g.n && sc) { big1 = sc.s; sub1 = '/' + sc.t; }
+    else if (g.n) { big1 = '–'; sub1 = '/' + g.n; }
+    else { big1 = '–'; sub1 = LANG === 'en' ? ' no exam' : ' 시험 없음'; }
+    var crit;
+    if (!g.n) crit = LANG === 'en' ? 'Everyone starts here.' : (g.desc || '');
+    else crit = LANG === 'en'
+      ? ('Promotion exam: ' + g.n + ' questions, pass at ' + Math.round(g.pass * 100) + '%' + (g.five ? ' · 3 of last 5' : ''))
+      : ('승급 시험 ' + g.n + '문항 · ' + Math.round(g.pass * 100) + '% 이상 합격' + (g.five ? ' · 최근 5회 중 3회' : ''));
+    var sk = LANG === 'en' ? (EN[g.short] || g.short) : g.short;
+    return '<div class="card P ' + g.id + '" style="--ac:' + (GRADE_COLOR[g.id] || '#ff6b2c') + '"><div class="rib"></div><div class="in">' +
+      '<div class="brand"><span>WHEELCHAIR RUGBY QUIZ CHAMPIONSHIP</span><span>REFEREE PASS</span></div>' +
+      '<div class="tier">' + esc(tier) + '</div>' +
+      '<div class="grade">' + esc(gradeName(g)) + '</div>' +
+      '<div class="mid"><div class="score">' + big1 + '<small>' + esc(sub1) + '</small></div>' +
+      '<div class="stamp">' + (g.id === 'world' ? '&#128081;' : '') + '<b>' + esc(sk) + '</b>STEP ' + step + '/' + LADDER.length + '</div></div>' +
+      '<div class="ladder">' + lad + '</div><div class="lstep"><span>1 ' + esc(LANG === 'en' ? (EN[LADDER[0].short] || LADDER[0].short) : LADDER[0].short) + '</span><span>' + LADDER.length + ' ' + esc(LANG === 'en' ? (EN[LADDER[LADDER.length - 1].short] || LADDER[LADDER.length - 1].short) : LADDER[LADDER.length - 1].short) + '</span></div>' +
+      '<div class="line">' + esc(crit) + '</div>' +
+      '<div class="foot"><div><b>' + (LANG === 'en' ? 'Can you beat me?' : '도전해 보세요') + '</b><i>' + (LANG === 'en' ? 'Beat my grade' : '내 등급을 넘어 보세요') + '</i></div><div class="url">URL.EXAMPLE</div></div>' +
+      '</div></div>';
+  }
+  function renderCards() {
+    var g = LADDER[cur], sc = parseScore(g);
+    $('mainCard').innerHTML = cardHTML(g, cur, sc);
+    var v = '';
+    if (!g.n) v = LANG === 'en' ? 'No promotion exam at this grade.' : '이 등급은 승급 시험이 없습니다.';
+    else if (!sc) v = LANG === 'en' ? 'Type a score like 17/20.' : '점수를 17/20 처럼 적어 주세요.';
+    else {
+      var pct = sc.t ? Math.round(sc.s / sc.t * 100) : 0, ok = sc.t && sc.s / sc.t >= g.pass - 1e-9;
+      v = (LANG === 'en' ? 'Score ' : '점수 ') + sc.s + '/' + sc.t + ' = ' + pct + '% · ' + (LANG === 'en' ? 'pass line ' : '합격선 ') + Math.round(g.pass * 100) + '% → ' +
+        '<b class="' + (ok ? 'ok' : 'no') + '">' + (ok ? (LANG === 'en' ? 'PASS' : '합격') : (LANG === 'en' ? 'not yet' : '불합격')) + '</b>';
+    }
+    $('verdict').innerHTML = v;
+    $('gal').innerHTML = LADDER.map(function (x, i) {
+      var s = null; if (i === cur) s = sc; else if (x.n) s = { s: Math.ceil(x.n * x.pass) + 1 > x.n ? x.n : Math.ceil(x.n * x.pass), t: x.n };
+      return '<div>' + cardHTML(x, i, s) + '<p class="cap">' + (i + 1) + '. ' + esc(gradeName(x)) + '</p></div>';
+    }).join('');
+    var p = $('pick'); p.innerHTML = '';
+    LADDER.forEach(function (x, i) {
+      var b = document.createElement('button');
+      b.textContent = (i + 1) + ' ' + gradeName(x);
+      b.setAttribute('aria-pressed', i === cur);
+      if (i === cur) b.style.background = GRADE_COLOR[x.id] || '#ff6b2c';
+      b.onclick = function () { cur = i; var n = LADDER[i].n; if (n) $('scIn').value = Math.min(n, Math.ceil(n * LADDER[i].pass)) + '/' + n; renderCards(); };
+      p.appendChild(b);
+    });
+  }
+
+  function labels() {
+    var en = LANG === 'en';
+    document.documentElement.lang = LANG;
+    $('ttl').textContent = en ? 'Badge & Grade Card Preview' : '배지·등급 카드 미리보기';
+    $('sub').textContent = en ? 'Preview only. Names and numbers are read from the real app data (app.js).' : '이 페이지는 확인용입니다. 점수·이름은 실제 앱 데이터(app.js)를 읽어서 보여줍니다.';
+    $('sBadge').textContent = en ? '1. Badges (18)' : '① 배지 18종';
+    $('sCard').textContent = en ? '2. Grade cards (7 steps)' : '② 등급 카드 (7단계)';
+    $('stLbl').textContent = en ? 'State' : '상태';
+    $('scLbl').textContent = en ? 'Score (correct/total)' : '점수(맞은 개수/문항 수)';
+    $('bigLbl').textContent = en ? 'Big number' : '큰 숫자';
+    $('cardNote').textContent = en ? 'Pick a grade and type a score. Use the switch to compare what the big number should show.' : '등급을 고르고 점수를 넣어 보세요. 카드의 큰 숫자를 어떻게 할지 아래 스위치로 비교할 수 있습니다.';
+    $('galH').textContent = en ? 'All 7 at a glance' : '7개 한눈에';
+    var st = $('stSeg').children; st[0].textContent = en ? 'Earned (color)' : '획득(컬러)'; st[1].textContent = en ? 'Locked (gray)' : '잠금(회색)'; st[2].textContent = en ? 'Half & half' : '반반';
+    var bg = $('bigSeg').children; bg[0].textContent = en ? 'Last exam score' : '승급 시험 점수'; bg[1].textContent = en ? 'Grade step (4/7)' : '등급 단계 (4/7)';
+  }
+  function seg(id, fn) {
+    $(id).addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      [].forEach.call($(id).children, function (x) { x.setAttribute('aria-pressed', x === b); });
+      fn(b.dataset.v);
+    });
+  }
+  function redraw() { labels(); renderBadges(); renderCards(); }
+
+  seg('langSeg', function (v) { LANG = v; redraw(); });
+  seg('stSeg', function (v) { STATE = v; renderBadges(); });
+  seg('bigSeg', function (v) { BIG = v; renderCards(); });
+  $('scIn').addEventListener('input', renderCards);
+
+  fetch('app.js', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error('app.js HTTP ' + r.status); return r.text(); })
+    .then(function (src) { LADDER = grab(src, 'LADDER'); BADGES = grab(src, 'BADGES'); redraw(); })
+    .catch(function (e) {
+      var d = $('err'); d.hidden = false;
+      d.textContent = '데이터를 불러오지 못했습니다. 이 페이지는 웹 주소(http://127.0.0.1:8765/academy/quiz/preview.html)로 열어야 합니다. 파일 더블클릭으로는 안 열립니다. (' + e.message + ')';
+    });
+})();
+</script>
+</body>
+</html>
