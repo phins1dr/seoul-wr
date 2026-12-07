@@ -910,7 +910,7 @@ let ocKey='',ocRes=[];
 let ocT=0;
 function openCircles(pos){const D=defSpace(pos),S=S_(),Bb=S.fly?null:ballXY(S),useB=Bb&&!(S.holder&&S.holder[0]==='R'),blk=+$('oB').value;
   const reds=Object.keys(pos).filter(id=>id[0]==='R'&&!parked(pos[id])).map(id=>pos[id]);
-  const key=JSON.stringify([D&&D.P,$('oLink').value,$('oPinch').value,blk,useB?[Math.round(Bb.x*4),Math.round(Bb.y*4)]:0]);if(key===ocKey)return ocRes;
+  const key=JSON.stringify([D&&D.P,$('oP').value,$('oLink').value,$('oPinch').value,blk,useB?[Math.round(Bb.x*4),Math.round(Bb.y*4)]:0]);if(key===ocKey)return ocRes;
   const now=performance.now();if(now-ocT<120&&ocRes.length){need=true;return ocRes;}ocT=now;ocKey=key;
   mkG.setTransform(1,0,0,1,0,0);mkG.clearRect(0,0,MW,MH);if(D){mkG.setTransform(MK,0,0,MK,0,0);mkG.fillStyle='#000';fillAll(mkG,D);}
   /* 볼맨 기준 패스 그림자: 공에서 봤을 때 빨강 휠체어 뒤쪽은 패스가 막힘 → 볼맨이 움직이면 패스 공간도 바뀜 */
@@ -930,8 +930,10 @@ function openCircles(pos){const D=defSpace(pos),S=S_(),Bb=S.fly?null:ballXY(S),u
   for(let j=0;j<MH;j++){for(let i=0;i<MW;i++)f[i]=sq[j*MW+i];pass(MW);for(let i=0;i<MW;i++)sq[j*MW+i]=dd[i];}
   for(let j=0;j<MH;j++)for(let i=0;i<MW;i++){const k=j*MW+i,x=(i+.5)/MK,y=(j+.5)/MK;X[k]=x;Y[k]=y;
     dist[k]=a[k*4+3]>100?0:Math.min(x,y,28-x,15-y,sq[k]>=INF?INF:Math.sqrt(sq[k])/MK);}
-  const out=[];for(let n=0;n<8;n++){let bk=-1,br=0;
-    for(let k=0;k<N;k++){let r=dist[k];if(r<=br)continue;for(const c of out){r=Math.min(r,Math.hypot(X[k]-c.x,Y[k]-c.y)-c.r);if(r<=br)break;}if(r>br){br=r;bk=k;}}
+  /* 1차: 볼맨 앞쪽 + 패스 거리 안 공간부터 (볼맨 근처 우선, 대표 결정 12-08) → 2차: 뒤쪽·먼 공간으로 남은 곳 채움 */
+  const PR=+$('oP').value,good=(x,y,r)=>{if(!useB)return true;const d=Math.hypot(x-Bb.x,y-Bb.y);return x>=Bb.x+r*0.5&&d>=r&&d-r<=PR;};
+  const out=[];for(const ph of useB?[1,2]:[2])for(let n=out.length;n<8;n++){let bk=-1,br=0;
+    for(let k=0;k<N;k++){let r=dist[k];if(r<=br)continue;for(const c of out){r=Math.min(r,Math.hypot(X[k]-c.x,Y[k]-c.y)-c.r);if(r<=br)break;}if(r>br&&(ph===2||good(X[k],Y[k],r))){br=r;bk=k;}}
     if(br<1.0)break;out.push({x:X[bk],y:Y[bk],r:br});}
   return ocRes=out;}
 
@@ -1239,7 +1241,7 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{need=true
 </script>
 
 <script>
-/* 오프라인 실행: 한 번 열면 체육관에서 인터넷 없이도 열림 (v11) */
+/* 오프라인 실행: 한 번 열면 체육관에서 인터넷 없이도 열림 (v12) */
 if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;
   window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(rg=>{
     /* 앱을 다시 볼 때마다 새 버전 확인 */
