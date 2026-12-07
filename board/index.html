@@ -37,7 +37,7 @@ h1 small{display:block;font-size:12px;font-weight:600;color:var(--mute);letter-s
 .tabs button[aria-selected="true"]{background:var(--panel2);color:var(--fg);box-shadow:inset 0 -3px 0 var(--accent,var(--red))}
 .tabs button:focus-visible,.btn:focus-visible,.dot:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .wrap{max-width:1500px;margin:0 auto;display:grid;gap:12px;grid-template-columns:1fr}
-@media (min-width:980px){.wrap{grid-template-columns:minmax(0,1fr) 330px;align-items:start}}
+
 .court{position:relative;min-width:0;border-radius:14px;overflow:hidden;background:#0c1016;border:1px solid var(--line)}
 canvas{display:block;width:100%;touch-action:none;cursor:grab}
 .fsbtn{position:absolute;top:8px;right:8px;z-index:3;appearance:none;border:1px solid rgba(255,255,255,.35);background:rgba(12,16,22,.72);color:#fff;font:800 14px var(--f-body);padding:8px 12px;border-radius:10px;min-height:40px;cursor:pointer}
@@ -72,7 +72,13 @@ canvas.dragging{cursor:grabbing}
 .court.full .viewsw button{font-size:16px;min-height:42px;padding:9px 18px}
 .tbar .grp{color:#8b95a3;font:800 12px var(--f-body);letter-spacing:.06em;align-self:center;padding:0 2px 0 4px}
 .tbar .sep{width:1px;align-self:stretch;background:rgba(255,255,255,.14);margin:0 4px}
-#setPanel{display:grid;gap:10px}#setPanel[hidden]{display:none!important}
+/* 팝업 (설정·기록 관리): 코트 안에 있어서 전체화면에서도 뜸 */
+.pop{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;background:rgba(5,8,12,.6);padding:16px}
+.pop[hidden]{display:none!important}
+.popin{position:relative;width:min(560px,100%);max-height:calc(100vh - 32px);overflow:auto;display:grid;gap:10px;background:var(--bg,#10151c);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:0 20px 60px rgba(0,0,0,.5);touch-action:pan-y;overscroll-behavior:contain}
+.popin>h3{margin:0;font:800 18px var(--f-body);padding-right:48px}
+.popx{position:absolute;top:10px;right:10px;appearance:none;border:1px solid var(--line);background:var(--panel2);color:var(--fg);font:800 18px var(--f-body);width:44px;height:44px;border-radius:10px;cursor:pointer}
+.side{display:contents}
 #bSet[aria-expanded="true"]{background:var(--fg);color:var(--bg,#10151c)}
 .tbar{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding:8px;background:#0c1016;border-top:1px solid rgba(255,255,255,.08)}
 .tbar button{appearance:none;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.04);color:#cfd6df;font:800 14px var(--f-body);padding:8px 12px;border-radius:999px;min-height:40px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
@@ -89,12 +95,10 @@ canvas.dragging{cursor:grabbing}
 .court{padding-top:54px}
 .court.full{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px));padding-top:calc(64px + env(safe-area-inset-top,0px))}
 .court.full .tbar{position:absolute;left:0;right:0;bottom:0;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px));border-top:0;background:rgba(12,16,22,.92)}
-.recbar{position:absolute;top:8px;left:8px;z-index:3;display:none;gap:6px;align-items:center}
-.court.full .recbar{display:flex;top:calc(10px + env(safe-area-inset-top,0px));left:calc(10px + env(safe-area-inset-left,0px))}
-.recbar button{appearance:none;border:1px solid rgba(255,255,255,.35);background:rgba(12,16,22,.72);color:#fff;font:800 16px var(--f-body);padding:10px 14px;border-radius:10px;min-height:46px;cursor:pointer}
-.recbar button.on{background:var(--green);color:#06120b;border-color:var(--green)}
-.recbar button:disabled{opacity:.45}
-.recbar b{color:#fff;font:700 15px var(--f-mono);background:rgba(12,16,22,.72);padding:10px 12px;border-radius:10px}
+.tbar .rb{border-color:rgba(255,255,255,.4);color:#fff}
+.tbar button.on{background:var(--green);color:#06120b;border-color:var(--green)}
+.tbar button:disabled{opacity:.45}
+.tbar b#fCnt{color:#fff;font:700 14px var(--f-mono);align-self:center;padding:0 4px;min-width:44px;text-align:center}
 .btn{appearance:none;border:1px solid var(--line);background:var(--panel2);color:var(--fg);font:800 15px var(--f-body);padding:10px 14px;border-radius:10px;min-height:46px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
 .btn.main{background:var(--fg);color:var(--bg);border-color:var(--fg);min-width:96px;justify-content:center}
 .btn:active{transform:translateY(1px)}
@@ -130,24 +134,25 @@ canvas.dragging{cursor:grabbing}
 
 <div class="top">
   <h1>작전보드 <small>서울 휠체어럭비 · 수업용 (번호만 표시)</small></h1>
-  <div class="row"><button class="btn" id="bReset">↺ 처음 배치</button><button class="btn" id="bSet" aria-expanded="false" aria-controls="setPanel">⚙ 설정</button></div>
+  <div hidden><button id="bReset"></button></div>
   <div hidden><button id="tLine"></button><button id="tDir"></button><div id="cardNav"><span id="sceneT"></span><div id="dots"></div><button id="bPrev"></button><button id="bPlay"></button><button id="bNext"></button></div></div>
 </div>
 
 <div class="wrap" id="wrap">
   <div class="court" id="court"><canvas id="cv" aria-label="휠체어럭비 코트"></canvas><button class="fsbtn" id="bFull" aria-label="경기장 전체화면">⛶ 전체화면</button>
     <div class="viewsw" id="viewsw" role="group" aria-label="보기"><button data-v="full">전체 코트</button><button data-v="wide">키존 확대</button></div>
-    <div class="recbar" id="recbar"><button id="fReset" aria-label="처음 배치로">↺ 처음 배치</button><button id="fAdd" aria-label="지금 배치를 단계로 저장">＋ 단계</button><button id="fPlay" aria-label="움직임 재생">▶</button><b id="fCnt">0단계</b></div>
-    <div class="tbar" id="tbar" role="toolbar" aria-label="표시">
-      <span class="grp">공격</span><button data-k="oGap"><i></i>오픈 갭</button><button data-k="oOpen"><i></i>패스 공간</button><button data-k="oCone"><i></i>범퍼 각도</button><button data-k="oPass"><i></i>패스 거리</button>
-      <span class="sep"></span><span class="grp">수비</span><button data-k="oShade"><i></i>수비 라인</button>
-    </div></div>
+        <div class="tbar" id="tbar" role="toolbar" aria-label="표시">
+      <button class="rb" id="fReset" aria-label="처음 배치로">↺ 처음 배치</button><span class="sep"></span><span class="grp">기록</span><button class="rb" id="fAdd" aria-label="지금 배치를 단계로 저장">＋ 단계</button><button class="rb" id="fPlay" aria-label="움직임 재생">▶</button><b id="fCnt">0단계</b><button class="rb" id="fMore" aria-haspopup="dialog">작전 목록</button><span class="sep"></span><span class="grp">공격</span><button data-k="oGap"><i></i>오픈 갭</button><button data-k="oOpen"><i></i>패스 공간</button><button data-k="oCone"><i></i>범퍼 각도</button><button data-k="oPass"><i></i>패스 거리</button>
+      <span class="sep"></span><span class="grp">수비</span><button data-k="oShade"><i></i>수비 라인</button><span class="sep"></span><button class="rb" id="bSet" aria-haspopup="dialog" aria-expanded="false">⚙ 설정</button>
+    </div>
   <div class="side">
     <div hidden>
       <input type="checkbox" id="oShade" checked><input type="checkbox" id="oCone"><input type="checkbox" id="oOpen"><input type="checkbox" id="oGap">
       <input type="checkbox" id="oPass" checked><input type="checkbox" id="oWall"><input type="checkbox" id="oGhost" checked>
     </div>
 
+    <div class="pop" id="recPop" hidden role="dialog" aria-modal="true" aria-label="작전 목록"><div class="popin">
+    <h3>작전 목록 · 기록</h3><button class="popx" data-close aria-label="닫기">✕</button>
     <div class="card" id="cardRec">
       <h2>움직임 기록 (단계 저장 → 재생)</h2>
       <div class="row"><button class="btn rec" id="rAdd">＋ 지금 배치 저장</button><button class="btn" id="rPlay">▶ 재생</button><button class="btn sm" id="rFirst" aria-label="1단계로">⏮</button><button class="btn sm" id="rUndo">마지막 빼기</button></div>
@@ -155,10 +160,12 @@ canvas.dragging{cursor:grabbing}
       <div class="sl"><label for="oSpd">재생 속도 <output id="vSpd">보통</output></label><input type="range" id="oSpd" min="0.5" max="2" step="0.25" value="1"></div>
       <div class="row"><input class="nm" id="rName" placeholder="작전 이름 (예: 라인수비 기본)" maxlength="30"><button class="btn sm" id="rSave">저장</button></div>
       <div class="plays" id="rPlays"></div>
-      <p class="note">선수·공을 놓고 <b>＋</b> → 옮기거나 패스하고 <b>＋</b> … 반복한 뒤 <b>▶</b>. 단계 번호를 누르면 그 장면으로 가요. 이름 붙여 저장한 작전은 <b>이 기기 브라우저에만</b> 남아요. 전체화면에선 왼쪽 위 버튼으로 기록·재생.</p>
+      <p class="note">선수·공을 놓고 <b>＋</b> → 옮기거나 패스하고 <b>＋</b> … 반복한 뒤 <b>▶</b>. 단계 번호를 누르면 그 장면으로 가요. 이름 붙여 저장한 작전은 <b>이 기기 브라우저에만</b> 남아요. 아래 버튼줄의 <b>＋ 단계</b>·<b>▶</b>로 바로 기록·재생해요.</p>
     </div>
+    </div></div>
 
-    <div id="setPanel" hidden>
+    <div class="pop" id="setPanel" hidden role="dialog" aria-modal="true" aria-label="설정"><div class="popin">
+    <h3>⚙ 설정</h3><button class="popx" data-close aria-label="닫기">✕</button>
     <div class="card" id="cardLine">
       <h2>수비 라인</h2>
       <div class="stats" id="stats"></div>
@@ -178,7 +185,8 @@ canvas.dragging{cursor:grabbing}
       <div class="list" id="openList"></div>
       <p class="note"><b>패스 공간</b> 버튼을 켜면 초록 원이 늘 보이고 선수가 움직일 때마다 다시 계산돼요. 공에서 봤을 때 빨강 뒤쪽(패스가 막히는 곳)은 빼요(꺼도 공을 누르면 떠요). <b>오픈 갭</b>은 공 가진 파랑 앞(트라이라인 쪽)을 앞선 우리 편 사이로 나눠, 수비가 없는 갭은 파랑 음영·있는 갭은 회색으로 보여줘요. 공을 누르면 수비 음영·빨강이 없는 빈 공간에 그 크기만큼 초록 원이 떠요(지름 2m 이상, 큰 것부터 최대 8개). 공격 각도는 빨강 휠체어에 막히면 그 뒤가 지워져요. 2m·45°·패스 8m는 확인 전 값이에요.</p>
     </div>
-    </div>
+    </div></div>
+  </div>
   </div>
 </div>
 <p class="hint">선수를 손가락으로 끌어 옮기고, 선수를 누르면 생기는 노란 ↻를 돌려 방향을 바꿔요. 공을 누르면 패스 공간이 초록 원으로 뜨고, 받을 선수나 빈 곳을 누르면 패스. 폰은 가로로 돌리면 코트가 커져요.</p>
@@ -801,10 +809,10 @@ const S_=()=>ST[tab];
 /* ---------- 캔버스 ---------- */
 const cv=$('cv'),g=cv.getContext('2d');let SC=20,DPR=1,need=true;
 let FULL=false;
-function fit(){const box=cv.parentElement;let w=box.clientWidth,h;
+function fit(){const box=cv.parentElement;let w=box.clientWidth,h;box.style.paddingBottom=FULL?$('tbar').offsetHeight+'px':'';   /* 버튼줄이 두 줄로 접혀도 코트를 안 가리게 */
   if(FULL){const cs=getComputedStyle(box),pw=box.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),ph=box.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);
     w=Math.min(pw,ph*WW/WH);h=w*WH/WW;cv.style.width=w+'px';}
-  else{cv.style.width='';const maxH=Math.max(260,window.innerHeight-(window.innerWidth>=980?110:250));h=w*WH/WW;if(h>maxH)h=maxH;}
+  else{cv.style.width='';const maxH=Math.max(260,window.innerHeight-(window.innerWidth>=980?175:250));h=w*WH/WW;if(h>maxH)h=maxH;}
   cv.style.height=h+'px';
   DPR=Math.min(2.5,window.devicePixelRatio||1);cv.width=Math.round(w*DPR);cv.height=Math.round(h*DPR);
   SC=Math.min(cv.width/WW,cv.height/WH);need=true;}
@@ -983,8 +991,9 @@ function draw(){const s=S_();g.setTransform(1,0,0,1,0,0);g.fillStyle='#0c1016';g
     g.strokeStyle=TEAMC[t];g.lineWidth=0.1;g.beginPath();g.moveTo(p.x+Math.cos(p.a)*0.95,p.y+Math.sin(p.a)*0.95);g.lineTo(p.x+Math.cos(p.a)*1.32,p.y+Math.sin(p.a)*1.32);g.stroke();
     // 큰 번호 (수업 중 멀리서도 보이게)
     g.fillStyle=TEAMC[t];g.beginPath();g.arc(p.x-0.62,p.y-0.72,0.36,0,7);g.fill();g.strokeStyle='#fff';g.lineWidth=0.05;g.stroke();
-    g.fillStyle='#fff';g.font='800 0.46px "Gothic A1",sans-serif';g.textAlign='center';g.textBaseline='alphabetic';
-    {const nm=g.measureText(id.slice(1)),as=nm.actualBoundingBoxAscent||0.33,ds=nm.actualBoundingBoxDescent||0;g.fillText(id.slice(1),p.x-0.62,p.y-0.72+(as-ds)/2);}   /* 글꼴 상관없이 원 한가운데 (아이패드 middle 어긋남 대응) */
+    g.fillStyle='#fff';g.font='800 0.46px "Gothic A1",sans-serif';g.textAlign='center';
+    {g.save();g.translate(p.x-0.62,p.y-0.72);g.scale(0.01,0.01);g.font='800 46px "Gothic A1",sans-serif';g.textBaseline='alphabetic';
+     const t=id.slice(1),nm=g.measureText(t),as=nm.actualBoundingBoxAscent||33,ds=nm.actualBoundingBoxDescent||0;g.fillText(t,0,(as-ds)/2);g.restore();}   /* 실제 글자 높이로 원 한가운데 (PC·아이패드 같게) */
     if(isSel){const h=handle(p);g.strokeStyle='rgba(255,216,74,.85)';g.lineWidth=0.05;g.beginPath();g.moveTo(p.x,p.y);g.lineTo(h.x,h.y);g.stroke();
       g.fillStyle='#ffd84a';g.beginPath();g.arc(h.x,h.y,0.4,0,7);g.fill();g.fillStyle='#10151c';g.font='800 0.46px sans-serif';g.fillText('↻',h.x,h.y+0.02);}
     g.restore();}
@@ -1031,7 +1040,12 @@ $('bPlay').onclick=()=>{const s=S_();if(s.playing){stopPlay();return;}s.playing=
 $('bPrev').onclick=()=>{stopPlay();const s=S_();go((s.anim?s.anim.to:s.cur)-1);};
 $('bNext').onclick=()=>{stopPlay();const s=S_();go((s.anim?s.anim.to:s.cur)+1);};
 $('bReset').onclick=()=>{stopPlay();if(typeof recStop==='function'&&(REC.play||REC.anim))recStop();const s=S_();s.sel=null;go(0,true);};
-$('bSet').onclick=()=>{const pn=$('setPanel'),open=pn.hidden;pn.hidden=!open;$('bSet').setAttribute('aria-expanded',open);if(open){pn.scrollIntoView({behavior:'smooth',block:'nearest'});ui();}};
+function popOpen(id){dropDrag&&dropDrag();document.querySelectorAll('.pop').forEach(x=>x.hidden=x.id!==id);$('bSet').setAttribute('aria-expanded',id==='setPanel');if(id==='setPanel')ui();}
+function popClose(){document.querySelectorAll('.pop').forEach(x=>x.hidden=true);$('bSet').setAttribute('aria-expanded','false');}
+$('bSet').onclick=()=>$('setPanel').hidden?popOpen('setPanel'):popClose();
+$('fMore').onclick=()=>popOpen('recPop');
+document.querySelectorAll('.pop').forEach(x=>{x.addEventListener('pointerdown',e=>e.stopPropagation());x.addEventListener('click',e=>{if(e.target===x||e.target.closest('[data-close]'))popClose();});});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.querySelector('.pop:not([hidden])')){popClose();e.stopPropagation();}},true);
 
 /* ---------- 탭 ---------- */
 function setTab(t){if(tab===t)return;stopPlay();S_().ballSel=false;tab=t;
@@ -1159,6 +1173,12 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{need=true
 </script>
 
 <script>
-/* 오프라인 실행: 한 번 열면 체육관에서 인터넷 없이도 열림 (v2) */
-if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+/* 오프라인 실행: 한 번 열면 체육관에서 인터넷 없이도 열림 (v3) */
+if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;
+  window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(rg=>{
+    /* 앱을 다시 볼 때마다 새 버전 확인 */
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')rg.update().catch(()=>{});});
+  }).catch(()=>{}));
+  /* 새 버전이 깔리면 한 번 자동 새로고침 (처음 설치 때는 안 함) */
+  let done=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!done){done=true;location.reload();}});}
 </script>
