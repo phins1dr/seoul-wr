@@ -196,7 +196,7 @@ canvas.dragging{cursor:grabbing}
       <div class="sl"><label for="oA">좌우 각도 <output id="vA">45°</output></label><input type="range" id="oA" min="10" max="90" step="1" value="45"></div>
       <div class="sl"><label for="oP">패스 거리 (원 끝이 이 안이면 진하게) <output id="vP">8.0m</output></label><input type="range" id="oP" min="3" max="20" step="0.5" value="8"></div>
       <div class="sl"><label for="oB">수비가 가리는 폭(반지름) <output id="vB">0.62m</output></label><input type="range" id="oB" min="0.3" max="1.24" step="0.02" value="0.62"></div>
-      <div class="sl"><label for="oGapD">갭을 통째로 닫는 수비 거리 (볼맨에서 이보다 멀면 수비 근처만 클로즈) <output id="vGapD">4.0m</output></label><input type="range" id="oGapD" min="1" max="12" step="0.5" value="4"></div>
+      <div class="sl"><label for="oGapD">갭을 통째로 닫는 수비 거리 (볼맨에서 이보다 멀면 수비 근처만 클로즈) <output id="vGapD">9.0m</output></label><input type="range" id="oGapD" min="1" max="12" step="0.5" value="9"></div>
       <div class="sl"><label for="oGapE">갭 입구로 보는 거리 (리딩 선수 줄에서 이만큼 앞까지 수비가 있으면 클로즈) <output id="vGapE">1.5m</output></label><input type="range" id="oGapE" min="0" max="6" step="0.5" value="1.5"></div>
       <div class="sl"><label for="oGapW">먼 수비 옆으로 지나갈 폭 (남은 폭이 이보다 좁으면 클로즈) <output id="vGapW">1.2m</output></label><input type="range" id="oGapW" min="0.6" max="3" step="0.1" value="1.2"></div>
       <div class="sl"><label for="oGapR">먼 수비가 닫는 반경 <output id="vGapR">1.5m</output></label><input type="range" id="oGapR" min="0.6" max="4" step="0.1" value="1.5"></div>
@@ -1241,7 +1241,7 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{need=true
 </script>
 
 <script>
-/* 오프라인 실행: 한 번 열면 체육관에서 인터넷 없이도 열림 (v12) */
+/* 오프라인 실행: 한 번 열면 체육관에서 인터넷 없이도 열림 (v13) */
 if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;
   window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(rg=>{
     /* 앱을 다시 볼 때마다 새 버전 확인 */
