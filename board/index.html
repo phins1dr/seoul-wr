@@ -1062,7 +1062,7 @@ $('bPlay').onclick=()=>{const s=S_();if(s.playing){stopPlay();return;}s.playing=
   if(!s.anim&&s.cur>=s.scenes.length-1){go(0,true);s.timer=setTimeout(()=>{if(s.playing)go(1);},700);}else if(!s.anim)go(s.cur+1);ui();};
 $('bPrev').onclick=()=>{stopPlay();const s=S_();go((s.anim?s.anim.to:s.cur)-1);};
 $('bNext').onclick=()=>{stopPlay();const s=S_();go((s.anim?s.anim.to:s.cur)+1);};
-$('bReset').onclick=()=>{stopPlay();if(typeof recStop==='function'&&(REC.play||REC.anim))recStop();const s=S_();s.sel=null;go(0,true);};
+$('bReset').onclick=()=>{TRAIL={};stopPlay();if(typeof recStop==='function'&&(REC.play||REC.anim))recStop();const s=S_();s.sel=null;go(0,true);};
 function popOpen(id){dropDrag&&dropDrag();document.querySelectorAll('.pop').forEach(x=>x.hidden=x.id!==id);$('bSet').setAttribute('aria-expanded',id==='setPanel');if(id==='setPanel')ui();}
 function popClose(){document.querySelectorAll('.pop').forEach(x=>x.hidden=true);$('bSet').setAttribute('aria-expanded','false');}
 $('bSet').onclick=()=>$('setPanel').hidden?popOpen('setPanel'):popClose();
@@ -1095,13 +1095,14 @@ cv.addEventListener('pointerdown',e=>{if(REC.play||REC.anim)recStop();const s=S_
   let np=99;for(const id in s.pos)np=Math.min(np,Math.hypot(s.pos[id].x-w.x,s.pos[id].y-w.y));
   if(B&&Math.hypot(w.x-B.x,w.y-B.y)<0.6&&Math.hypot(w.x-B.x,w.y-B.y)<np){drag={mode:'ball',sx:w.x,sy:w.y,moved:false,dx:B.x-w.x,dy:B.y-w.y};cv.setPointerCapture(e.pointerId);cv.classList.add('dragging');return;}
   let best=null,bd=1.0;for(const id in s.pos){const p=s.pos[id],d=Math.hypot(p.x-w.x,p.y-w.y);if(d<bd){bd=d;best=id;}}
-  if(best){s.sel=best;const p=s.pos[best];drag={mode:'move',id:best,dx:p.x-w.x,dy:p.y-w.y};cv.setPointerCapture(e.pointerId);cv.classList.add('dragging');}
+  if(best){s.sel=best;const p=s.pos[best];if(!TRAIL[best])TRAIL[best]=[{x:p.x,y:p.y}];drag={mode:'move',id:best,dx:p.x-w.x,dy:p.y-w.y};cv.setPointerCapture(e.pointerId);cv.classList.add('dragging');}
   else s.sel=null;need=true;ui();});
 cv.addEventListener('pointermove',e=>{if(!drag)return;const s=S_(),w=world(e);
   if(drag.mode==='rot'){const p=s.pos[drag.id];p.a=Math.atan2(w.y-p.y,w.x-p.x);}
   else if(drag.mode==='ball'){if(!drag.moved&&Math.hypot(w.x-drag.sx,w.y-drag.sy)<0.3)return;drag.moved=true;s.holder=null;s.lastPass=null;
     s.ball={x:Math.max(-1.2,Math.min(29.2,w.x+drag.dx)),y:Math.max(-1.2,Math.min(16.2,w.y+drag.dy))};}
-  else{const p=s.pos[drag.id],nx=w.x+drag.dx,ny=w.y+drag.dy;if(Math.hypot(nx-p.x,ny-p.y)>6)return;p.x=Math.max(Math.max(-1,X0+1.1),Math.min(Math.min(29,X1-0.6),nx));p.y=Math.max(Math.max(-1,Y0+1.1),Math.min(Math.min(16,Y1-0.4),ny));}
+  else{const p=s.pos[drag.id],nx=w.x+drag.dx,ny=w.y+drag.dy;if(Math.hypot(nx-p.x,ny-p.y)>6)return;p.x=Math.max(Math.max(-1,X0+1.1),Math.min(Math.min(29,X1-0.6),nx));p.y=Math.max(Math.max(-1,Y0+1.1),Math.min(Math.min(16,Y1-0.4),ny));
+    const T=TRAIL[drag.id]||(TRAIL[drag.id]=[{x:p.x,y:p.y}]),L=T[T.length-1];if(Math.hypot(p.x-L.x,p.y-L.y)>=0.12)T.push({x:+p.x.toFixed(2),y:+p.y.toFixed(2)});}
   s.dirty=true;need=true;});
 const end=()=>{if(drag){const s=S_();if(drag.mode==='ball'){if(drag.moved)autoHold(s,1.0);else s.ballSel=true;need=true;}drag=null;cv.classList.remove('dragging');ui();}};
 cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);cv.addEventListener('lostpointercapture',end);
@@ -1114,10 +1115,18 @@ tbUI();setView('full');
 
 /* ---------- 움직임 기록·재생 ---------- */
 const REC={steps:[],i:-1,play:false,anim:null,wait:0};
+/* 동선: 지난 단계 뒤로 선수를 끌고 간 길. 재생 때 이 길을 따라감 (돌아서 가는 움직임, 12-08) */
+let TRAIL={};
+function pathOf(R,id){const a=R.A.pos[id],b=R.B.pos[id],T=R.B.paths&&R.B.paths[id];if(!a||!b||!T||T.length<2)return null;
+  if(R._pc&&R._pc[id])return R._pc[id];const P=T.map(q=>({x:q.x,y:q.y}));
+  if(Math.hypot(P[0].x-a.x,P[0].y-a.y)>0.05)P.unshift({x:a.x,y:a.y});const E=P[P.length-1];if(Math.hypot(E.x-b.x,E.y-b.y)>0.05)P.push({x:b.x,y:b.y});
+  const C=[0];for(let i=1;i<P.length;i++)C.push(C[i-1]+Math.hypot(P[i].x-P[i-1].x,P[i].y-P[i-1].y));
+  const o={P,C,L:C[C.length-1]};(R._pc||(R._pc={}))[id]=o;return o;}
 function snap(s){let holder=s.holder,ball=ballXY(s);
   if(s.fly){holder=s.fly.to||null;ball=s.fly.to?holdXY(s.pos[s.fly.to]):s.fly.pt;}
-  return {pos:clone(s.pos),holder:holder||null,ball:ball?clone(ball):null};}
-function applyStep(st,prev){const s=S_();s.fly=null;s.ballSel=false;s.pos=clone(st.pos);
+  const paths={};for(const id in TRAIL){const T=TRAIL[id],q=s.pos[id];if(T&&T.length>=2&&q){const P=T.slice();const E=P[P.length-1];if(Math.hypot(E.x-q.x,E.y-q.y)>0.05)P.push({x:+q.x.toFixed(2),y:+q.y.toFixed(2)});paths[id]=P;}}
+  TRAIL={};const out={pos:clone(s.pos),holder:holder||null,ball:ball?clone(ball):null};if(Object.keys(paths).length)out.paths=paths;return out;}
+function applyStep(st,prev){TRAIL={};const s=S_();s.fly=null;s.ballSel=false;s.pos=clone(st.pos);
   s.holder=st.holder&&s.pos[st.holder]?st.holder:null;
   s.ball=st.ball?clone(st.ball):null;if(s.holder)s.ball=holdXY(s.pos[s.holder]);
   const pb=prev&&(prev.holder&&prev.pos[prev.holder]?holdXY(prev.pos[prev.holder]):prev.ball);
@@ -1127,11 +1136,21 @@ function recStop(){REC.play=false;REC.anim=null;clearTimeout(REC.wait);recUI();}
 function recGo(i){recStop();if(i<0||i>=REC.steps.length)return;REC.i=i;applyStep(REC.steps[i],REC.steps[i-1]);ui();recUI();}
 function recNext(){if(!REC.play)return;if(REC.i>=REC.steps.length-1){REC.play=false;recUI();return;}
   const A=REC.steps[REC.i],B=REC.steps[REC.i+1],spd=+$('oSpd').value;
-  let mv=0;for(const id in B.pos){const a=A.pos[id]||B.pos[id];mv=Math.max(mv,Math.hypot(B.pos[id].x-a.x,B.pos[id].y-a.y));}
-  REC.anim={A,B,t0:performance.now(),dur:Math.max(800,Math.min(2600,600+mv*170))/spd};
+  const R0={A,B};let mv=0;for(const id in B.pos){const a=A.pos[id]||B.pos[id],pt=pathOf(R0,id);mv=Math.max(mv,pt?pt.L:Math.hypot(B.pos[id].x-a.x,B.pos[id].y-a.y));}
+  REC.anim={A,B,_pc:R0._pc,t0:performance.now(),dur:Math.max(800,Math.min(4200,600+mv*170))/spd};
   const s=S_();s.lastPass=null;s.holder=null;s.fly=null;s.ballSel=false;}
 /* 그 순간 선수 자리 (A→B 사이 e만큼) */
-function midPos(R,id,e){const a=R.A.pos[id]||R.B.pos[id],b=R.B.pos[id]||a;return {x:a.x+(b.x-a.x)*e,y:a.y+(b.y-a.y)*e,a:lerpA(a.a,b.a,e)};}
+function midPos(R,id,e){const a=R.A.pos[id]||R.B.pos[id],b=R.B.pos[id]||a,pt=pathOf(R,id);
+  if(!pt||pt.L<0.05)return {x:a.x+(b.x-a.x)*e,y:a.y+(b.y-a.y)*e,a:lerpA(a.a,b.a,e)};
+  const d=e*pt.L,{P,C}=pt;let i=1;while(i<P.length-1&&C[i]<d)i++;const sl=C[i]-C[i-1]||1,u=Math.max(0,Math.min(1,(d-C[i-1])/sl));
+  const x=P[i-1].x+(P[i].x-P[i-1].x)*u,y=P[i-1].y+(P[i].y-P[i-1].y)*u;
+  /* 가는 방향: 앞뒤 0.4m를 보고 부드럽게 */
+  const at=dd=>{dd=Math.max(0,Math.min(pt.L,dd));let j=1;while(j<P.length-1&&C[j]<dd)j++;const s2=C[j]-C[j-1]||1,w=Math.max(0,Math.min(1,(dd-C[j-1])/s2));return {x:P[j-1].x+(P[j].x-P[j-1].x)*w,y:P[j-1].y+(P[j].y-P[j-1].y)*w};};
+  const p0=at(d-0.4),p1=at(d+0.4);let tg=Math.atan2(p1.y-p0.y,p1.x-p0.x);
+  /* 뒤로 가는 길이면(원래 방향과 반대) 뒤로 굴러가는 걸로 */
+  if(Math.cos(tg-a.a)<-0.3&&Math.cos(tg-b.a)<-0.3)tg+=Math.PI;
+  const ang=e<0.15?lerpA(a.a,tg,e/0.15):e>0.85?lerpA(tg,b.a,(e-0.85)/0.15):tg;
+  return {x,y,a:ang};}
 function recStep(){const R=REC.anim;if(!R)return;const s=S_(),k=Math.min(1,(performance.now()-R.t0)/R.dur),e=ease(k);
   for(const id in R.B.pos)s.pos[id]={...R.B.pos[id],...midPos(R,id,e)};
   const hA=R.A.holder,hB=R.B.holder;
@@ -1195,7 +1214,7 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{need=true
 </script>
 
 <script>
-/* 오프라인 실행: 한 번 열면 체육관에서 인터넷 없이도 열림 (v5) */
+/* 오프라인 실행: 한 번 열면 체육관에서 인터넷 없이도 열림 (v6) */
 if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;
   window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(rg=>{
     /* 앱을 다시 볼 때마다 새 버전 확인 */
