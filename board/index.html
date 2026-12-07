@@ -977,9 +977,10 @@ function drawGaps(s,pos){const G=gaps(s,pos);if(!G)return;g.save();
         g.restore();}}}
   g.setLineDash([]);g.textAlign='center';g.textBaseline='middle';
   G.out.forEach((q,i)=>{const tx=Math.min(TRY_X-1.6,Math.max(q.ax+2.2,(q.ax+TRY_X)/2)),ty=Math.max(0.6,Math.min(14.4,q.cy));
-    const lab=`갭${i+1} ${q.closed?'클로즈':'오픈'}`,sub=q.w.toFixed(1)+'m'+(q.farBlock?' · 먼 수비가 막음':q.far&&q.far.length?' · 남은 폭 '+q.left.toFixed(1)+'m':'');g.font=`800 ${0.55*LS}px "Gothic A1",sans-serif`;
-    const lw=g.measureText(lab).width;g.font=`700 ${0.42*LS}px "IBM Plex Mono",monospace`;const sw=g.measureText(sub).width;g.font=`800 ${0.55*LS}px "Gothic A1",sans-serif`;const tw=Math.max(lw,sw,1.6*LS)+0.4*LS;g.fillStyle=q.closed?'rgba(60,64,72,.85)':'rgba(10,80,105,.9)';g.fillRect(tx-tw/2,ty-0.62*LS,tw,1.24*LS);
-    g.fillStyle='#fff';g.fillText(lab,tx,ty-0.2*LS);g.font=`700 ${0.42*LS}px "IBM Plex Mono",monospace`;g.fillStyle=q.closed?'#d9dde3':'#bff3ff';g.fillText(sub,tx,ty+0.3*LS);});
+    /* 숫자 없이 「갭n 오픈/클로즈」만. 아이패드에서 글자가 위로 뜨지 않게 100배로 키워 실제 글자 높이로 가운데 맞춤 */
+    const lab=`갭${i+1} ${q.closed?'클로즈':'오픈'}`;g.save();g.translate(tx,ty);g.scale(0.01,0.01);g.font=`800 ${55*LS}px "Gothic A1",sans-serif`;g.textBaseline='alphabetic';g.textAlign='center';
+    const m=g.measureText(lab),as=m.actualBoundingBoxAscent||40*LS,ds=m.actualBoundingBoxDescent||0,tw=Math.max(m.width,160*LS)+40*LS,th=95*LS;
+    g.fillStyle=q.closed?'rgba(60,64,72,.85)':'rgba(10,80,105,.9)';g.fillRect(-tw/2,-th/2,tw,th);g.fillStyle='#fff';g.fillText(lab,0,(as-ds)/2);g.restore();});
   g.restore();}
 
 /* ---------- 그리기 ---------- */
@@ -1004,7 +1005,7 @@ function draw(){const s=S_();g.setTransform(1,0,0,1,0,0);g.fillStyle='#0c1016';g
         const back=c.x<B.x+c.r*0.5||Math.hypot(c.x-B.x,c.y-B.y)<c.r;   /* 볼맨 뒤쪽·볼맨이 있는 원 = 점선 (앞으로 가는 패스가 아님) */
         const dim=!inR||back;   /* 뒤쪽·볼맨이 선 쪽·패스 거리 밖 = 흐린 가는 실선 (대표 결정 12-08, 단순화) */
         if(!dim){g.fillStyle='rgba(53,208,127,.38)';g.fill();g.setLineDash([]);g.strokeStyle='rgba(20,120,70,.95)';g.lineWidth=0.08;}else{g.setLineDash([]);g.strokeStyle='rgba(20,90,55,.35)';g.lineWidth=0.04;}   /* 패스 거리 밖 = 흐린 실선 (점선은 뒤쪽 전용) */
-        g.stroke();g.fillStyle=dim?'rgba(10,60,35,.38)':'rgba(10,60,35,.9)';g.font=`800 ${Math.min(0.7,0.25+c.r*0.15)*LS}px "Gothic A1",sans-serif`;g.fillText('Ø'+(c.r*2).toFixed(1)+'m',c.x,c.y);}
+        g.stroke();g.fillStyle=dim?'rgba(10,60,35,.38)':'rgba(10,60,35,.9)';}   /* 지름 숫자는 표시 안 함 (대표 결정 12-08) */
       g.restore();}
     if($('oWall').checked&&L){g.save();g.strokeStyle='rgba(255,255,255,.9)';g.lineWidth=0.09;g.setLineDash([0.32,0.2]);g.lineCap='round';g.beginPath();
       L.ids.forEach((id,i)=>{const p=pos[id];i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y);});g.stroke();g.restore();}
@@ -1238,7 +1239,7 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{need=true
 </script>
 
 <script>
-/* 오프라인 실행: 한 번 열면 체육관에서 인터넷 없이도 열림 (v10) */
+/* 오프라인 실행: 한 번 열면 체육관에서 인터넷 없이도 열림 (v11) */
 if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;
   window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(rg=>{
     /* 앱을 다시 볼 때마다 새 버전 확인 */
