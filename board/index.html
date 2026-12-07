@@ -95,10 +95,19 @@ canvas.dragging{cursor:grabbing}
 .court{padding-top:54px}
 .court.full{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px));padding-top:calc(64px + env(safe-area-inset-top,0px))}
 .court.full .tbar{position:absolute;left:0;right:0;bottom:0;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px));border-top:0;background:rgba(12,16,22,.92)}
-.tbar .rb{border-color:rgba(255,255,255,.4);color:#fff}
+.recbar{position:absolute;z-index:3;display:flex;gap:6px;align-items:center;top:calc(10px + env(safe-area-inset-top,0px));left:calc(10px + env(safe-area-inset-left,0px))}
+.recbar .gap{width:6px}
+.recbar button,.topr>button{appearance:none;border:1px solid rgba(255,255,255,.35);background:rgba(12,16,22,.72);color:#fff;font:800 15px var(--f-body);padding:9px 13px;border-radius:10px;min-height:44px;cursor:pointer;white-space:nowrap}
+.recbar button.on{background:var(--green);color:#06120b;border-color:var(--green)}
+.recbar button:disabled{opacity:.45}
+.recbar b{color:#fff;font:700 14px var(--f-mono);padding:0 4px;min-width:40px;text-align:center}
+.topr{position:absolute;z-index:3;display:flex;gap:8px;align-items:center;top:calc(10px + env(safe-area-inset-top,0px));right:calc(10px + env(safe-area-inset-right,0px))}
+.topr .viewsw{position:static;transform:none}
+#bSet[aria-expanded="true"]{background:#fff;color:#10151c}
+@media (max-width:1000px){.recbar button,.topr>button{font-size:13px;padding:7px 9px;min-height:38px}.recbar{gap:4px}.recbar .gap{width:2px}.court.full .topr .viewsw button{font-size:13px;padding:6px 10px;min-height:34px}}
 .tbar button.on{background:var(--green);color:#06120b;border-color:var(--green)}
 .tbar button:disabled{opacity:.45}
-.tbar b#fCnt{color:#fff;font:700 14px var(--f-mono);align-self:center;padding:0 4px;min-width:44px;text-align:center}
+
 .btn{appearance:none;border:1px solid var(--line);background:var(--panel2);color:var(--fg);font:800 15px var(--f-body);padding:10px 14px;border-radius:10px;min-height:46px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
 .btn.main{background:var(--fg);color:var(--bg);border-color:var(--fg);min-width:96px;justify-content:center}
 .btn:active{transform:translateY(1px)}
@@ -139,11 +148,12 @@ canvas.dragging{cursor:grabbing}
 </div>
 
 <div class="wrap" id="wrap">
-  <div class="court" id="court"><canvas id="cv" aria-label="휠체어럭비 코트"></canvas><button class="fsbtn" id="bFull" aria-label="경기장 전체화면">⛶ 전체화면</button>
-    <div class="viewsw" id="viewsw" role="group" aria-label="보기"><button data-v="full">전체 코트</button><button data-v="wide">키존 확대</button></div>
+  <div class="court" id="court"><canvas id="cv" aria-label="휠체어럭비 코트"></canvas><button id="bFull" hidden></button>
+    <div class="recbar" id="recbar"><button id="fReset" aria-label="처음 배치로">↺ 처음 배치</button><span class="gap"></span><button id="fAdd" aria-label="지금 배치를 단계로 저장">＋ 단계</button><button id="fPlay" aria-label="움직임 재생">▶</button><button id="fUndo" aria-label="마지막 단계 빼기">－ 단계</button><b id="fCnt">0단계</b><span class="gap"></span><button id="fMore" aria-haspopup="dialog">작전 목록</button></div>
+    <div class="topr"><div class="viewsw" id="viewsw" role="group" aria-label="보기"><button data-v="full">전체 코트</button><button data-v="wide">키존 확대</button></div><button id="bSet" aria-haspopup="dialog" aria-expanded="false">⚙ 설정</button></div>
         <div class="tbar" id="tbar" role="toolbar" aria-label="표시">
-      <button class="rb" id="fReset" aria-label="처음 배치로">↺ 처음 배치</button><span class="sep"></span><span class="grp">기록</span><button class="rb" id="fAdd" aria-label="지금 배치를 단계로 저장">＋ 단계</button><button class="rb" id="fPlay" aria-label="움직임 재생">▶</button><b id="fCnt">0단계</b><button class="rb" id="fMore" aria-haspopup="dialog">작전 목록</button><span class="sep"></span><span class="grp">공격</span><button data-k="oGap"><i></i>오픈 갭</button><button data-k="oOpen"><i></i>패스 공간</button><button data-k="oCone"><i></i>범퍼 각도</button><button data-k="oPass"><i></i>패스 거리</button>
-      <span class="sep"></span><span class="grp">수비</span><button data-k="oShade"><i></i>수비 라인</button><span class="sep"></span><button class="rb" id="bSet" aria-haspopup="dialog" aria-expanded="false">⚙ 설정</button>
+      <span class="grp">공격</span><button data-k="oGap"><i></i>오픈 갭</button><button data-k="oOpen"><i></i>패스 공간</button><button data-k="oCone"><i></i>범퍼 각도</button><button data-k="oPass"><i></i>패스 거리</button>
+      <span class="sep"></span><span class="grp">수비</span><button data-k="oShade"><i></i>수비 라인</button>
     </div>
   <div class="side">
     <div hidden>
@@ -152,15 +162,18 @@ canvas.dragging{cursor:grabbing}
     </div>
 
     <div class="pop" id="recPop" hidden role="dialog" aria-modal="true" aria-label="작전 목록"><div class="popin">
-    <h3>작전 목록 · 기록</h3><button class="popx" data-close aria-label="닫기">✕</button>
+    <h3>작전 목록</h3><button class="popx" data-close aria-label="닫기">✕</button>
+    <div class="card" id="cardPlays">
+      <h2>저장한 작전</h2>
+      <div class="row"><input class="nm" id="rName" placeholder="작전 이름 (예: 라인수비 기본)" maxlength="30"><button class="btn sm" id="rSave">저장</button></div>
+      <div class="plays" id="rPlays"></div>
+    </div>
     <div class="card" id="cardRec">
-      <h2>움직임 기록 (단계 저장 → 재생)</h2>
+      <h2>지금 기록 (단계)</h2>
       <div class="row"><button class="btn rec" id="rAdd">＋ 지금 배치 저장</button><button class="btn" id="rPlay">▶ 재생</button><button class="btn sm" id="rFirst" aria-label="1단계로">⏮</button><button class="btn sm" id="rUndo">마지막 빼기</button></div>
       <div class="steps" id="rSteps"></div>
       <div class="sl"><label for="oSpd">재생 속도 <output id="vSpd">보통</output></label><input type="range" id="oSpd" min="0.5" max="2" step="0.25" value="1"></div>
-      <div class="row"><input class="nm" id="rName" placeholder="작전 이름 (예: 라인수비 기본)" maxlength="30"><button class="btn sm" id="rSave">저장</button></div>
-      <div class="plays" id="rPlays"></div>
-      <p class="note">선수·공을 놓고 <b>＋</b> → 옮기거나 패스하고 <b>＋</b> … 반복한 뒤 <b>▶</b>. 단계 번호를 누르면 그 장면으로 가요. 이름 붙여 저장한 작전은 <b>이 기기 브라우저에만</b> 남아요. 아래 버튼줄의 <b>＋ 단계</b>·<b>▶</b>로 바로 기록·재생해요.</p>
+      <p class="note">선수·공을 놓고 <b>＋</b> → 옮기거나 패스하고 <b>＋</b> … 반복한 뒤 <b>▶</b>. 단계 번호를 누르면 그 장면으로 가요. 이름 붙여 저장한 작전은 <b>이 기기 브라우저에만</b> 남아요. 왼쪽 위 <b>＋ 단계</b>·<b>▶</b>·<b>－ 단계</b>로 바로 기록·재생해요.</p>
     </div>
     </div></div>
 
@@ -1127,12 +1140,12 @@ function recUI(){const n=REC.steps.length,cur=REC.anim?REC.i+1:REC.i;
   $('fCnt').textContent=n?`${Math.max(0,cur)+1}/${n}`:'0단계';
   const box=$('rSteps');box.innerHTML=n?'':'<p class="note">아직 저장한 단계가 없어요.</p>';
   REC.steps.forEach((st,i)=>{const b=document.createElement('button');b.className='dot'+(i===cur?' on':'');b.textContent=i+1;b.setAttribute('aria-label',(i+1)+'단계로');b.onclick=()=>recGo(i);box.appendChild(b);});
-  $('rPlay').disabled=n<2;$('fPlay').disabled=n<2;$('rUndo').disabled=!n;$('rFirst').disabled=!n;$('rSave').disabled=!n;}
+  $('rPlay').disabled=n<2;$('fPlay').disabled=n<2;$('rUndo').disabled=!n;$('fUndo').disabled=!n;$('rFirst').disabled=!n;$('rSave').disabled=!n;}
 function recAdd(){recStop();const s=S_();REC.steps.splice(REC.i+1);REC.steps.push(snap(s));REC.i=REC.steps.length-1;recUI();
   for(const [b,t] of [[$('rAdd'),'＋ 지금 배치 저장'],[$('fAdd'),'＋ 단계']]){b.textContent='✓ '+REC.steps.length+'단계';clearTimeout(b._t);b._t=setTimeout(()=>{b.textContent=t;},700);}}
 function recPlay(){if(REC.play){recStop();return;}if(REC.steps.length<2)return;
   REC.play=true;if(REC.i<0||REC.i>=REC.steps.length-1)REC.i=0;applyStep(REC.steps[REC.i],null);ui();recUI();REC.wait=setTimeout(recNext,500);}
-$('fReset').onclick=()=>$('bReset').click();$('rAdd').onclick=recAdd;$('fAdd').onclick=recAdd;$('rPlay').onclick=recPlay;$('fPlay').onclick=recPlay;
+$('fReset').onclick=()=>$('bReset').click();$('fUndo').onclick=()=>$('rUndo').click();$('rAdd').onclick=recAdd;$('fAdd').onclick=recAdd;$('rPlay').onclick=recPlay;$('fPlay').onclick=recPlay;
 $('rFirst').onclick=()=>recGo(0);
 $('rUndo').onclick=()=>{recStop();REC.steps.pop();REC.i=Math.min(REC.i,REC.steps.length-1);recUI();};
 bind('oSpd','vSpd',v=>({0.5:'아주 느리게',0.75:'느리게',1:'보통',1.25:'조금 빠르게',1.5:'빠르게',1.75:'빠르게',2:'아주 빠르게'})[+v]||v+'배');
@@ -1163,9 +1176,9 @@ function dropDrag(){if(drag){drag=null;cv.classList.remove('dragging');need=true
 $('bFull').onclick=async()=>{if(!FULL){dropDrag();setFull(true);if(!TOUCH){try{if(court.requestFullscreen)await court.requestFullscreen();else if(court.webkitRequestFullscreen)court.webkitRequestFullscreen();}catch(e){}}
     try{await screen.orientation.lock('landscape');}catch(e){}}
   else{dropDrag();setFull(false);try{if(document.fullscreenElement)await document.exitFullscreen();}catch(e){}}};
-const fsOff=()=>{dropDrag();if(!(document.fullscreenElement||document.webkitFullscreenElement)&&FULL&&!TOUCH)setFull(false);};
+const fsOff=()=>{dropDrag();requestAnimationFrame(fit);};
 document.addEventListener('fullscreenchange',fsOff);document.addEventListener('webkitfullscreenchange',fsOff);
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&FULL)setFull(false);});
+setFull(true);   /* 한 가지 모드: 늘 화면 가득 (대표 결정 12-08) */
 fit();
 
 draw();ui();recUI();playsUI();loop();
@@ -1173,7 +1186,7 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{need=true
 </script>
 
 <script>
-/* 오프라인 실행: 한 번 열면 체육관에서 인터넷 없이도 열림 (v3) */
+/* 오프라인 실행: 한 번 열면 체육관에서 인터넷 없이도 열림 (v4) */
 if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;
   window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(rg=>{
     /* 앱을 다시 볼 때마다 새 버전 확인 */
