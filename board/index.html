@@ -1,0 +1,1163 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c1016">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="작전보드">
+<meta name="description" content="휠체어럭비 수업용 작전보드 (선수는 번호만)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<title>작전보드</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@400;600;800&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<style>
+/* 레이아웃: 위 탭 → 코트(가로 꽉) → 아래 조작판. 넓은 화면(태블릿 가로)에선 코트 + 오른쪽 조작판 */
+:root{
+  --bg:#0f141b; --panel:#171e28; --panel2:#1f2834; --line:#2c3746;
+  --fg:#eef2f7; --mute:#93a0b2;
+  --red:#ff4b4b; --blue:#4a90d9; --green:#35d07f; --gold:#ffd84a;
+  --f-body:"Gothic A1","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:dark;
+}
+html,body{background:var(--bg);color:var(--fg)}
+body{font-family:var(--f-body);font-size:15px;line-height:1.5;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:12px 28px}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;max-width:1500px;margin:0 auto 10px}
+h1{font-size:17px;font-weight:800;margin:0;letter-spacing:-.01em;text-wrap:balance}
+h1 small{display:block;font-size:12px;font-weight:600;color:var(--mute);letter-spacing:0}
+.tabs{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px}
+.tabs button{appearance:none;border:0;background:transparent;color:var(--mute);font:800 15px var(--f-body);padding:10px 16px;border-radius:9px;cursor:pointer;min-height:44px}
+.tabs button[aria-selected="true"]{background:var(--panel2);color:var(--fg);box-shadow:inset 0 -3px 0 var(--accent,var(--red))}
+.tabs button:focus-visible,.btn:focus-visible,.dot:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.wrap{max-width:1500px;margin:0 auto;display:grid;gap:12px;grid-template-columns:1fr}
+@media (min-width:980px){.wrap{grid-template-columns:minmax(0,1fr) 330px;align-items:start}}
+.court{position:relative;min-width:0;border-radius:14px;overflow:hidden;background:#0c1016;border:1px solid var(--line)}
+canvas{display:block;width:100%;touch-action:none;cursor:grab}
+.fsbtn{position:absolute;top:8px;right:8px;z-index:3;appearance:none;border:1px solid rgba(255,255,255,.35);background:rgba(12,16,22,.72);color:#fff;font:800 14px var(--f-body);padding:8px 12px;border-radius:10px;min-height:40px;cursor:pointer}
+.fsbtn:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.court.full{position:fixed;inset:0;z-index:50;border-radius:0;border:0;display:flex;align-items:center;justify-content:center;background:#0c1016;
+  padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+.court.full canvas{width:auto}
+.court.full{touch-action:none;overscroll-behavior:none}
+body.noscroll{overscroll-behavior:none}
+.court.full .fsbtn{top:calc(10px + env(safe-area-inset-top,0px));right:calc(10px + env(safe-area-inset-right,0px));font-size:16px;min-height:46px;padding:10px 16px}
+body.noscroll{overflow:hidden}
+canvas.dragging{cursor:grabbing}
+.side{display:grid;gap:10px;min-width:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;gap:10px}
+.card h2{margin:0;font-size:13px;font-weight:800;color:var(--mute);letter-spacing:.04em}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn.rec{border-color:var(--gold);color:var(--gold)}
+.btn.on{background:var(--green);border-color:var(--green);color:#06120b}
+.btn.sm{min-height:38px;padding:6px 10px;font-size:14px}
+.btn:disabled{opacity:.4;cursor:default}
+.steps{display:flex;gap:6px;flex-wrap:wrap}
+.steps .dot.on{background:var(--gold);border-color:var(--gold);color:#111}
+.plays{display:grid;gap:6px}
+.plays div{display:flex;gap:6px;align-items:center}
+.plays span{flex:1;min-width:0;font-weight:700;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nm{flex:1;min-width:0;min-height:42px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--fg);font:600 16px var(--f-body);padding:0 10px}
+.viewsw{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:3;display:flex;padding:3px;gap:3px;border-radius:12px;background:rgba(12,16,22,.78);border:1px solid rgba(255,255,255,.3)}
+.viewsw button{appearance:none;border:0;background:transparent;color:#cfd6df;font:800 14px var(--f-body);padding:8px 14px;border-radius:9px;min-height:38px;cursor:pointer}
+.viewsw button[aria-pressed="true"]{background:#c9b8ff;color:#10151c}
+.court.full .viewsw{top:calc(10px + env(safe-area-inset-top,0px))}
+@media (max-width:600px){.viewsw{left:8px;transform:none}.viewsw button{padding:6px 9px;font-size:12px;min-height:34px;white-space:nowrap}.fsbtn{font-size:12px;padding:6px 9px;min-height:34px}}
+.court.full .viewsw button{font-size:16px;min-height:42px;padding:9px 18px}
+.tbar .grp{color:#8b95a3;font:800 12px var(--f-body);letter-spacing:.06em;align-self:center;padding:0 2px 0 4px}
+.tbar .sep{width:1px;align-self:stretch;background:rgba(255,255,255,.14);margin:0 4px}
+#setPanel{display:grid;gap:10px}#setPanel[hidden]{display:none!important}
+#bSet[aria-expanded="true"]{background:var(--fg);color:var(--bg,#10151c)}
+.tbar{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding:8px;background:#0c1016;border-top:1px solid rgba(255,255,255,.08)}
+.tbar button{appearance:none;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.04);color:#cfd6df;font:800 14px var(--f-body);padding:8px 12px;border-radius:999px;min-height:40px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.tbar button i{width:10px;height:10px;border-radius:50%;background:currentColor;opacity:.35;display:inline-block}
+.tbar button[aria-pressed="true"]{color:#10151c;border-color:transparent}
+.tbar button[aria-pressed="true"] i{opacity:1;background:#10151c}
+.tbar button[data-k="oShade"][aria-pressed="true"]{background:#ff7a7a}
+.tbar button[data-k="oCone"][aria-pressed="true"]{background:#6fe0a0}
+.tbar button[data-k="oOpen"][aria-pressed="true"]{background:#35d07f}
+.tbar button[data-k="oGap"][aria-pressed="true"]{background:#5fd3ea}
+.tbar button[data-k="oPass"][aria-pressed="true"]{background:#f2f2f2}
+.tbar button[data-k="oWall"][aria-pressed="true"]{background:#ffd84a}
+/* 위쪽 띠: 보기 스위치·전체화면·기록 버튼이 코트(선수)를 가리지 않게 코트 위에 따로 */
+.court{padding-top:54px}
+.court.full{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px));padding-top:calc(64px + env(safe-area-inset-top,0px))}
+.court.full .tbar{position:absolute;left:0;right:0;bottom:0;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px));border-top:0;background:rgba(12,16,22,.92)}
+.recbar{position:absolute;top:8px;left:8px;z-index:3;display:none;gap:6px;align-items:center}
+.court.full .recbar{display:flex;top:calc(10px + env(safe-area-inset-top,0px));left:calc(10px + env(safe-area-inset-left,0px))}
+.recbar button{appearance:none;border:1px solid rgba(255,255,255,.35);background:rgba(12,16,22,.72);color:#fff;font:800 16px var(--f-body);padding:10px 14px;border-radius:10px;min-height:46px;cursor:pointer}
+.recbar button.on{background:var(--green);color:#06120b;border-color:var(--green)}
+.recbar button:disabled{opacity:.45}
+.recbar b{color:#fff;font:700 15px var(--f-mono);background:rgba(12,16,22,.72);padding:10px 12px;border-radius:10px}
+.btn{appearance:none;border:1px solid var(--line);background:var(--panel2);color:var(--fg);font:800 15px var(--f-body);padding:10px 14px;border-radius:10px;min-height:46px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.btn.main{background:var(--fg);color:var(--bg);border-color:var(--fg);min-width:96px;justify-content:center}
+.btn:active{transform:translateY(1px)}
+.dots{display:flex;gap:6px;flex-wrap:wrap}
+.dot{appearance:none;border:1px solid var(--line);background:var(--panel2);color:var(--mute);font:600 14px var(--f-mono);width:42px;height:42px;border-radius:50%;cursor:pointer}
+.dot.on{background:var(--red);border-color:var(--red);color:#fff}
+.tab-dir .dot.on{background:var(--blue);border-color:var(--blue)}
+.scene-t{font-weight:800;font-size:16px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;font-weight:800;font-size:13px;background:var(--panel2);border:1px solid var(--line)}
+.chip.ok{color:#fff;background:rgba(255,75,75,.22);border-color:rgba(255,75,75,.6)}
+.chip.no{color:var(--mute)}
+.note{font-size:13.5px;color:var(--mute);margin:0}
+.note b{color:var(--fg)}
+.tog{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px;min-height:36px;cursor:pointer}
+.tog input{width:20px;height:20px;accent-color:var(--red)}
+.sl{display:grid;gap:4px}
+.sl label{display:flex;justify-content:space-between;font-weight:700;font-size:14px}
+.sl output{font-family:var(--f-mono);font-weight:600;color:var(--green)}
+.sl input[type=range]{width:100%;height:32px;accent-color:var(--green)}
+.list{display:grid;gap:6px;font-size:14px}
+.list div{display:flex;justify-content:space-between;gap:8px;font-variant-numeric:tabular-nums}
+.list .bar{flex:1;height:8px;align-self:center;background:var(--panel2);border-radius:5px;overflow:hidden}
+.list .bar i{display:block;height:100%;background:var(--green)}
+.list span.n{font-family:var(--f-mono);min-width:44px;text-align:right}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stats div{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:grid;gap:2px}
+.stats span{font-size:12px;color:var(--mute);font-weight:700}
+.stats b{font:600 20px var(--f-mono);color:#fff;font-variant-numeric:tabular-nums}
+.stats b small{font-size:12px;color:var(--mute);margin-left:2px}
+.hint{font-size:12.5px;color:var(--mute);text-align:center;margin:6px 0 0}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="top">
+  <h1>작전보드 <small>서울 휠체어럭비 · 수업용 (번호만 표시)</small></h1>
+  <div class="row"><button class="btn" id="bReset">↺ 처음 배치</button><button class="btn" id="bSet" aria-expanded="false" aria-controls="setPanel">⚙ 설정</button></div>
+  <div hidden><button id="tLine"></button><button id="tDir"></button><div id="cardNav"><span id="sceneT"></span><div id="dots"></div><button id="bPrev"></button><button id="bPlay"></button><button id="bNext"></button></div></div>
+</div>
+
+<div class="wrap" id="wrap">
+  <div class="court" id="court"><canvas id="cv" aria-label="휠체어럭비 코트"></canvas><button class="fsbtn" id="bFull" aria-label="경기장 전체화면">⛶ 전체화면</button>
+    <div class="viewsw" id="viewsw" role="group" aria-label="보기"><button data-v="full">전체 코트</button><button data-v="wide">키존 확대</button></div>
+    <div class="recbar" id="recbar"><button id="fReset" aria-label="처음 배치로">↺</button><button id="fAdd" aria-label="지금 배치를 단계로 저장">＋ 단계</button><button id="fPlay" aria-label="움직임 재생">▶</button><b id="fCnt">0단계</b></div>
+    <div class="tbar" id="tbar" role="toolbar" aria-label="표시">
+      <span class="grp">공격</span><button data-k="oGap"><i></i>오픈 갭</button><button data-k="oOpen"><i></i>패스 공간</button><button data-k="oCone"><i></i>범퍼 각도</button><button data-k="oPass"><i></i>패스 거리</button>
+      <span class="sep"></span><span class="grp">수비</span><button data-k="oShade"><i></i>수비 라인</button>
+    </div></div>
+  <div class="side">
+    <div hidden>
+      <input type="checkbox" id="oShade" checked><input type="checkbox" id="oCone"><input type="checkbox" id="oOpen"><input type="checkbox" id="oGap">
+      <input type="checkbox" id="oPass" checked><input type="checkbox" id="oWall"><input type="checkbox" id="oGhost" checked>
+    </div>
+
+    <div class="card" id="cardRec">
+      <h2>움직임 기록 (단계 저장 → 재생)</h2>
+      <div class="row"><button class="btn rec" id="rAdd">＋ 지금 배치 저장</button><button class="btn" id="rPlay">▶ 재생</button><button class="btn sm" id="rFirst" aria-label="1단계로">⏮</button><button class="btn sm" id="rUndo">마지막 빼기</button></div>
+      <div class="steps" id="rSteps"></div>
+      <div class="sl"><label for="oSpd">재생 속도 <output id="vSpd">보통</output></label><input type="range" id="oSpd" min="0.5" max="2" step="0.25" value="1"></div>
+      <div class="row"><input class="nm" id="rName" placeholder="작전 이름 (예: 라인수비 기본)" maxlength="30"><button class="btn sm" id="rSave">저장</button></div>
+      <div class="plays" id="rPlays"></div>
+      <p class="note">선수·공을 놓고 <b>＋</b> → 옮기거나 패스하고 <b>＋</b> … 반복한 뒤 <b>▶</b>. 단계 번호를 누르면 그 장면으로 가요. 이름 붙여 저장한 작전은 <b>이 기기 브라우저에만</b> 남아요. 전체화면에선 왼쪽 위 버튼으로 기록·재생.</p>
+    </div>
+
+    <div id="setPanel" hidden>
+    <div class="card" id="cardLine">
+      <h2>수비 라인</h2>
+      <div class="stats" id="stats"></div>
+      <p class="note" id="lineWhy"></p>
+      <div class="sl"><label for="oLink">서로 돕는 거리(잇는 거리) <output id="vLink">8.0m</output></label><input type="range" id="oLink" min="3" max="15" step="0.5" value="8"></div>
+      <div class="sl"><label for="oPinch">가운데로 모이는 정도 <output id="vPinch">45%</output></label><input type="range" id="oPinch" min="0" max="0.8" step="0.05" value="0.45"></div>
+      <div class="sl"><label for="oTol">같은 높이로 볼 차이 <output id="vTol">0.9m</output></label><input type="range" id="oTol" min="0.3" max="2" step="0.1" value="0.9"></div>
+      <p class="note"><b>라인수비</b>: 지역수비는 아니지만, 수비수들이 <b>같은 높이</b>에 서서 벽처럼 라인을 만드는 수비.</p>
+    </div>
+
+    <div class="card" id="cardDir">
+      <h2>공격 설정 (범퍼 각도 · 패스)</h2>
+      <div class="sl"><label for="oR">앞쪽 거리 <output id="vR">2.0m</output></label><input type="range" id="oR" min="1" max="4" step="0.1" value="2"></div>
+      <div class="sl"><label for="oA">좌우 각도 <output id="vA">45°</output></label><input type="range" id="oA" min="10" max="90" step="1" value="45"></div>
+      <div class="sl"><label for="oP">패스 거리 (원 끝이 이 안이면 진하게) <output id="vP">8.0m</output></label><input type="range" id="oP" min="3" max="20" step="0.5" value="8"></div>
+      <div class="sl"><label for="oB">수비가 가리는 폭(반지름) <output id="vB">0.62m</output></label><input type="range" id="oB" min="0.3" max="1.24" step="0.02" value="0.62"></div>
+      <div class="list" id="openList"></div>
+      <p class="note"><b>패스 공간</b> 버튼을 켜면 초록 원이 늘 보이고 선수가 움직일 때마다 다시 계산돼요. 공에서 봤을 때 빨강 뒤쪽(패스가 막히는 곳)은 빼요(꺼도 공을 누르면 떠요). <b>오픈 갭</b>은 공 가진 파랑 앞(트라이라인 쪽)을 앞선 우리 편 사이로 나눠, 수비가 없는 갭은 파랑 음영·있는 갭은 회색으로 보여줘요. 공을 누르면 수비 음영·빨강이 없는 빈 공간에 그 크기만큼 초록 원이 떠요(지름 2m 이상, 큰 것부터 최대 8개). 공격 각도는 빨강 휠체어에 막히면 그 뒤가 지워져요. 2m·45°·패스 8m는 확인 전 값이에요.</p>
+    </div>
+    </div>
+  </div>
+</div>
+<p class="hint">선수를 손가락으로 끌어 옮기고, 선수를 누르면 생기는 노란 ↻를 돌려 방향을 바꿔요. 공을 누르면 패스 공간이 초록 원으로 뜨고, 받을 선수나 빈 곳을 누르면 패스. 폰은 가로로 돌리면 코트가 커져요.</p>
+
+<script>
+/* engine/rugby-court.js + rugby-chairs.js (seoul-wr, 그대로 복사) */
+/* 코트 부품 — 휠체어럭비 코트 규격 숫자 + 라인 그리기 (랩·게임·퀴즈·3D가 같이 씀)
+
+   규격은 여기 한 곳에만 둔다. 화면마다 키 에어리어를 따로 그리다 크기가 달라졌던 걸 막으려고 만듦 (2026-11-13).
+   좌표: 엔진과 같음 — x 0→28(공격 방향, 오른쪽 골라인 x=28), y 0→15, 단위 m. 코트 중심 (14, 7.5).
+
+   규격 출처 (WWR International Rules / WWR 'The Playing Environment')
+     - 코트 28×15m                         : WWR, 엔진 space()의 W=28,H=15
+     - 키 에어리어 깊이 1.75m × 폭 8m       : WWR, 엔진 판정용 RugbyBrain.KEY {d:1.75,w:8}
+     - 골라인 = 키 에어리어 폭(8m), 콘은 키 바깥 모서리 : WWR ("Cones ... at the outside corners of each Key Area")
+     - 센터서클 반지름 1.75m                 : ⚠ 확인 필요 (규정 원문에서 숫자 못 확인함, 랩·3D가 쓰던 값)
+     - 라인 굵기 0.05m(5cm)                  : ⚠ 확인 필요 (농구 코트 관례, 3D가 쓰던 값)
+   ※ 예전 게임·퀴즈는 보기 좋으라고 키를 2.3×9.6m, 서클 2.2m로 키워 그렸음(RugbyBrain.KEYDRAW). 이제 안 씀.
+
+   쓰는 법
+     RugbyCourt.SPEC                       → 규격 숫자 (3D는 이것만 씀)
+     RugbyCourt.keyRect('left'|'right')    → {x,y,w,h} 키 에어리어 사각형
+     RugbyCourt.inKey(x, y, 'right')       → 그 키 에어리어 안인가
+     RugbyCourt.cones()                    → 콘 4개 [{x,y}]
+     캔버스 2D (ctx가 이미 1단위=1m로 변환돼 있어야 함):
+       RugbyCourt.draw2d(ctx, opts)        → 음영 + 라인 + 골라인 + 콘 한 번에
+       RugbyCourt.shade2d(ctx) / RugbyCourt.lines2d(ctx, opts)  → 사이에 다른 걸 끼워 그릴 때 (랩의 초록 공간)
+     PixiJS (Graphics, 1단위=1m인 컨테이너 안):
+       RugbyCourt.drawPixi(g, opts)        → 같은 그림
+     opts: { lineW: 화면용 라인 굵기(m, 기본 0.08), cones: true }
+   나무 바닥은 RugbyChairs.floor() — 바닥 위에 이걸 얹는다. */
+(function (root) {
+  'use strict';
+
+  const SPEC = Object.freeze({
+    L: 28, W: 15,                    // 코트 길이(공격 방향)·폭
+    cx: 14, cy: 7.5,                 // 중심
+    key: Object.freeze({ d: 1.75, w: 8 }),   // 키 에어리어 깊이·폭
+    goalW: 8,                        // 골라인 길이 = 키 폭 (콘 사이)
+    circleR: 1.75,                   // 센터서클 반지름 ⚠ 확인 필요
+    lineW: 0.05,                     // 실제 라인 굵기 ⚠ 확인 필요
+    cone: 0.26                       // 콘 그림 반지름(그림용)
+  });
+
+  // 화면 공통 색 (게임·퀴즈·랩에서 쓰던 색 그대로)
+  const STYLE = {
+    shade: 0x1b2230, shadeA: 0.10,   // 키·서클 음영
+    line: 0x2a2f36,                  // 코트 라인
+    goal: 0xffffff, goalA: 0.6,      // 골라인 (콘 사이)
+    cone: 0xff6a1a, coneDot: 0xffffff
+  };
+
+  const keyRect = (side) => {
+    const k = SPEC.key, y = SPEC.cy - k.w / 2;
+    return side === 'left' ? { x: 0, y, w: k.d, h: k.w } : { x: SPEC.L - k.d, y, w: k.d, h: k.w };
+  };
+  const inKey = (x, y, side) => {
+    const r = keyRect(side || 'right');
+    return x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
+  };
+  const cones = () => {
+    const g = SPEC.goalW / 2, out = [];
+    for (const x of [0, SPEC.L]) for (const y of [SPEC.cy - g, SPEC.cy + g]) out.push({ x, y });
+    return out;
+  };
+
+  const css = (n, a) => `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a == null ? 1 : a})`;
+
+  /* ---------- 캔버스 2D ---------- */
+  function shade2d(g) {
+    const kl = keyRect('left'), kr = keyRect('right');
+    g.save();
+    g.fillStyle = css(STYLE.shade, STYLE.shadeA);
+    g.fillRect(kl.x, kl.y, kl.w, kl.h); g.fillRect(kr.x, kr.y, kr.w, kr.h);
+    g.beginPath(); g.arc(SPEC.cx, SPEC.cy, SPEC.circleR, 0, Math.PI * 2); g.fill();
+    g.restore();
+  }
+  function lines2d(g, o) {
+    o = o || {};
+    const lw = o.lineW || 0.08, kl = keyRect('left'), kr = keyRect('right'), h = SPEC.goalW / 2;
+    g.save();
+    g.strokeStyle = css(STYLE.line); g.lineWidth = lw;
+    g.strokeRect(0, 0, SPEC.L, SPEC.W);
+    g.beginPath(); g.moveTo(SPEC.cx, 0); g.lineTo(SPEC.cx, SPEC.W); g.stroke();
+    g.beginPath(); g.arc(SPEC.cx, SPEC.cy, SPEC.circleR, 0, Math.PI * 2); g.stroke();
+    g.strokeRect(kl.x, kl.y, kl.w, kl.h); g.strokeRect(kr.x, kr.y, kr.w, kr.h);
+    g.strokeStyle = css(STYLE.goal, STYLE.goalA); g.lineWidth = lw * 1.75;
+    g.beginPath();
+    g.moveTo(0, SPEC.cy - h); g.lineTo(0, SPEC.cy + h);
+    g.moveTo(SPEC.L, SPEC.cy - h); g.lineTo(SPEC.L, SPEC.cy + h);
+    g.stroke();
+    if (o.cones !== false) for (const c of cones()) {
+      g.fillStyle = css(STYLE.cone); g.beginPath(); g.arc(c.x, c.y, SPEC.cone, 0, Math.PI * 2); g.fill();
+      g.fillStyle = css(STYLE.coneDot); g.beginPath(); g.arc(c.x, c.y, SPEC.cone * 0.38, 0, Math.PI * 2); g.fill();
+    }
+    g.restore();
+  }
+  function draw2d(g, o) { shade2d(g); lines2d(g, o); }
+
+  /* ---------- PixiJS Graphics ---------- */
+  function drawPixi(g, o) {
+    o = o || {};
+    const lw = o.lineW || 0.08, kl = keyRect('left'), kr = keyRect('right'), h = SPEC.goalW / 2;
+    g.lineStyle(0);
+    g.beginFill(STYLE.shade, STYLE.shadeA)
+      .drawRect(kl.x, kl.y, kl.w, kl.h).drawRect(kr.x, kr.y, kr.w, kr.h)
+      .drawCircle(SPEC.cx, SPEC.cy, SPEC.circleR).endFill();
+    g.lineStyle(lw, STYLE.line, 1)
+      .drawRect(0, 0, SPEC.L, SPEC.W)
+      .moveTo(SPEC.cx, 0).lineTo(SPEC.cx, SPEC.W)
+      .drawCircle(SPEC.cx, SPEC.cy, SPEC.circleR)
+      .drawRect(kl.x, kl.y, kl.w, kl.h).drawRect(kr.x, kr.y, kr.w, kr.h);
+    g.lineStyle(lw * 1.75, STYLE.goal, STYLE.goalA)
+      .moveTo(0, SPEC.cy - h).lineTo(0, SPEC.cy + h)
+      .moveTo(SPEC.L, SPEC.cy - h).lineTo(SPEC.L, SPEC.cy + h);
+    g.lineStyle(0);
+    if (o.cones !== false) for (const c of cones()) {
+      g.beginFill(STYLE.cone).drawCircle(c.x, c.y, SPEC.cone).endFill();
+      g.beginFill(STYLE.coneDot).drawCircle(c.x, c.y, SPEC.cone * 0.38).endFill();
+    }
+    return g;
+  }
+
+  // 두뇌 판정용 KEY와 숫자가 어긋나면 알려줌 (두뇌는 화면 없이도 돌아야 해서 KEY를 따로 들고 있음)
+  const RB = root.RugbyBrain;
+  if (RB && RB.KEY && (RB.KEY.d !== SPEC.key.d || RB.KEY.w !== SPEC.key.w))
+    console.warn('[RugbyCourt] 두뇌 KEY와 코트 규격이 다름', RB.KEY, SPEC.key);
+
+  root.RugbyCourt = { SPEC, STYLE, keyRect, inKey, cones, draw2d, shade2d, lines2d, drawPixi };
+  if (typeof module !== 'undefined' && module.exports) module.exports = root.RugbyCourt;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* 휠체어·코트 그림 (위에서 본 모습) — 퀴즈·게임·랩이 같이 쓴다.
+   코드로 그린다: 캠버 진 큰 뒷바퀴(디스크 커버·핸드림·타이어 무늬), 안티팁, 앞 캐스터,
+   공격형 A(둥근 범퍼 + 바퀴 가드 날개) / 수비형 D(앞으로 튀어나온 범퍼 + 갈고리),
+   선수 상체(머리·어깨·팔·장갑)와 등번호, 그림자, 바퀴 회전, 나무 코트 바닥.
+
+   쓰는 법
+     const L = RugbyChairs.look({type:'A'|'D', color:'#4a90d9', num:7});
+     L.frame(roll)  → 캔버스 (roll = 굴러간 거리 m, 바퀴 회전 그림이 바뀜)
+     L.shadow       → 그림자 캔버스 (같은 크기·기준점, 세계 좌표로 살짝 비켜서 그림)
+     L.W, L.H       → 세계 크기(m),  L.ax, L.ay → 기준점(휠체어 중심) 비율 0~1
+     L.tex(roll), L.shadowTex() → PixiJS 텍스처 (PIXI 있을 때)
+     RugbyChairs.draw(ctx, L, x, y, a, roll)  → 캔버스 2D에 바로 그리기 (그림자 포함)
+     RugbyChairs.roll(prev, x, y, a)  → 이동 거리 누적 도우미 (제자리 회전도 바퀴가 돎)
+     RugbyChairs.floor({x0,y0,x1,y1,px}) → 나무 바닥 캔버스 (코트 0~28×0~15는 밝은 메이플, 바깥은 진한 색)
+   좌표: 휠체어는 +x 방향(범퍼)을 본다. 세계 크기는 실제 크기(뒷바퀴 25", 두뇌 충돌 지름 1.24m와 비슷). */
+(function (root) {
+  'use strict';
+
+  const U = 0.635 / 78;                    // 그림 단위 1 ≈ 0.0081m — 실제 크기: 뒷바퀴 지름 78단위 = 25"(0.635m). 휠체어 길이 약 1.33m (2026-11-13, 예전엔 1.6배 크게 그렸음)
+  const BX0 = -108, BX1 = 120, BY0 = -92, BY1 = 92;   // 그림 상자 (휠체어 중심이 0,0)
+  const BW = BX1 - BX0, BH = BY1 - BY0;
+  const NPH = 12;                          // 바퀴 회전 그림 수 (디스크 무늬 3갈래 → 120°를 12칸)
+  const CIRC = 2.0;                        // 바퀴 한 바퀴 = 2.0m 굴러감 (지름 0.65m 바퀴)
+  const SY = 0.84;                         // 프레임 옆폭 배율
+  const RES = 1.6;                         // 그림 단위당 픽셀
+  const FONT = '"Gothic A1","Apple SD Gothic Neo","Malgun Gothic",-apple-system,sans-serif';
+
+  /* ---------- 색 도우미 ---------- */
+  function rgb(hex) {
+    hex = String(hex || '#4a90d9').replace('#', '');
+    if (hex.length === 3) hex = hex.split('').map((c) => c + c).join('');
+    const n = parseInt(hex, 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+  function mix(c, t, k) { return c.map((v, i) => Math.round(v + (t[i] - v) * k)); }
+  function css(c, a) { return a === undefined ? `rgb(${c[0]},${c[1]},${c[2]})` : `rgba(${c[0]},${c[1]},${c[2]},${a})`; }
+  const shade = (c, k) => mix(c, [12, 16, 24], k);     // 어둡게 (푸른 기 도는 검정 쪽으로)
+  const tint = (c, k) => mix(c, [255, 255, 255], k);   // 밝게
+
+  function canvas(w, h) {
+    const c = (typeof document !== 'undefined') ? document.createElement('canvas') : new OffscreenCanvas(w, h);
+    c.width = w; c.height = h;
+    return c;
+  }
+
+  /* ---------- 부품 ---------- */
+  function tube(g, pts, w, light, dark) {
+    // 금속 파이프: 어두운 테두리 → 본색 → 위쪽 하이라이트
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    const path = () => { g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]); };
+    path(); g.strokeStyle = dark; g.lineWidth = w + 1.6; g.stroke();
+    path(); g.strokeStyle = light; g.lineWidth = w; g.stroke();
+    g.save(); g.translate(-w * 0.18, -w * 0.18);
+    path(); g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = Math.max(0.7, w * 0.28); g.stroke();
+    g.restore();
+  }
+
+  // 뒷바퀴 하나. side = -1(왼쪽, 위) / +1(오른쪽, 아래). 캠버 때문에 위에서 보면 납작한 타원.
+  function wheel(g, side, phase, C) {
+    const hx = -8, hy = side * 63, R = 39, ry = 12.5;
+    g.save(); g.translate(hx, hy);
+    // 타이어 (팀색 고무 — 실제 경기용 휠체어처럼 색 타이어)
+    const TC = shade(C, 0.18);
+    const tg = g.createLinearGradient(0, -ry - 4, 0, ry + 4);
+    tg.addColorStop(0, css(tint(TC, 0.12))); tg.addColorStop(0.5, css(shade(TC, 0.35))); tg.addColorStop(1, css(tint(TC, 0.05)));
+    g.beginPath(); g.ellipse(0, 0, R, ry, 0, 0, Math.PI * 2);
+    g.strokeStyle = tg; g.lineWidth = 7; g.stroke();
+    // 타이어 옆면 글자·무늬 — 돌아가며 바퀴 회전을 보여줌
+    g.setLineDash([5, 2.5, 1.2, 2.5]); g.lineDashOffset = -phase * 34;
+    g.strokeStyle = 'rgba(255,255,255,.28)'; g.lineWidth = 1;
+    g.beginPath(); g.ellipse(0, 0, R + 1.4, ry + 1.4, 0, 0, Math.PI * 2); g.stroke();
+    g.setLineDash([]);
+    // 림 (은색 얇은 테)
+    g.beginPath(); g.ellipse(0, 0, R - 3.4, ry - 2.1, 0, 0, Math.PI * 2);
+    g.strokeStyle = '#aab1b9'; g.lineWidth = 1.2; g.stroke();
+    // 디스크 커버 (검정 솔리드 디스크)
+    const dg = g.createLinearGradient(0, -ry, 0, ry);
+    dg.addColorStop(0, '#2a2e35'); dg.addColorStop(0.5, '#15181c'); dg.addColorStop(1, '#0b0d10');
+    g.beginPath(); g.ellipse(0, 0, R - 4, ry - 2.6, 0, 0, Math.PI * 2); g.fillStyle = dg; g.fill();
+    // 디스크 테두리 볼트 (회전)
+    const n = 15;
+    for (let j = 0; j < n; j++) {
+      const th = phase * (Math.PI * 2 / 3) + j * Math.PI * 2 / n;
+      const bx = Math.cos(th) * (R - 6.2), by = Math.sin(th) * (ry - 3.9);
+      g.fillStyle = Math.sin(th) < 0 ? '#e5e7eb' : '#9ca3af';
+      g.beginPath(); g.ellipse(bx, by, 0.95, 0.75, 0, 0, Math.PI * 2); g.fill();
+    }
+    // 허브 둘레 로고 링 (회전하는 흰 글자 느낌)
+    g.save(); g.scale(1, (ry - 2.6) / (R - 4));
+    for (let j = 0; j < 3; j++) {
+      const th = phase * (Math.PI * 2 / 3) + j * Math.PI * 2 / 3;
+      g.beginPath(); g.arc(0, 0, 10, th, th + 1.3);
+      g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 2.2; g.stroke();
+    }
+    g.restore();
+    // 디스크 반사광
+    g.beginPath(); g.ellipse(-6, -side * 2.5, R * 0.62, ry * 0.32, 0, 0, Math.PI * 2);
+    g.fillStyle = 'rgba(255,255,255,.13)'; g.fill();
+    // 허브
+    g.beginPath(); g.ellipse(0, 0, 5.2, 2.6, 0, 0, Math.PI * 2);
+    const hg = g.createLinearGradient(0, -3, 0, 3); hg.addColorStop(0, '#ff5a6a'); hg.addColorStop(1, '#8e1424');
+    g.fillStyle = hg; g.fill(); g.strokeStyle = '#4b5563'; g.lineWidth = 0.8; g.stroke();
+    // 핸드림 (바깥쪽으로 조금 비켜 있음)
+    g.translate(0, side * 4.2);
+    g.beginPath(); g.ellipse(0, 0, R - 4, ry - 2.6, 0, 0, Math.PI * 2);
+    g.strokeStyle = 'rgba(30,34,40,.55)'; g.lineWidth = 3.4; g.stroke();
+    g.beginPath(); g.ellipse(0, 0, R - 4, ry - 2.6, 0, 0, Math.PI * 2);
+    g.strokeStyle = '#c9ced4'; g.lineWidth = 2.1; g.stroke();
+    g.beginPath(); g.ellipse(0, 0, R - 4, ry - 2.6, 0, Math.PI * 1.05, Math.PI * 1.75);
+    g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 0.9; g.stroke();
+    g.restore();
+  }
+
+  function caster(g, x, y) {
+    g.save(); g.translate(x, y);
+    g.fillStyle = '#9aa1a9'; g.beginPath(); g.roundRect ? g.roundRect(-3, -4.2, 6, 8.4, 2) : g.rect(-3, -4.2, 6, 8.4); g.fill();
+    g.fillStyle = '#16191e'; g.beginPath(); g.roundRect ? g.roundRect(-6.5, -2.2, 13, 4.4, 2.2) : g.rect(-6.5, -2.2, 13, 4.4); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(-5, -1.6, 10, 1);
+    g.restore();
+  }
+
+  function antiTip(g) {
+    // 트윈 스위블 안티팁 (넓게): 뒷바퀴 안쪽 뒤로 빨간 롤러블레이드 캐스터 2개
+    tube(g, [[-40, -40], [-58, -36]], 3.4, '#b8bfc7', '#4b5563');
+    tube(g, [[-40, 40], [-58, 36]], 3.4, '#b8bfc7', '#4b5563');
+    tube(g, [[-44, -30], [-52, -36]], 2.4, '#a7aeb6', '#4b5563');
+    tube(g, [[-44, 30], [-52, 36]], 2.4, '#a7aeb6', '#4b5563');
+    for (const y of [-36, 36]) {
+      g.fillStyle = '#8b939c'; g.beginPath(); g.ellipse(-59, y, 3.2, 3.2, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#c8372d'; g.beginPath(); g.roundRect ? g.roundRect(-68, y - 2.2, 11, 4.4, 2.2) : g.rect(-68, y - 2.2, 11, 4.4); g.fill();
+      g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(-66.5, y - 1.6, 8, 0.9);
+    }
+  }
+
+  function chassis(g, type, C) {
+    // 바닥 판 (어두운 카본/아노다이즈)
+    const pg = g.createLinearGradient(0, -46, 0, 46);
+    pg.addColorStop(0, '#2c323b'); pg.addColorStop(0.5, '#3a414b'); pg.addColorStop(1, '#22272e');
+    g.beginPath();
+    g.moveTo(-44, -38); g.quadraticCurveTo(-46, -46, -36, -47);
+    g.lineTo(46, -40); g.quadraticCurveTo(58, -36, 58, -24);
+    g.lineTo(58, 24); g.quadraticCurveTo(58, 36, 46, 40);
+    g.lineTo(-36, 47); g.quadraticCurveTo(-46, 46, -44, 38); g.closePath();
+    g.fillStyle = pg; g.fill();
+    // 프레임 파이프 (양옆 + 뒤)
+    const M1 = '#d5dae0', M2 = '#5b636d';
+    tube(g, [[-42, -44], [50, -38], [58, -26]], 4.2, M1, M2);
+    tube(g, [[-42, 44], [50, 38], [58, 26]], 4.2, M1, M2);
+    tube(g, [[-42, -44], [-44, 0], [-42, 44]], 4, M1, M2);
+    // 바퀴 가드 (옆 레일)
+    tube(g, [[-34, -50], [26, -49]], 2.6, '#b8bfc7', M2);
+    tube(g, [[-34, 50], [26, 49]], 2.6, '#b8bfc7', M2);
+    // 팀색 띠
+    g.strokeStyle = css(C, 0.9); g.lineWidth = 1.6;
+    g.beginPath(); g.moveTo(-30, -42.2); g.lineTo(44, -36.6); g.moveTo(-30, 42.2); g.lineTo(44, 36.6); g.stroke();
+  }
+
+  function bumperA(g, C) {
+    // 공격형 (실제 사진 기준): 뒷바퀴 앞부터 앞을 통째로 감싸는 두꺼운 알루미늄 D자 범퍼 링.
+    // 링 안쪽엔 구멍 뚫린 발판과 V자 케이지 파이프, 앞 캐스터.
+    const ring = (s) => [[22, s * 76], [44, s * 72], [64, s * 60], [78, s * 40], [84, s * 18], [85, 0]];
+    // 링 안 바닥(그늘)
+    g.beginPath(); g.moveTo(26, -66);
+    g.bezierCurveTo(60, -60, 80, -36, 80, 0); g.bezierCurveTo(80, 36, 60, 60, 26, 66); g.lineTo(46, 0); g.closePath();
+    g.fillStyle = 'rgba(20,24,30,.55)'; g.fill();
+    // 발판 (구멍 뚫린 판)
+    g.fillStyle = '#b9c0c8'; g.beginPath(); g.roundRect ? g.roundRect(44, -16, 22, 32, 2.5) : g.rect(44, -16, 22, 32); g.fill();
+    g.fillStyle = '#5b636d';
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 6; j++) { g.beginPath(); g.arc(47.5 + i * 5, -12.5 + j * 5, 1.1, 0, Math.PI * 2); g.fill(); }
+    // V자 케이지 파이프 (좌석 앞 → 범퍼 가운데)
+    tube(g, [[40, -30], [78, -9]], 3.4, '#d5dae0', '#5b636d');
+    tube(g, [[40, 30], [78, 9]], 3.4, '#d5dae0', '#5b636d');
+    tube(g, [[28, -50], [62, -58]], 3, '#c7cdd3', '#5b636d');
+    tube(g, [[28, 50], [62, 58]], 3, '#c7cdd3', '#5b636d');
+    // 범퍼 링 (넓적한 알루미늄 판 → 두껍게)
+    const R1 = ring(-1).concat(ring(1).reverse().slice(1));   // 왼쪽 뒤 → 앞 가운데 → 오른쪽 뒤
+    tube(g, R1, 7.2, '#e6e9ec', '#6b7380');
+    // 용접 자국
+    g.strokeStyle = 'rgba(120,128,138,.55)'; g.lineWidth = 0.7; g.setLineDash([1.2, 1.4]);
+    g.beginPath(); g.moveTo(30, -73); g.bezierCurveTo(66, -62, 84, -34, 84, 0); g.bezierCurveTo(84, 34, 66, 62, 30, 73); g.stroke();
+    g.setLineDash([]);
+    // 작은 앞 범퍼 (캐스터 사이, 링보다 살짝 앞) + 고무 스키드
+    tube(g, [[80, -16], [90, -14]], 3, '#c7cdd3', '#59616b');
+    tube(g, [[80, 16], [90, 14]], 3, '#c7cdd3', '#59616b');
+    g.fillStyle = '#15181c'; g.beginPath(); g.roundRect ? g.roundRect(90, -22, 6, 44, 2) : g.rect(90, -22, 6, 44); g.fill();
+    tube(g, [[91, -22], [91, 22]], 4.6, '#eef1f3', '#59616b');
+    // 앞쪽 팀색 테이프
+    g.strokeStyle = css(C, 0.9); g.lineWidth = 1.6; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(80, -30); g.quadraticCurveTo(86, -10, 86.5, 0); g.quadraticCurveTo(86, 10, 80, 30); g.stroke();
+  }
+
+  function chassisD(g, C) {
+    // 수비형 (실물 사진 기준): 좌석에서 앞으로 갈수록 좁아지는 U자 코 프레임. 날개 없음.
+    const M1 = '#d5dae0', M2 = '#5b636d';
+    // 좌석 판
+    const pg = g.createLinearGradient(0, -40, 0, 40);
+    pg.addColorStop(0, '#2c323b'); pg.addColorStop(0.5, '#3a414b'); pg.addColorStop(1, '#22272e');
+    g.beginPath(); g.moveTo(-42, -42); g.lineTo(8, -40); g.lineTo(8, 40); g.lineTo(-42, 42); g.closePath();
+    g.fillStyle = pg; g.fill();
+    // 발판 (검정 타공판)
+    g.fillStyle = '#1c2026'; g.beginPath(); g.roundRect ? g.roundRect(30, -15, 22, 30, 2) : g.rect(30, -15, 22, 30); g.fill();
+    g.fillStyle = '#4b5361';
+    for (let j = 0; j < 5; j++) g.fillRect(33, -12 + j * 5.6, 16, 1.6);
+    // 아래 프레임: 뒤 → 앞으로 좁아지는 U
+    tube(g, [[-42, -42], [10, -40], [44, -24], [60, -18], [64, -8], [64, 8], [60, 18], [44, 24], [10, 40], [-42, 42]], 4.4, M1, M2);
+    tube(g, [[-42, -42], [-44, 0], [-42, 42]], 4, M1, M2);
+    // 위 프레임 (무릎 보호 파이프): 좌석 앞 → 코로 내려감
+    tube(g, [[-2, -36], [30, -30], [56, -20]], 3.6, '#e3e7eb', M2);
+    tube(g, [[-2, 36], [30, 30], [56, 20]], 3.6, '#e3e7eb', M2);
+    // 팀색 띠
+    g.strokeStyle = css(C, 0.9); g.lineWidth = 1.5;
+    g.beginPath(); g.moveTo(-30, -39); g.lineTo(6, -37.6); g.moveTo(-30, 39); g.lineTo(6, 37.6); g.stroke();
+    // 앞 캐스터 (코 양옆)
+    caster(g, 56, -24); caster(g, 56, 24);
+  }
+
+  function bumperD(g, C) {
+    // 픽바: 코 앞에 붙은 사다리꼴 트러스. 앞 가로대가 프레임보다 넓고, 아래엔 검정 고무 스키드.
+    const M1 = '#e3e7eb', M2 = '#59616b';
+    g.beginPath(); g.moveTo(64, -16); g.lineTo(100, -40); g.lineTo(104, -36); g.lineTo(104, 36); g.lineTo(100, 40); g.lineTo(64, 16); g.closePath();
+    g.fillStyle = 'rgba(16,19,24,.45)'; g.fill();
+    g.fillStyle = '#15181c'; g.fillRect(98, -36, 7, 72);           // 고무 스키드
+    // 트러스 (가는 파이프)
+    const T1 = '#c7cdd3';
+    for (const s of [-1, 1]) {
+      tube(g, [[64, s * 12], [99, s * 22]], 1.8, T1, M2);
+      tube(g, [[66, s * 4], [99, s * 34]], 1.8, T1, M2);
+      tube(g, [[80, s * 26], [99, s * 6]], 1.8, T1, M2);
+    }
+    tube(g, [[64, 0], [99, 0]], 1.8, T1, M2);
+    // 바깥 사다리꼴 테
+    tube(g, [[64, -16], [99, -40], [99, 40], [64, 16]], 4.2, M1, M2);
+    // 앞 가로대 (두꺼운 판)
+    tube(g, [[101, -41], [101, 41]], 5.4, '#eef1f3', M2);
+    g.strokeStyle = css(tint(C, 0.1)); g.lineWidth = 1.2;
+    g.beginPath(); g.moveTo(101, -30); g.lineTo(101, 30); g.stroke();
+  }
+
+  // 좌석 (선수 그림 대신): 방석·등받이 + 방석 위 큰 등번호
+  function seat(g, C, num) {
+    // 등받이 (뒤쪽, 세로 박음질)
+    const bk = g.createLinearGradient(-46, 0, -32, 0);
+    bk.addColorStop(0, '#0f1216'); bk.addColorStop(1, '#2a2f37');
+    g.fillStyle = bk; g.beginPath(); g.roundRect ? g.roundRect(-46, -32, 14, 64, 5) : g.rect(-46, -32, 14, 64); g.fill();
+    g.strokeStyle = 'rgba(255,255,255,.10)'; g.lineWidth = 0.8;
+    g.beginPath(); g.moveTo(-46, -11); g.lineTo(-32, -11); g.moveTo(-46, 11); g.lineTo(-32, 11); g.stroke();
+    g.fillStyle = css(C, 0.9); g.fillRect(-46.5, -30, 2.2, 60);       // 등받이 위 팀색 테두리
+    // 방석
+    const cg = g.createRadialGradient(-12, -6, 4, -12, 0, 36);
+    cg.addColorStop(0, css(tint(C, 0.12))); cg.addColorStop(0.7, css(C)); cg.addColorStop(1, css(shade(C, 0.35)));   // 방석 = 팀색
+    g.fillStyle = cg; g.beginPath(); g.roundRect ? g.roundRect(-33, -31, 44, 62, 8) : g.rect(-33, -31, 44, 62); g.fill();
+    g.strokeStyle = 'rgba(255,255,255,.22)'; g.lineWidth = 0.7;
+    g.beginPath(); g.roundRect ? g.roundRect(-30, -28, 38, 56, 6) : g.rect(-30, -28, 38, 56); g.stroke();
+    // 엉덩이 끈
+    g.fillStyle = '#0c0e11'; g.fillRect(-4, -31, 4, 62);
+    g.fillStyle = '#8b939c'; g.fillRect(-4.5, -3, 5, 6);
+    // 등번호 (글자 위쪽이 앞을 봄)
+    if (num !== undefined && num !== null && num !== '') {
+      const t = String(num);
+      g.save(); g.translate(-16, 0); g.rotate(Math.PI / 2);
+      g.font = `900 ${t.length > 1 ? 24 : 30}px ${FONT}`;
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+      g.lineWidth = 5; g.strokeStyle = css(shade(C, 0.6)); g.strokeText(t, 0, 1);
+      g.fillStyle = '#ffffff'; g.fillText(t, 0, 1);
+      g.restore();
+    }
+  }
+
+  function paint(g, o, phase) {
+    const C = rgb(o.color);
+    // 프레임은 옆으로 좁게 (멜로스 사양서: 바퀴 24~26", 좌석폭 25~44cm, 캠버 16~20° 비율에 맞춤)
+    g.save(); g.scale(1, SY);
+    antiTip(g);
+    wheel(g, -1, phase, C);
+    wheel(g, 1, phase, C);
+    if (o.type === 'D') chassisD(g, C);
+    else { chassis(g, o.type, C); caster(g, 72, -24); caster(g, 72, 24); }
+    if (o.type === 'D') bumperD(g, C); else bumperA(g, C);
+    g.restore();
+    seat(g, C, o.num);
+  }
+
+  // 그림자용 실루엣 (흐리게)
+  function silhouette(g, type) {
+    g.save(); g.scale(1, SY);
+    g.beginPath();
+    g.ellipse(-8, -63, 41, 15, 0, 0, Math.PI * 2);
+    g.ellipse(-8, 63, 41, 15, 0, 0, Math.PI * 2);
+    g.fill();
+    g.beginPath();
+    if (type === 'D') { g.moveTo(-46, -46); g.lineTo(12, -44); g.lineTo(64, -20); g.lineTo(100, -44); g.lineTo(106, -44); g.lineTo(106, 44); g.lineTo(100, 44); g.lineTo(64, 20); g.lineTo(12, 44); g.lineTo(-46, 46); }
+    else { g.moveTo(-46, -46); g.lineTo(22, -78); g.bezierCurveTo(70, -66, 89, -36, 89, 0); g.bezierCurveTo(89, 36, 70, 66, 22, 78); g.lineTo(-46, 46); }
+    g.closePath(); g.fill();
+    g.beginPath(); g.ellipse(-62, -36, 7, 4, 0, 0, Math.PI * 2); g.ellipse(-62, 36, 7, 4, 0, 0, Math.PI * 2); g.fill();
+    g.restore();
+  }
+
+  /* ---------- 생김새(look) 캐시 ---------- */
+  const LOOKS = new Map();
+  function look(o) {
+    o = o || {};
+    const type = o.type === 'D' ? 'D' : 'A';
+    const color = o.color || (type === 'D' ? '#e23b3b' : '#3b7fd0');
+    const num = o.num === undefined ? '' : String(o.num);
+    const res = o.res || RES;
+    const key = [type, color, num, res].join('|');
+    if (LOOKS.has(key)) return LOOKS.get(key);
+    const pw = Math.round(BW * res), ph = Math.round(BH * res);
+    const frames = new Array(NPH), texs = new Array(NPH);
+    function frameAt(i) {
+      if (frames[i]) return frames[i];
+      const c = canvas(pw, ph), g = c.getContext('2d');
+      g.setTransform(res, 0, 0, res, -BX0 * res, -BY0 * res);
+      paint(g, { type, color, num }, i / NPH);
+      return (frames[i] = c);
+    }
+    let shadow = null, shadowTex = null;
+    function shadowCanvas() {
+      if (shadow) return shadow;
+      const c = canvas(pw, ph), g = c.getContext('2d');
+      // 실루엣은 화면 밖에 그리고 그림자만 안으로 끌어옴 → 흐린 그림자만 남음
+      g.setTransform(res, 0, 0, res, (-BX0 - 1000) * res, -BY0 * res);
+      g.shadowColor = 'rgba(8,10,14,.55)'; g.shadowBlur = 7 * res; g.shadowOffsetX = 1000 * res;
+      g.fillStyle = '#000'; silhouette(g, type);
+      return (shadow = c);
+    }
+    const idx = (roll) => {
+      const p = ((roll || 0) / CIRC) * 3;           // 3갈래 무늬 → 한 바퀴에 3번 같은 모양
+      return ((Math.floor((p - Math.floor(p)) * NPH) % NPH) + NPH) % NPH;
+    };
+    const L = {
+      type, color, num,
+      W: BW * U, H: BH * U, ax: -BX0 / BW, ay: -BY0 / BH,
+      frame(roll) { return frameAt(idx(roll)); },
+      get shadow() { return shadowCanvas(); },
+      tex(roll) {
+        const P = root.PIXI; if (!P) return null;
+        const i = idx(roll);
+        return texs[i] || (texs[i] = P.Texture.from(frameAt(i)));
+      },
+      shadowTex() {
+        const P = root.PIXI; if (!P) return null;
+        return shadowTex || (shadowTex = P.Texture.from(shadowCanvas()));
+      }
+    };
+    LOOKS.set(key, L);
+    return L;
+  }
+
+  // 캔버스 2D에 그리기 (그림자 → 휠체어). 그림자는 세계 기준 오른쪽 아래로 비킴.
+  function draw(g, L, x, y, a, roll, opt) {
+    const sx = (opt && opt.shadow !== undefined) ? opt.shadow : 1;
+    const w = L.W, h = L.H, ox = -L.ax * w, oy = -L.ay * h;
+    if (sx) {
+      g.save(); g.translate(x + 0.1 * sx, y + 0.16 * sx); g.rotate(a);
+      g.globalAlpha *= 0.8; g.drawImage(L.shadow, ox, oy, w, h); g.restore();
+    }
+    g.save(); g.translate(x, y); g.rotate(a);
+    g.drawImage(L.frame(roll), ox, oy, w, h);
+    g.restore();
+  }
+
+  // 굴러간 거리 누적: 앞뒤 이동 + 제자리 회전(바퀴 반지름만큼)
+  function roll(st, x, y, a) {
+    if (!st.init) { st.init = true; st.x = x; st.y = y; st.a = a; st.d = 0; return 0; }
+    const dx = x - st.x, dy = y - st.y;
+    let da = a - st.a; da = Math.atan2(Math.sin(da), Math.cos(da));
+    const fwd = dx * Math.cos(a) + dy * Math.sin(a);
+    const side = Math.hypot(dx, dy);
+    const mv = Math.abs(fwd) > side * 0.3 ? fwd : side;   // 뒤로 가면 바퀴도 거꾸로
+    st.d += mv + Math.abs(da) * 0.35;
+    st.x = x; st.y = y; st.a = a;
+    return st.d;
+  }
+
+  /* ---------- 나무 코트 바닥 ---------- */
+  const FLOORS = new Map();
+  function prng(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
+  function floor(o) {
+    o = o || {};
+    const x0 = o.x0 ?? -1, y0 = o.y0 ?? -1, x1 = o.x1 ?? 29, y1 = o.y1 ?? 16;
+    let px = o.px || 64;
+    px = Math.min(px, 4096 / (x1 - x0));
+    const key = [x0, y0, x1, y1, Math.round(px)].join('|');
+    if (FLOORS.has(key)) return FLOORS.get(key);
+    const W = Math.round((x1 - x0) * px), H = Math.round((y1 - y0) * px);
+    const c = canvas(W, H), g = c.getContext('2d');
+    g.setTransform(px, 0, 0, px, -x0 * px, -y0 * px);
+    const rnd = prng(20261113);
+    const plank = 0.19, gap = 0.012;
+    // 코트 바깥(런오프): 진하게 칠한 나무 / 코트 안: 밝은 메이플
+    function planks(rx0, ry0, rx1, ry1, base, vary) {
+      g.save(); g.beginPath(); g.rect(rx0, ry0, rx1 - rx0, ry1 - ry0); g.clip();
+      for (let y = Math.floor(ry0 / plank) * plank; y < ry1; y += plank) {
+        let x = rx0 - rnd() * 2.5;
+        while (x < rx1) {
+          const len = 1.1 + rnd() * 2.2;
+          const k = (rnd() - 0.5) * vary;
+          const col = base.map((v) => Math.max(0, Math.min(255, Math.round(v * (1 + k)))));
+          const gr = g.createLinearGradient(0, y, 0, y + plank);
+          gr.addColorStop(0, css(tint(col, 0.06))); gr.addColorStop(1, css(shade(col, 0.05)));
+          g.fillStyle = gr; g.fillRect(x, y, len, plank);
+          // 끝 이음새
+          g.fillStyle = css(shade(base, 0.45), 0.35); g.fillRect(x + len - gap / 2, y, gap, plank);
+          x += len;
+        }
+        g.fillStyle = css(shade(base, 0.45), 0.3); g.fillRect(rx0, y + plank - gap / 2, rx1 - rx0, gap);
+      }
+      g.restore();
+    }
+    planks(x0, y0, x1, y1, [176, 124, 74], 0.10);       // 런오프
+    planks(0, 0, 28, 15, [226, 190, 140], 0.05);         // 코트
+    // 코트 경계 안쪽 은은한 그늘 + 바니시 광택
+    const sh = g.createRadialGradient(14, 6, 2, 14, 7.5, 20);
+    sh.addColorStop(0, 'rgba(255,248,235,.20)'); sh.addColorStop(0.55, 'rgba(255,248,235,0)'); sh.addColorStop(1, 'rgba(60,35,10,.16)');
+    g.fillStyle = sh; g.fillRect(x0, y0, x1 - x0, y1 - y0);
+    const gl = g.createLinearGradient(x0, y0, x1, y1);
+    gl.addColorStop(0, 'rgba(255,255,255,0)'); gl.addColorStop(0.42, 'rgba(255,255,255,.07)'); gl.addColorStop(0.5, 'rgba(255,255,255,0)');
+    gl.addColorStop(0.7, 'rgba(255,255,255,.05)'); gl.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gl; g.fillRect(x0, y0, x1 - x0, y1 - y0);
+    const out = { canvas: c, x0, y0, w: x1 - x0, h: y1 - y0 };
+    FLOORS.set(key, out);
+    return out;
+  }
+
+  root.RugbyChairs = { look, draw, roll, floor, U, NPH, CIRC };
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>
+'use strict';
+const DATA={"line": [{"p": {"B1": [1.2, 0.66], "R2": [17.55, 7.86], "R3": [4.08, 4.19], "B3": [5.82, 0.37], "R4": [3.89, 11.19], "B4": [8.31, 0.37], "R1": [9.76, 8.11], "B2": [3.2, 0.37]}, "poly": [[4.06, 4.13], [9.9, 7.34], [17.69, 7.91], [9.7, 8.68], [3.94, 11.53]], "ball": [-0.48, 7.2], "dir": []}, {"p": {"B1": [7.59, 12.71], "R2": [17.55, 7.86], "R3": [4.08, 4.19], "B3": [2.24, 4.74], "R4": [5.12, 10.43], "B4": [3.42, 9.88], "R1": [10.2, 12.1], "B2": [16.09, 10.17]}, "poly": [[4.26, 3.9], [5.07, 10.3], [10.22, 12.01], [17.42, 7.91], [10.09, 10.08]], "ball": [7.09, 12.94], "dir": []}, {"p": {"B1": [6.3, 2.97], "R2": [15.43, 10.4], "R3": [4.92, 4.17], "B3": [2.51, 9.94], "R4": [3.89, 11.19], "B4": [2.51, 3.49], "R1": [8.9, 4.13], "B2": [13.31, 10.74]}, "poly": [[3.81, 11.19], [4.68, 4.07], [8.68, 4.18], [15.68, 10.28], [8.96, 5.01]], "ball": [6.49, 3.94], "dir": []}, {"p": {"B1": [1.2, 0.66], "R2": [15.03, 7.77], "R3": [4.85, 3.48], "B3": [5.82, 0.37], "R4": [4.67, 12.73], "B4": [8.31, 0.37], "R1": [4.85, 7.99], "B2": [3.2, 0.66]}, "poly": [[4.75, 3.3], [4.63, 12.98], [6.26, 13.09], [6.19, 8.28], [14.84, 8.31], [14.89, 7.09], [6.04, 6.97], [6.09, 3.36]], "ball": [-0.48, 7.2], "dir": []}, {"p": {"B1": [2.92, 10.29], "R2": [18.47, 10.29], "R3": [4.85, 4.88], "B3": [2.43, 5.41], "R4": [4.67, 12.73], "B4": [2.92, 12.73], "R1": [4.85, 9.72], "B2": [20.2, 11.08]}, "poly": [[4.7, 4.95], [4.55, 12.7], [5.59, 12.7], [5.54, 10.11], [18.36, 10.25], [5.69, 9.37], [5.54, 4.92]], "ball": [3.12, 11.08], "dir": []}, {"p": {"B1": [3.19, 6.49], "R2": [14.89, 13.11], "R3": [10.77, 2.74], "B3": [9.13, 2.25], "R4": [4.67, 12.73], "B4": [2.92, 12.73], "R1": [4.67, 6.7], "B2": [15.87, 14.08]}, "poly": [[4.65, 12.95], [4.66, 10.96], [4.67, 8.97], [4.68, 6.97], [10.79, 2.53], [11.48, 3.3], [6.66, 6.63], [15.07, 13.07], [6.33, 7.09], [5.42, 13.04]], "ball": [3.02, 7.18], "dir": []}], "dir": [{"p": {"R2": [19.37, 0.66], "R3": [21.68, 0.66], "B3": [5.82, 0.37], "R4": [25.49, 0.66], "B4": [8.31, 0.37], "B2": [3.2, 0.37], "B1": [1.82, 7.31], "R1": [16.78, 0.77]}, "poly": null, "ball": [14.25, 0.77], "dir": [{"c": [2.62, 8.62], "a": 55.4}]}, {"p": {"R2": [6.63, 3.85], "R3": [5.5, 13.95], "B1": [1.82, 7.31], "R1": [3.78, 8.9], "B2": [4.47, 4.64], "B3": [3.31, 13.62], "B4": [8.85, 9.69], "R4": [10.32, 11.0]}, "poly": null, "ball": [14.25, 0.77], "dir": [{"c": [2.62, 8.62], "a": 55.4}, {"c": [5.3, 5.29], "a": 41.8}, {"c": [4.41, 12.88], "a": -36.6}, {"c": [9.54, 10.49], "a": 55.4}]}]};
+const $=id=>document.getElementById(id);
+const BUMP=0.62;            // 휠체어 중심→범퍼 (엔진 SPACE_R 0.62)
+/* 보기 범위 (m). 확대해도 1칸=1m 그대로라 휠체어·코트 비율은 같이 커짐 */
+const VIEWS={full:[-1.6,29.6,-1.4,16.2],wide:[8.8,29.6,-0.3,15.3]};
+let X0=-1.6,X1=29.6,Y0=-1.4,Y1=16.2,WW=X1-X0,WH=Y1-Y0,VIEW='full';
+let LS=1;
+function setView(v){VIEW=v;[X0,X1,Y0,Y1]=VIEWS[v];WW=X1-X0;WH=Y1-Y0;LS=WW/31.2;if(typeof fit==='function'){fit();}
+  document.querySelectorAll('#viewsw [data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));}
+const TEAMC={R:'#e23b3b',B:'#3b7fd0'};
+const clone=o=>JSON.parse(JSON.stringify(o));
+const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+const lerpA=(a,b,t)=>{let d=Math.atan2(Math.sin(b-a),Math.cos(b-a));return a+d*t;};
+const parked=p=>p.y<0.95;   // 슬라이드에서 사이드라인 위에 대기 중인 선수
+
+/* ---------- 장면 만들기 ---------- */
+function mkScenes(list,kind){
+  return list.map((s,i)=>{
+    const pos={};
+    for(const id in s.p){const [x,y]=s.p[id];pos[id]={x,y,a:id[0]==='R'?Math.PI:0};}
+    if(kind==='dir'){
+      // 슬라이드의 삼각형 = 그 공격 선수의 방향
+      for(const d of s.dir){let best=null,bd=9;for(const id in pos){if(id[0]!=='B')continue;const p=pos[id],dd=Math.hypot(p.x-d.c[0],p.y-d.c[1]);if(dd<bd){bd=dd;best=id;}}
+        if(best)pos[best].a=d.a*Math.PI/180;}
+      // 수비는 가장 가까운(대기 아닌) 공격 선수를 봄
+      for(const id in pos){if(id[0]!=='R')continue;const r=pos[id];if(parked(r)){r.a=Math.PI/2;continue;}
+        let t=null,bd=99;for(const j in pos){if(j[0]!=='B'||parked(pos[j]))continue;const d=Math.hypot(pos[j].x-r.x,pos[j].y-r.y);if(d<bd){bd=d;t=pos[j];}}
+        if(t)r.a=Math.atan2(t.y-r.y,t.x-r.x);}
+    }
+    // 음영 꼭짓점을 가장 가까운 빨강 선수에 묶음 → 끌면 음영도 따라감
+    const anch=(s.poly||[]).map(([x,y])=>{let best=null,bd=99;for(const id in pos){if(id[0]!=='R')continue;const d=Math.hypot(pos[id].x-x,pos[id].y-y);if(d<bd){bd=d;best=id;}}
+      return {id:best,dx:x-pos[best].x,dy:y-pos[best].y};});
+    return {n:i+1,pos,ball:s.ball?{x:s.ball[0],y:s.ball[1]}:null,anch};
+  });
+}
+const ST={
+  line:{scenes:mkScenes([DATA.line[1]],'line'),cur:0},   // 라인수비는 자유판: 시작 배치 하나만 (슬라이드 2 자리)
+  dir:{scenes:mkScenes(DATA.dir,'dir'),cur:0}
+};
+/* ---------- 공: 잡은 선수(holder)를 따라다님, 패스는 날아감(fly) ---------- */
+const holdXY=p=>({x:p.x+Math.cos(p.a)*0.85,y:p.y+Math.sin(p.a)*0.85});   // 범퍼 앞에 공
+function ballXY(s){if(s.fly){const k=Math.min(1,(performance.now()-s.fly.t0)/s.fly.dur),e=ease(k),to=s.fly.to?holdXY(s.pos[s.fly.to]):s.fly.pt;
+    return {x:s.fly.from.x+(to.x-s.fly.from.x)*e,y:s.fly.from.y+(to.y-s.fly.from.y)*e};}
+  if(s.holder&&s.pos[s.holder])return holdXY(s.pos[s.holder]);return s.ball;}
+function autoHold(s,r){s.holder=null;if(!s.ball)return;let bd=r||1.3;for(const id in s.pos){if(parked(s.pos[id]))continue;const d=Math.hypot(s.pos[id].x-s.ball.x,s.pos[id].y-s.ball.y);if(d<bd){bd=d;s.holder=id;}}}
+function passTo(s,to,pt){const from=ballXY(s);if(!from)return;s.holder=null;s.ballSel=false;
+  const dest=to?holdXY(s.pos[to]):pt,dist=Math.hypot(dest.x-from.x,dest.y-from.y);
+  s.fly={from,to,pt,t0:performance.now(),dur:Math.min(900,250+dist*55)};s.lastPass={from,to,pt};need=true;}
+function flyStep(s){if(!s.fly)return;need=true;if(performance.now()-s.fly.t0>=s.fly.dur){const f=s.fly;s.fly=null;
+  if(f.to){s.holder=f.to;s.ball=holdXY(s.pos[f.to]);}else{s.ball={x:f.pt.x,y:f.pt.y};s.holder=null;}if(s.lastPass)s.lastPass.end=clone(s.ball);}}
+/* 처음 배치 = 벤치: 파랑은 센터라인 왼쪽, 빨강은 오른쪽 사이드라인 밖에 대기 (끌어서 코트로) */
+{const sc=ST.line.scenes[0],pos={};['B1','B2','B3','B4'].forEach((id,i)=>pos[id]={x:8.2+i*1.55,y:-0.55,a:Math.PI/2});
+  ['R1','R2','R3','R4'].forEach((id,i)=>pos[id]={x:15.2+i*1.55,y:-0.55,a:Math.PI/2});sc.pos=pos;sc.ball={x:14,y:7.5};sc.anch=[];}
+for(const k in ST){const s=ST[k];s.pos=clone(s.scenes[0].pos);s.ball=clone(s.scenes[0].ball);s.anim=null;s.sel=null;s.dirty=false;s.playing=false;s.prev=0;s.fly=null;s.ballSel=false;s.lastPass=null;autoHold(s);}
+let tab='line';
+const S_=()=>ST[tab];
+
+/* ---------- 캔버스 ---------- */
+const cv=$('cv'),g=cv.getContext('2d');let SC=20,DPR=1,need=true;
+let FULL=false;
+function fit(){const box=cv.parentElement;let w=box.clientWidth,h;
+  if(FULL){const cs=getComputedStyle(box),pw=box.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),ph=box.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);
+    w=Math.min(pw,ph*WW/WH);h=w*WH/WW;cv.style.width=w+'px';}
+  else{cv.style.width='';const maxH=Math.max(260,window.innerHeight-(window.innerWidth>=980?110:250));h=w*WH/WW;if(h>maxH)h=maxH;}
+  cv.style.height=h+'px';
+  DPR=Math.min(2.5,window.devicePixelRatio||1);cv.width=Math.round(w*DPR);cv.height=Math.round(h*DPR);
+  SC=Math.min(cv.width/WW,cv.height/WH);need=true;}
+let OX=0,OY=0;
+function view(){OX=(cv.width-WW*SC)/2;OY=(cv.height-WH*SC)/2;g.setTransform(SC,0,0,SC,OX-X0*SC,OY-Y0*SC);}
+function world(e){const r=cv.getBoundingClientRect();const px=(e.clientX-r.left)*DPR,py=(e.clientY-r.top)*DPR;return {x:X0+(px-OX)/SC,y:Y0+(py-OY)/SC};}
+
+/* ---------- 라인 찾기: 같은 높이(x 차이 ≤ tol)에 선 빨강 2명 이상 ---------- */
+function findLine(pos,tol){const R=Object.keys(pos).filter(id=>id[0]==='R'&&!parked(pos[id]));let best=null;
+  for(const a of R){const grp=R.filter(b=>Math.abs(pos[b].x-pos[a].x)<=tol);
+    if(grp.length<2)continue;const xs=grp.map(b=>pos[b].x),spread=Math.max(...xs)-Math.min(...xs);
+    if(!best||grp.length>best.ids.length||(grp.length===best.ids.length&&spread<best.spread))best={ids:grp,spread,x:xs.reduce((s,v)=>s+v,0)/xs.length};}
+  if(best)best.ids.sort((a,b)=>pos[a].y-pos[b].y);return best;}
+
+/* ---------- 수비 공간: 빨강 선수끼리 잇기 (슬라이드처럼 선수 기준으로 모이는 모양) ----------
+   - 가까운 선수끼리(최소 신장 트리 + '연결 거리' 안의 쌍) 띠로 잇고, 띠 가운데는 살짝 오므림
+   - 셋이 서로 연결 거리 안이면 그 사이 삼각형을 오목하게(가운데로 모이게) 채움
+   - 위치가 바뀔 때마다 새로 계산 → 꼬이지 않음. 겹치는 곳은 한 겹으로 칠함 */
+const PAD=0.62;
+function defSpace(pos){const ids=Object.keys(pos).filter(id=>id[0]==='R'&&!parked(pos[id]));if(!ids.length)return null;
+  const P=ids.map(id=>[pos[id].x,pos[id].y]),n=P.length,LINK=+$('oLink').value,d=(i,j)=>Math.hypot(P[i][0]-P[j][0],P[i][1]-P[j][1]);
+  const E=new Set(),key=(i,j)=>i<j?i+'-'+j:j+'-'+i;
+  // 최소 신장 트리 (모두 한 덩어리로 이어지게)
+  const inT=[0];while(inT.length<n){let b=null;for(const i of inT)for(let j=0;j<n;j++){if(inT.includes(j))continue;if(!b||d(i,j)<b[2])b=[i,j,d(i,j)];}E.add(key(b[0],b[1]));inT.push(b[1]);}
+  for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)if(d(i,j)<=LINK)E.add(key(i,j));
+  const T=[];for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)for(let k=j+1;k<n;k++)if(d(i,j)<=LINK&&d(j,k)<=LINK&&d(i,k)<=LINK)T.push([i,j,k]);
+  const xs=P.map(p=>p[0]),ys=P.map(p=>p[1]);
+  return {P,E:[...E].map(s=>s.split('-').map(Number)),T,width:Math.max(...ys)-Math.min(...ys)+2*PAD,depth:Math.max(...xs)-Math.min(...xs)+2*PAD,area:0};}
+function fillAll(c,D){const K=+$('oPinch').value,P=D.P;
+  const piece=f=>{c.beginPath();f();c.fill();};
+  for(const p of P)piece(()=>c.arc(p[0],p[1],PAD,0,7));
+  for(const [i,j] of D.E){const a=P[i],b=P[j],L=Math.hypot(b[0]-a[0],b[1]-a[1])||1,nx=-(b[1]-a[1])/L*PAD,ny=(b[0]-a[0])/L*PAD,mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,w=2*(1-K)-1;
+    piece(()=>{c.moveTo(a[0]+nx,a[1]+ny);c.quadraticCurveTo(mx+nx*w,my+ny*w,b[0]+nx,b[1]+ny);c.lineTo(b[0]-nx,b[1]-ny);c.quadraticCurveTo(mx-nx*w,my-ny*w,a[0]-nx,a[1]-ny);c.closePath();});}
+  for(const t of D.T){const q=t.map(i=>P[i]),cx=(q[0][0]+q[1][0]+q[2][0])/3,cy=(q[0][1]+q[1][1]+q[2][1])/3;
+    piece(()=>{c.moveTo(q[0][0],q[0][1]);for(let s=0;s<3;s++){const a=q[s],b=q[(s+1)%3],mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;c.quadraticCurveTo(mx+(cx-mx)*K*0.9,my+(cy-my)*K*0.9,b[0],b[1]);}c.closePath();});}}
+// 면적: 1m=10px 작은 캔버스에 칠해서 칸 세기
+const arCv=document.createElement('canvas');arCv.width=340;arCv.height=210;const arG=arCv.getContext('2d',{willReadFrequently:true});
+function areaOf(D){arG.setTransform(1,0,0,1,0,0);arG.clearRect(0,0,340,210);arG.setTransform(10,0,0,10,30,30);arG.fillStyle='#000';fillAll(arG,D);
+  const a=arG.getImageData(0,0,340,210).data;let n=0;for(let i=3;i<a.length;i+=4)n+=a[i]/255;return n/100;}
+const shCv=document.createElement('canvas'),shG=shCv.getContext('2d'),olCv=document.createElement('canvas'),olG=olCv.getContext('2d');
+function drawDefSpace(D){if(!D)return;for(const c of [shCv,olCv])if(c.width!==cv.width||c.height!==cv.height){c.width=cv.width;c.height=cv.height;}
+  const M=g.getTransform();
+  shG.setTransform(1,0,0,1,0,0);shG.clearRect(0,0,shCv.width,shCv.height);shG.setTransform(M);shG.fillStyle='#ff2828';fillAll(shG,D);
+  // 테두리 = 모양을 사방으로 조금 키운 것 − 모양
+  olG.setTransform(1,0,0,1,0,0);olG.clearRect(0,0,olCv.width,olCv.height);const o=Math.max(1.5,0.06*SC);
+  for(let k=0;k<8;k++){const t=k*Math.PI/4;olG.drawImage(shCv,Math.cos(t)*o,Math.sin(t)*o);}
+  olG.globalCompositeOperation='destination-out';olG.drawImage(shCv,0,0);olG.globalCompositeOperation='source-over';
+  g.save();g.setTransform(1,0,0,1,0,0);g.globalAlpha=0.32;g.drawImage(shCv,0,0);g.globalAlpha=0.85;g.drawImage(olCv,0,0);g.restore();}
+function polyPts(sc,pos){return sc.anch.map(v=>{const p=pos[v.id];return [p.x+v.dx,p.y+v.dy];});}
+function fillPoly(pts,alpha){if(pts.length<3||alpha<=0.01)return;g.save();g.globalAlpha=alpha;g.beginPath();g.moveTo(pts[0][0],pts[0][1]);for(const p of pts.slice(1))g.lineTo(p[0],p[1]);g.closePath();
+  g.fillStyle='rgba(255,40,40,.30)';g.fill();g.strokeStyle='rgba(255,40,40,.75)';g.lineWidth=0.06;g.lineJoin='round';g.stroke();g.restore();}
+
+/* ---------- 공격 방향 칸 (가림 포함) ---------- */
+const CELL=0.07,GX0=-1.2,GY0=-1.2,GNX=Math.ceil((29.2-GX0)/CELL),GNY=Math.ceil((16.2-GY0)/CELL);
+const off=document.createElement('canvas');off.width=GNX;off.height=GNY;const ox=off.getContext('2d');
+let img=ox.createImageData(GNX,GNY);
+function dirLayer(pos,sel,R,th,blk){const d=img.data;d.fill(0);const stats={};const cosT=Math.cos(th);
+  const defs=Object.keys(pos).filter(id=>id[0]==='R').map(id=>pos[id]);
+  for(const id in pos){if(id[0]!=='B'||parked(pos[id]))continue;const p=pos[id];const ux=Math.cos(p.a),uy=Math.sin(p.a),Ox=p.x+ux*BUMP,Oy=p.y+uy*BUMP;
+    const near=defs.filter(q=>Math.hypot(q.x-Ox,q.y-Oy)<R+blk+0.05);let tot=0,vis=0;const hi=id===sel;
+    const i0=Math.max(0,Math.floor((Ox-R-GX0)/CELL)),i1=Math.min(GNX-1,Math.ceil((Ox+R-GX0)/CELL)),j0=Math.max(0,Math.floor((Oy-R-GY0)/CELL)),j1=Math.min(GNY-1,Math.ceil((Oy+R-GY0)/CELL));
+    for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const cx=GX0+(i+.5)*CELL,cy=GY0+(j+.5)*CELL,vx=cx-Ox,vy=cy-Oy,dd=Math.hypot(vx,vy);
+      if(dd>R)continue;if(dd>1e-6&&(vx*ux+vy*uy)/dd<cosT-1e-9)continue;tot++;let hid=false;
+      for(const q of near){let t=dd>1e-6?((q.x-Ox)*vx+(q.y-Oy)*vy)/(dd*dd):0;t=t<0?0:t>1?1:t;if(Math.hypot(Ox+vx*t-q.x,Oy+vy*t-q.y)<blk){hid=true;break;}}
+      if(hid)continue;vis++;const o=(j*GNX+i)*4;d[o]=hi?120:53;d[o+1]=hi?255:208;d[o+2]=hi?170:127;d[o+3]=hi?175:140;}
+    stats[id]={tot,vis,O:[Ox,Oy]};}
+  ox.putImageData(img,0,0);return stats;}
+
+/* ---------- 빈 공간 원: 수비 음영·빨강 휠체어·코트 라인에 안 닿는 가장 큰 원부터 차례로 (서로 안 겹침) ---------- */
+const MK=4,MW=28*MK,MH=15*MK,mkCv=document.createElement('canvas');mkCv.width=MW;mkCv.height=MH;const mkG=mkCv.getContext('2d',{willReadFrequently:true});
+let ocKey='',ocRes=[];
+let ocT=0;
+function openCircles(pos){const D=defSpace(pos),S=S_(),Bb=S.fly?null:ballXY(S),useB=Bb&&!(S.holder&&S.holder[0]==='R'),blk=+$('oB').value;
+  const reds=Object.keys(pos).filter(id=>id[0]==='R'&&!parked(pos[id])).map(id=>pos[id]);
+  const key=JSON.stringify([D&&D.P,$('oLink').value,$('oPinch').value,blk,useB?[Math.round(Bb.x*4),Math.round(Bb.y*4)]:0]);if(key===ocKey)return ocRes;
+  const now=performance.now();if(now-ocT<120&&ocRes.length){need=true;return ocRes;}ocT=now;ocKey=key;
+  mkG.setTransform(1,0,0,1,0,0);mkG.clearRect(0,0,MW,MH);if(D){mkG.setTransform(MK,0,0,MK,0,0);mkG.fillStyle='#000';fillAll(mkG,D);}
+  /* 볼맨 기준 패스 그림자: 공에서 봤을 때 빨강 휠체어 뒤쪽은 패스가 막힘 → 볼맨이 움직이면 패스 공간도 바뀜 */
+  if(useB&&reds.length){mkG.setTransform(MK,0,0,MK,0,0);mkG.fillStyle='#000';
+    for(const r of reds){const dx=r.x-Bb.x,dy=r.y-Bb.y,d=Math.hypot(dx,dy);if(d<=blk+0.05)continue;const a0=Math.atan2(dy,dx),h=Math.asin(blk/d),t=Math.sqrt(d*d-blk*blk),F=45;
+      mkG.beginPath();mkG.moveTo(Bb.x+Math.cos(a0-h)*t,Bb.y+Math.sin(a0-h)*t);mkG.lineTo(Bb.x+Math.cos(a0-h)*F,Bb.y+Math.sin(a0-h)*F);
+      mkG.lineTo(Bb.x+Math.cos(a0+h)*F,Bb.y+Math.sin(a0+h)*F);mkG.lineTo(Bb.x+Math.cos(a0+h)*t,Bb.y+Math.sin(a0+h)*t);mkG.closePath();mkG.fill();
+      mkG.beginPath();mkG.arc(r.x,r.y,blk,0,7);mkG.fill();}}
+  const a=mkG.getImageData(0,0,MW,MH).data,obs=[];
+  for(let j=0;j<MH;j++)for(let i=0;i<MW;i++)if(a[(j*MW+i)*4+3]>100)obs.push([(i+.5)/MK,(j+.5)/MK]);
+  const N=MW*MH,dist=new Float32Array(N),X=new Float32Array(N),Y=new Float32Array(N);
+  for(let j=0;j<MH;j++)for(let i=0;i<MW;i++){const k=j*MW+i,x=(i+.5)/MK,y=(j+.5)/MK;X[k]=x;Y[k]=y;
+    if(a[k*4+3]>100){dist[k]=0;continue;}let d=Math.min(x,y,28-x,15-y);
+    for(const o of obs){const dx=o[0]-x;if(dx>d||-dx>d)continue;const dy=o[1]-y;if(dy>d||-dy>d)continue;const h=Math.hypot(dx,dy);if(h<d)d=h;}dist[k]=d;}
+  const out=[];for(let n=0;n<8;n++){let bk=-1,br=0;
+    for(let k=0;k<N;k++){let r=dist[k];if(r<=br)continue;for(const c of out){r=Math.min(r,Math.hypot(X[k]-c.x,Y[k]-c.y)-c.r);if(r<=br)break;}if(r>br){br=r;bk=k;}}
+    if(br<1.0)break;out.push({x:X[bk],y:Y[bk],r:br});}
+  return ocRes=out;}
+
+/* ---------- 오픈 갭: 볼맨 앞(트라이라인 x=28 쪽)을 앞선 우리 편 사이로 나눔 ----------
+   혼자면 갭 1개, 리딩 1명이면 2개, 2명이면 3개. 갭 안에 빨강이 있으면 클로즈, 없으면 오픈. */
+const TRY_X=28;
+function inPoly(P,x,y){let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])c=!c;}return c;}
+function segD(px,py,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,((px-a[0])*dx+(py-a[1])*dy)/L));return Math.hypot(px-a[0]-dx*t,py-a[1]-dy*t);}
+function gaps(s,pos){const h=s.holder;if(!h||h[0]!=='B'||!pos[h]||parked(pos[h])||s.fly)return null;
+  const bm=pos[h],bx=bm.x,by=bm.y;
+  /* 리딩: 볼맨보다 앞(트라이라인 쪽)에 있는 파랑 */
+  const lead=Object.keys(pos).filter(id=>id[0]==='B'&&id!==h&&!parked(pos[id])&&pos[id].x>bx+0.4).map(id=>({id,x:pos[id].x,y:pos[id].y})).sort((a,b)=>a.y-b.y);
+  const reds=Object.keys(pos).filter(id=>id[0]==='R'&&!parked(pos[id])).map(id=>pos[id]);
+  /* 경계: 위 사이드라인(y=0) – 리딩들 – 아래 사이드라인(y=15) */
+  const bnd=[{x:bx,y:0,side:true},...lead,{x:bx,y:15,side:true}];
+  const out=[];
+  for(let k=0;k<bnd.length-1;k++){const A=bnd[k],B=bnd[k+1];
+    const P=[[bx,by]];
+    if(A.side)P.push([bx,0]);else P.push([A.x,A.y]);
+    P.push([TRY_X,A.y]);P.push([TRY_X,B.y]);
+    if(B.side)P.push([bx,15]);else P.push([B.x,B.y]);
+    const cl=reds.filter(r=>inPoly(P,r.x,r.y)||P.some((q,i)=>segD(r.x,r.y,q,P[(i+1)%P.length])<0.45&&r.x>bx));
+    /* 갭 폭: 리딩 라인에서 두 경계 사이 거리 (사이드면 사이드라인까지) */
+    const w=Math.abs(B.y-A.y);
+    out.push({P,closed:cl.length>0,w,cy:(A.y+B.y)/2,ax:Math.max(A.side?bx:A.x,B.side?bx:B.x)});}
+  return {bx,by,lead,out};}
+function drawGaps(s,pos){const G=gaps(s,pos);if(!G)return;g.save();
+  for(const q of G.out){g.beginPath();q.P.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();
+    if(q.closed){g.fillStyle='rgba(90,96,108,.30)';g.fill();g.setLineDash([0.22,0.16]);g.strokeStyle='rgba(226,59,59,.55)';g.lineWidth=0.06;g.stroke();}
+    else{g.fillStyle='rgba(64,200,230,.30)';g.fill();g.setLineDash([]);g.strokeStyle='rgba(30,150,190,.85)';g.lineWidth=0.07;g.stroke();}}
+  g.setLineDash([]);g.textAlign='center';g.textBaseline='middle';
+  G.out.forEach((q,i)=>{const tx=Math.min(TRY_X-1.6,Math.max(q.ax+2.2,(q.ax+TRY_X)/2)),ty=Math.max(0.6,Math.min(14.4,q.cy));
+    const lab=`갭${i+1} ${q.closed?'클로즈':'오픈'}`,sub=q.w.toFixed(1)+'m';g.font=`800 ${0.55*LS}px "Gothic A1",sans-serif`;
+    const tw=Math.max(g.measureText(lab).width,1.6*LS)+0.4*LS;g.fillStyle=q.closed?'rgba(60,64,72,.85)':'rgba(10,80,105,.9)';g.fillRect(tx-tw/2,ty-0.62*LS,tw,1.24*LS);
+    g.fillStyle='#fff';g.fillText(lab,tx,ty-0.2*LS);g.font=`700 ${0.42*LS}px "IBM Plex Mono",monospace`;g.fillStyle=q.closed?'#d9dde3':'#bff3ff';g.fillText(sub,tx,ty+0.3*LS);});
+  g.restore();}
+
+/* ---------- 그리기 ---------- */
+const ROLL={};
+function draw(){const s=S_();g.setTransform(1,0,0,1,0,0);g.fillStyle='#0c1016';g.fillRect(0,0,cv.width,cv.height);view();
+  const F=RugbyChairs.floor({x0:X0,y0:Y0,x1:X1,y1:Y1,px:Math.min(110,SC)});g.drawImage(F.canvas,F.x0,F.y0,F.w,F.h);
+  RugbyCourt.shade2d(g);
+  const pos=s.pos;
+  if(tab==='line'){
+    const tol=+$('oTol').value,L=findLine(pos,tol);
+    if($('oShade').checked)drawDefSpace(defSpace(pos));
+    RugbyCourt.lines2d(g);
+    const blk=+$('oB').value;
+    if($('oCone').checked){const R=+$('oR').value,th=+$('oA').value*Math.PI/180;s.stats=dirLayer(pos,s.sel,R,th,blk);
+      g.save();g.globalAlpha=s.ballSel?0.35:1;g.imageSmoothingEnabled=true;g.drawImage(off,GX0,GY0,GNX*CELL,GNY*CELL);g.restore();
+      if($('oGhost').checked&&!s.ballSel)for(const id in s.stats){const st=s.stats[id],p=pos[id];g.save();g.strokeStyle='rgba(20,60,40,.8)';g.lineWidth=0.06;g.setLineDash([0.18,0.14]);
+        g.beginPath();g.moveTo(st.O[0],st.O[1]);g.arc(st.O[0],st.O[1],R,p.a-th,p.a+th);g.closePath();g.stroke();g.restore();}}
+    else s.stats=null;
+    if($('oGap').checked)drawGaps(s,pos);
+    if((s.ballSel||$('oOpen').checked)&&!s.fly){const B=ballXY(s)||{x:-99,y:-99},PR=+$('oP').value;g.save();g.textAlign='center';g.textBaseline='middle';
+      for(const c of openCircles(pos)){const inR=Math.hypot(c.x-B.x,c.y-B.y)-c.r<=PR;/* 원의 가장 가까운 끝까지 패스 거리 안이면 진하게 */g.beginPath();g.arc(c.x,c.y,c.r,0,7);
+        if(inR){g.fillStyle='rgba(53,208,127,.38)';g.fill();g.setLineDash([]);g.strokeStyle='rgba(20,120,70,.95)';g.lineWidth=0.08;}else{g.setLineDash([0.25,0.18]);g.strokeStyle='rgba(20,90,55,.7)';g.lineWidth=0.06;}
+        g.stroke();g.fillStyle=inR?'rgba(10,60,35,.9)':'rgba(10,60,35,.6)';g.font=`800 ${Math.min(0.7,0.25+c.r*0.15)*LS}px "Gothic A1",sans-serif`;g.fillText('Ø'+(c.r*2).toFixed(1)+'m',c.x,c.y);}
+      g.restore();}
+    if($('oWall').checked&&L){g.save();g.strokeStyle='rgba(255,255,255,.9)';g.lineWidth=0.09;g.setLineDash([0.32,0.2]);g.lineCap='round';g.beginPath();
+      L.ids.forEach((id,i)=>{const p=pos[id];i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y);});g.stroke();g.restore();}
+  }else{
+    RugbyCourt.lines2d(g);
+    const R=+$('oR').value,th=+$('oA').value*Math.PI/180,blk=+$('oB').value;
+    s.stats=dirLayer(pos,s.sel,R,th,blk);g.imageSmoothingEnabled=true;g.drawImage(off,GX0,GY0,GNX*CELL,GNY*CELL);
+    if($('oGhost').checked)for(const id in s.stats){const st=s.stats[id],p=pos[id];g.save();g.strokeStyle='rgba(20,60,40,.8)';g.lineWidth=0.06;g.setLineDash([0.18,0.14]);
+      g.beginPath();g.moveTo(st.O[0],st.O[1]);g.arc(st.O[0],st.O[1],R,p.a-th,p.a+th);g.closePath();g.stroke();g.restore();}
+  }
+  // 글씨
+  g.fillStyle='rgba(255,255,255,.88)';g.font='800 0.6px "Gothic A1",sans-serif';g.textBaseline='middle';g.textAlign='left';
+  g.fillText('▶ 파랑 공격 방향',0,15.75);
+  g.textAlign='right';g.fillStyle='rgba(255,255,255,.65)';g.fillText(tab==='line'?'':'공격방향 · 슬라이드 '+(s.cur+1)+(s.dirty?' (옮김)':''),28,-0.75);
+  // 날아간 패스 거리 (체크박스)
+  if($('oPass').checked&&s.lastPass&&!s.fly&&s.lastPass.end){const a=s.lastPass.from,b=s.lastPass.end,dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy);
+    if(L>0.8){const ux=dx/L,uy=dy/L,ex=b.x-ux*0.45,ey=b.y-uy*0.45;g.save();g.strokeStyle='rgba(255,255,255,.9)';g.fillStyle='rgba(255,255,255,.9)';g.lineWidth=0.07;g.setLineDash([0.28,0.18]);
+      g.beginPath();g.moveTo(a.x,a.y);g.lineTo(ex,ey);g.stroke();g.setLineDash([]);g.beginPath();g.moveTo(ex+ux*0.05,ey+uy*0.05);g.lineTo(ex-ux*0.5-uy*0.3,ey-uy*0.5+ux*0.3);g.lineTo(ex-ux*0.5+uy*0.3,ey-uy*0.5-ux*0.3);g.closePath();g.fill();
+      const tx=(a.x+b.x)/2-uy*0.55,ty=(a.y+b.y)/2+ux*0.55,lab=L.toFixed(1)+'m';g.font=`800 ${0.5*LS}px "IBM Plex Mono",monospace`;g.textAlign='center';g.textBaseline='middle';
+      const tw=g.measureText(lab).width+0.3;g.fillStyle='rgba(16,21,28,.8)';g.fillRect(tx-tw/2,ty-0.32,tw,0.64);g.fillStyle='#fff';g.fillText(lab,tx,ty);g.restore();}}
+  // 선수
+  const ids=Object.keys(pos).sort((a,b)=>(a===s.sel)-(b===s.sel));
+  for(const id of ids){const p=pos[id],t=id[0],isSel=id===s.sel;g.save();if(parked(p))g.globalAlpha=0.45;
+    if(isSel){g.strokeStyle='#ffd84a';g.lineWidth=0.09;g.beginPath();g.arc(p.x,p.y,1.2,0,7);g.stroke();}
+    const L=RugbyChairs.look({type:(+id.slice(1)<=2)?'A':'D',color:TEAMC[t],num:id.slice(1)});   /* 팀마다 1·2번 공격형, 3·4번 수비형 */
+    RugbyChairs.draw(g,L,p.x,p.y,p.a,RugbyChairs.roll(ROLL[tab+id]||(ROLL[tab+id]={}),p.x,p.y,p.a));
+    g.strokeStyle=TEAMC[t];g.lineWidth=0.1;g.beginPath();g.moveTo(p.x+Math.cos(p.a)*0.95,p.y+Math.sin(p.a)*0.95);g.lineTo(p.x+Math.cos(p.a)*1.32,p.y+Math.sin(p.a)*1.32);g.stroke();
+    // 큰 번호 (수업 중 멀리서도 보이게)
+    g.fillStyle=TEAMC[t];g.beginPath();g.arc(p.x-0.62,p.y-0.72,0.36,0,7);g.fill();g.strokeStyle='#fff';g.lineWidth=0.05;g.stroke();
+    g.fillStyle='#fff';g.font='800 0.46px "Gothic A1",sans-serif';g.textAlign='center';g.fillText(id.slice(1),p.x-0.62,p.y-0.70);
+    if(isSel){const h=handle(p);g.strokeStyle='rgba(255,216,74,.85)';g.lineWidth=0.05;g.beginPath();g.moveTo(p.x,p.y);g.lineTo(h.x,h.y);g.stroke();
+      g.fillStyle='#ffd84a';g.beginPath();g.arc(h.x,h.y,0.4,0,7);g.fill();g.fillStyle='#10151c';g.font='800 0.46px sans-serif';g.fillText('↻',h.x,h.y+0.02);}
+    g.restore();}
+  const B=ballXY(s);
+  if(B){if(s.ballSel){const pu=0.55+0.12*Math.sin(performance.now()/160);g.strokeStyle='#ffd84a';g.lineWidth=0.09;g.beginPath();g.arc(B.x,B.y,pu,0,7);g.stroke();need=true;
+      g.save();g.font=`800 ${0.6*LS}px "Gothic A1",sans-serif`;g.textAlign='center';g.textBaseline='middle';const PRm=+$('oP').value,oc=openCircles(s.pos).filter(c=>Math.hypot(c.x-B.x,c.y-B.y)-c.r<=PRm),msg=`패스 거리 안 패스 공간 ${oc.length}곳 · 받을 선수나 빈 곳을 누르세요`;const tw=g.measureText(msg).width+0.8;
+      const mx=(X0+X1)/2,my=Math.min(15.3,Y1-0.95*LS);g.fillStyle='rgba(255,216,74,.95)';g.fillRect(mx-tw/2,my,tw,0.8*LS);g.fillStyle='#10151c';g.fillText(msg,mx,my+0.41*LS);g.restore();}
+    g.fillStyle='#fff';g.beginPath();g.arc(B.x,B.y,0.27,0,7);g.fill();g.strokeStyle='#ff6a1a';g.lineWidth=0.09;g.stroke();}
+}
+const handle=p=>({x:p.x+Math.cos(p.a)*2.0,y:p.y+Math.sin(p.a)*2.0});
+
+/* ---------- 조작판 ---------- */
+function ui(){const s=S_();
+  if(tab==='line'){const D=defSpace(s.pos);if(D)D.area=areaOf(D);const L=findLine(s.pos,+$('oTol').value);
+    $('stats').innerHTML=D?`<div><span>폭 (사이드↕)</span><b>${D.width.toFixed(1)}<small>m</small></b></div><div><span>깊이 (앞뒤↔)</span><b>${D.depth.toFixed(1)}<small>m</small></b></div><div><span>면적</span><b>${D.area.toFixed(0)}<small>㎡</small></b></div>`:'';
+    const st=s.stats;$('openList').innerHTML=st?Object.keys(st).sort().map(id=>{const v=st[id],pc=v.tot?Math.round(v.vis/v.tot*100):0;
+      return `<div><span>파랑 ${id.slice(1)}번 열림</span><span class="bar"><i style="width:${pc}%"></i></span><span class="n">${pc}%</span></div>`;}).join(''):'';
+    $('lineWhy').innerHTML=(L?`같은 높이: 빨강 <b>${L.ids.map(i=>i.slice(1)).join('·')}번</b> (왼쪽 엔드라인에서 약 ${L.x.toFixed(1)}m). `:'')+`코트 폭은 15m예요.`;
+    return;}
+  $('sceneT').textContent=`슬라이드 ${s.cur+1} / ${s.scenes.length}`+(s.dirty?' · 옮김':'');
+  const dots=$('dots');if(dots.childElementCount!==s.scenes.length){dots.innerHTML='';s.scenes.forEach((sc,i)=>{const b=document.createElement('button');b.className='dot';b.textContent=i+1;b.setAttribute('aria-label','슬라이드 '+(i+1));b.onclick=()=>{stopPlay();go(i);};dots.appendChild(b);});}
+  [...dots.children].forEach((b,i)=>b.classList.toggle('on',i===(s.anim?s.anim.to:s.cur)));
+  $('bPlay').textContent=s.playing?'⏸ 멈춤':'▶ 재생';
+  {const st=s.stats||{};$('openList').innerHTML=Object.keys(st).sort().map(id=>{const v=st[id],pc=v.tot?Math.round(v.vis/v.tot*100):0;
+      return `<div><span>파랑 ${id.slice(1)}번</span><span class="bar"><i style="width:${pc}%"></i></span><span class="n">${pc}%</span></div>`;}).join('')||'<p class="note">이 장면엔 방향 표시할 선수가 없어요.</p>';}
+}
+
+/* ---------- 장면 이동·재생 ---------- */
+function go(i,instant){const s=S_();i=Math.max(0,Math.min(s.scenes.length-1,i));
+  const from=s.anim?s.anim.to:s.cur;
+  s.fly=null;s.ballSel=false;s.lastPass=null;
+  if(instant){s.pos=clone(s.scenes[i].pos);s.ball=clone(s.scenes[i].ball);s.cur=i;s.anim=null;autoHold(s);}
+  else{const b=ballXY(s);s.ball=b?clone(b):null;s.holder=null;s.anim={from,to:i,t0:performance.now(),dur:1400,p0:clone(s.pos),b0:s.ball?clone(s.ball):null};}
+  s.dirty=false;need=true;ui();}
+function step(){const s=S_();if(!s.anim)return;const k=Math.min(1,(performance.now()-s.anim.t0)/s.anim.dur),e=ease(k),T=s.scenes[s.anim.to];
+  for(const id in T.pos){const a=s.anim.p0[id]||T.pos[id],b=T.pos[id];s.pos[id]={x:a.x+(b.x-a.x)*e,y:a.y+(b.y-a.y)*e,a:lerpA(a.a,b.a,e)};}
+  if(T.ball){const a=s.anim.b0||T.ball;s.ball={x:a.x+(T.ball.x-a.x)*e,y:a.y+(T.ball.y-a.y)*e};}
+  need=true;
+  if(k>=1){s.cur=s.anim.to;s.anim=null;autoHold(s);ui();
+    if(s.playing){if(s.cur<s.scenes.length-1)s.timer=setTimeout(()=>{if(s.playing)go(s.cur+1);},900);else{s.playing=false;ui();}}}}
+function stopPlay(){const s=S_();s.playing=false;clearTimeout(s.timer);ui();}
+$('bPlay').onclick=()=>{const s=S_();if(s.playing){stopPlay();return;}s.playing=true;
+  if(!s.anim&&s.cur>=s.scenes.length-1){go(0,true);s.timer=setTimeout(()=>{if(s.playing)go(1);},700);}else if(!s.anim)go(s.cur+1);ui();};
+$('bPrev').onclick=()=>{stopPlay();const s=S_();go((s.anim?s.anim.to:s.cur)-1);};
+$('bNext').onclick=()=>{stopPlay();const s=S_();go((s.anim?s.anim.to:s.cur)+1);};
+$('bReset').onclick=()=>{stopPlay();if(typeof recStop==='function'&&(REC.play||REC.anim))recStop();const s=S_();s.sel=null;go(0,true);};
+$('bSet').onclick=()=>{const pn=$('setPanel'),open=pn.hidden;pn.hidden=!open;$('bSet').setAttribute('aria-expanded',open);if(open){pn.scrollIntoView({behavior:'smooth',block:'nearest'});ui();}};
+
+/* ---------- 탭 ---------- */
+function setTab(t){if(tab===t)return;stopPlay();S_().ballSel=false;tab=t;
+  $('tLine').setAttribute('aria-selected',t==='line');$('tDir').setAttribute('aria-selected',t==='dir');
+  $('cardLine').hidden=t!=='line';$('cardDir').hidden=t!=='dir';$('cardNav').hidden=t!=='dir';$('wrap').className='wrap tab-'+t;
+  $('dots').innerHTML='';need=true;draw();ui();try{localStorage.setItem('wr-lesson-tab',t);}catch(e){}}
+$('tLine').onclick=()=>setTab('line');$('tDir').onclick=()=>setTab('dir');
+
+/* ---------- 슬라이더·토글 ---------- */
+const bind=(id,out,fmt)=>{$(id).addEventListener('input',()=>{if(out)$(out).textContent=fmt($(id).value);need=true;draw();ui();});};
+bind('oR','vR',v=>(+v).toFixed(1)+'m');bind('oA','vA',v=>v+'°');bind('oB','vB',v=>(+v).toFixed(2)+'m');bind('oTol','vTol',v=>(+v).toFixed(1)+'m');bind('oLink','vLink',v=>(+v).toFixed(1)+'m');bind('oPinch','vPinch',v=>Math.round(v*100)+'%');
+bind('oGhost');bind('oCone');bind('oPass');bind('oP','vP',v=>(+v).toFixed(1)+'m');bind('oShade');bind('oWall');
+
+/* ---------- 끌기·돌리기 ---------- */
+let drag=null;
+cv.addEventListener('pointerdown',e=>{if(REC.play||REC.anim)recStop();const s=S_(),w=world(e);
+  if(s.anim){const a=s.anim;step();s.anim=null;s.cur=a.to;}stopPlay();
+  if(s.sel&&s.pos[s.sel]){const h=handle(s.pos[s.sel]);if(Math.hypot(w.x-h.x,w.y-h.y)<0.75){drag={mode:'rot',id:s.sel};cv.setPointerCapture(e.pointerId);cv.classList.add('dragging');return;}}
+  const B=s.fly?null:ballXY(s);
+  if(s.ballSel){ // 패스 대기 중: 선수를 누르면 그 선수에게, 공을 다시 누르면 취소, 빈 곳이면 그 자리로
+    if(B&&Math.hypot(w.x-B.x,w.y-B.y)<0.6){s.ballSel=false;need=true;return;}
+    let t=null,td=1.1;for(const id in s.pos){if(id===s.holder)continue;const q=s.pos[id],d=Math.hypot(q.x-w.x,q.y-w.y);if(d<td){td=d;t=id;}}
+    if(t)passTo(s,t);else passTo(s,null,{x:Math.max(-1.2,Math.min(29.2,w.x)),y:Math.max(-1.2,Math.min(16.2,w.y))});s.dirty=true;return;}
+  let np=99;for(const id in s.pos)np=Math.min(np,Math.hypot(s.pos[id].x-w.x,s.pos[id].y-w.y));
+  if(B&&Math.hypot(w.x-B.x,w.y-B.y)<0.6&&Math.hypot(w.x-B.x,w.y-B.y)<np){drag={mode:'ball',sx:w.x,sy:w.y,moved:false,dx:B.x-w.x,dy:B.y-w.y};cv.setPointerCapture(e.pointerId);cv.classList.add('dragging');return;}
+  let best=null,bd=1.0;for(const id in s.pos){const p=s.pos[id],d=Math.hypot(p.x-w.x,p.y-w.y);if(d<bd){bd=d;best=id;}}
+  if(best){s.sel=best;const p=s.pos[best];drag={mode:'move',id:best,dx:p.x-w.x,dy:p.y-w.y};cv.setPointerCapture(e.pointerId);cv.classList.add('dragging');}
+  else s.sel=null;need=true;ui();});
+cv.addEventListener('pointermove',e=>{if(!drag)return;const s=S_(),w=world(e);
+  if(drag.mode==='rot'){const p=s.pos[drag.id];p.a=Math.atan2(w.y-p.y,w.x-p.x);}
+  else if(drag.mode==='ball'){if(!drag.moved&&Math.hypot(w.x-drag.sx,w.y-drag.sy)<0.3)return;drag.moved=true;s.holder=null;s.lastPass=null;
+    s.ball={x:Math.max(-1.2,Math.min(29.2,w.x+drag.dx)),y:Math.max(-1.2,Math.min(16.2,w.y+drag.dy))};}
+  else{const p=s.pos[drag.id],nx=w.x+drag.dx,ny=w.y+drag.dy;if(Math.hypot(nx-p.x,ny-p.y)>6)return;p.x=Math.max(Math.max(-1,X0+1.1),Math.min(Math.min(29,X1-0.6),nx));p.y=Math.max(Math.max(-1,Y0+1.1),Math.min(Math.min(16,Y1-0.4),ny));}
+  s.dirty=true;need=true;});
+const end=()=>{if(drag){const s=S_();if(drag.mode==='ball'){if(drag.moved)autoHold(s,1.0);else s.ballSel=true;need=true;}drag=null;cv.classList.remove('dragging');ui();}};
+cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);cv.addEventListener('lostpointercapture',end);
+
+/* ---------- 표시 버튼 (숨긴 체크박스를 켜고 끔) ---------- */
+function tbUI(){for(const b of $('tbar').querySelectorAll('button[data-k]'))b.setAttribute('aria-pressed',$(b.dataset.k).checked);}
+for(const b of $('viewsw').querySelectorAll('button[data-v]'))b.onclick=()=>setView(b.dataset.v);
+for(const b of $('tbar').querySelectorAll('button[data-k]'))b.onclick=()=>{const c=$(b.dataset.k);c.checked=!c.checked;tbUI();need=true;draw();ui();};
+tbUI();setView('full');
+
+/* ---------- 움직임 기록·재생 ---------- */
+const REC={steps:[],i:-1,play:false,anim:null,wait:0};
+function snap(s){let holder=s.holder,ball=ballXY(s);
+  if(s.fly){holder=s.fly.to||null;ball=s.fly.to?holdXY(s.pos[s.fly.to]):s.fly.pt;}
+  return {pos:clone(s.pos),holder:holder||null,ball:ball?clone(ball):null};}
+function applyStep(st,prev){const s=S_();s.fly=null;s.ballSel=false;s.pos=clone(st.pos);
+  s.holder=st.holder&&s.pos[st.holder]?st.holder:null;
+  s.ball=st.ball?clone(st.ball):null;if(s.holder)s.ball=holdXY(s.pos[s.holder]);
+  const pb=prev&&(prev.holder&&prev.pos[prev.holder]?holdXY(prev.pos[prev.holder]):prev.ball);
+  s.lastPass=(pb&&s.ball&&prev.holder&&prev.holder!==st.holder)?{from:clone(pb),to:st.holder,pt:st.ball,end:clone(s.ball)}:null;
+  s.dirty=true;need=true;}
+function recStop(){REC.play=false;REC.anim=null;clearTimeout(REC.wait);recUI();}
+function recGo(i){recStop();if(i<0||i>=REC.steps.length)return;REC.i=i;applyStep(REC.steps[i],REC.steps[i-1]);ui();recUI();}
+function recNext(){if(!REC.play)return;if(REC.i>=REC.steps.length-1){REC.play=false;recUI();return;}
+  const A=REC.steps[REC.i],B=REC.steps[REC.i+1],spd=+$('oSpd').value;
+  let mv=0;for(const id in B.pos){const a=A.pos[id]||B.pos[id];mv=Math.max(mv,Math.hypot(B.pos[id].x-a.x,B.pos[id].y-a.y));}
+  REC.anim={A,B,t0:performance.now(),dur:Math.max(800,Math.min(2600,600+mv*170))/spd};
+  const s=S_();s.lastPass=null;s.holder=null;s.fly=null;s.ballSel=false;}
+/* 그 순간 선수 자리 (A→B 사이 e만큼) */
+function midPos(R,id,e){const a=R.A.pos[id]||R.B.pos[id],b=R.B.pos[id]||a;return {x:a.x+(b.x-a.x)*e,y:a.y+(b.y-a.y)*e,a:lerpA(a.a,b.a,e)};}
+function recStep(){const R=REC.anim;if(!R)return;const s=S_(),k=Math.min(1,(performance.now()-R.t0)/R.dur),e=ease(k);
+  for(const id in R.B.pos)s.pos[id]={...R.B.pos[id],...midPos(R,id,e)};
+  const hA=R.A.holder,hB=R.B.holder;
+  if(hA&&hA===hB)s.ball=holdXY(s.pos[hA]);                       // 같은 선수가 들고 감
+  else if(hA){const T0=0.4;                                       // 패스: 앞 40%는 들고 가다가 나머지에 날아감
+    if(k<T0)s.ball=holdXY(s.pos[hA]);
+    else{const src=holdXY(midPos(R,hA,ease(T0))),tg=hB&&s.pos[hB]?holdXY(s.pos[hB]):(R.B.ball||src),q=(k-T0)/(1-T0);
+      s.ball={x:src.x+(tg.x-src.x)*q,y:src.y+(tg.y-src.y)*q};}}
+  else{const src=R.A.ball||R.B.ball,tg=hB&&s.pos[hB]?holdXY(s.pos[hB]):(R.B.ball||src);
+    s.ball=src?{x:src.x+(tg.x-src.x)*e,y:src.y+(tg.y-src.y)*e}:null;}
+  need=true;
+  if(k>=1){REC.anim=null;REC.i++;applyStep(R.B,R.A);ui();recUI();if(REC.play)REC.wait=setTimeout(recNext,600/(+$('oSpd').value));}}
+function recUI(){const n=REC.steps.length,cur=REC.anim?REC.i+1:REC.i;
+  $('rPlay').textContent=REC.play?'⏸ 멈춤':'▶ 재생';$('rPlay').classList.toggle('on',REC.play);
+  $('fPlay').textContent=REC.play?'⏸':'▶';$('fPlay').classList.toggle('on',REC.play);
+  $('fCnt').textContent=n?`${Math.max(0,cur)+1}/${n}`:'0단계';
+  const box=$('rSteps');box.innerHTML=n?'':'<p class="note">아직 저장한 단계가 없어요.</p>';
+  REC.steps.forEach((st,i)=>{const b=document.createElement('button');b.className='dot'+(i===cur?' on':'');b.textContent=i+1;b.setAttribute('aria-label',(i+1)+'단계로');b.onclick=()=>recGo(i);box.appendChild(b);});
+  $('rPlay').disabled=n<2;$('fPlay').disabled=n<2;$('rUndo').disabled=!n;$('rFirst').disabled=!n;$('rSave').disabled=!n;}
+function recAdd(){recStop();const s=S_();REC.steps.splice(REC.i+1);REC.steps.push(snap(s));REC.i=REC.steps.length-1;recUI();
+  for(const [b,t] of [[$('rAdd'),'＋ 지금 배치 저장'],[$('fAdd'),'＋ 단계']]){b.textContent='✓ '+REC.steps.length+'단계';clearTimeout(b._t);b._t=setTimeout(()=>{b.textContent=t;},700);}}
+function recPlay(){if(REC.play){recStop();return;}if(REC.steps.length<2)return;
+  REC.play=true;if(REC.i<0||REC.i>=REC.steps.length-1)REC.i=0;applyStep(REC.steps[REC.i],null);ui();recUI();REC.wait=setTimeout(recNext,500);}
+$('fReset').onclick=()=>$('bReset').click();$('rAdd').onclick=recAdd;$('fAdd').onclick=recAdd;$('rPlay').onclick=recPlay;$('fPlay').onclick=recPlay;
+$('rFirst').onclick=()=>recGo(0);
+$('rUndo').onclick=()=>{recStop();REC.steps.pop();REC.i=Math.min(REC.i,REC.steps.length-1);recUI();};
+bind('oSpd','vSpd',v=>({0.5:'아주 느리게',0.75:'느리게',1:'보통',1.25:'조금 빠르게',1.5:'빠르게',1.75:'빠르게',2:'아주 빠르게'})[+v]||v+'배');
+/* 이름 붙여 저장: 이 기기 브라우저에만 (안 되면 버튼에 알림) */
+const PK='wr-board-plays-v1';
+function loadPlays(){try{return JSON.parse(localStorage.getItem(PK)||'[]');}catch(e){return [];}}
+function savePlays(a){try{localStorage.setItem(PK,JSON.stringify(a));return true;}catch(e){return false;}}
+function playsUI(){const a=loadPlays(),box=$('rPlays');box.innerHTML='';
+  a.forEach((pl,i)=>{const d=document.createElement('div'),sp=document.createElement('span');sp.textContent=`${pl.name} · ${pl.steps.length}단계`;
+    const bl=document.createElement('button');bl.className='btn sm';bl.textContent='불러오기';bl.onclick=()=>{REC.steps=clone(pl.steps);recGo(0);};
+    const bx=document.createElement('button');bx.className='btn sm';bx.textContent='지우기';
+    bx.onclick=()=>{if(bx.dataset.ok){const b=loadPlays();b.splice(i,1);savePlays(b);playsUI();}else{bx.dataset.ok=1;bx.textContent='정말?';setTimeout(()=>{bx.dataset.ok='';bx.textContent='지우기';},3000);}};
+    d.append(sp,bl,bx);box.appendChild(d);});}
+$('rSave').onclick=()=>{if(!REC.steps.length)return;const nm=($('rName').value.trim()||('작전 '+(loadPlays().length+1))).slice(0,30);
+  const a=loadPlays().filter(p=>p.name!==nm);a.unshift({name:nm,steps:clone(REC.steps),t:Date.now()});
+  if(savePlays(a.slice(0,30))){$('rName').value='';playsUI();}else{$('rSave').textContent='저장 안 됨';setTimeout(()=>{$('rSave').textContent='저장';},2500);}};
+
+/* ---------- 루프 ---------- */
+function loop(){step();recStep();flyStep(S_());if(need){need=false;draw();if(tab==='dir')ui();if(tab==='line'&&(drag||S_().fly))ui();}requestAnimationFrame(loop);}
+window.addEventListener('resize',()=>{if(drag){drag=null;cv.classList.remove('dragging');}fit();});
+/* ---------- 경기장 전체화면: 되면 진짜 전체화면, 안 되면(아이폰 등) 화면 가득 ---------- */
+const court=$('court');
+function setFull(on){FULL=on;court.classList.toggle('full',on);document.body.classList.toggle('noscroll',on);
+  $('bFull').textContent=on?'✕ 닫기':'⛶ 전체화면';$('bFull').setAttribute('aria-label',on?'전체화면 닫기':'경기장 전체화면');requestAnimationFrame(fit);}
+/* 아이패드·폰(터치)은 진짜 전체화면을 쓰지 않음: 사파리는 선수를 아래로 끌면 전체화면이 풀려버림 → 화면 가득(오버레이)만 */
+const TOUCH=(navigator.maxTouchPoints||0)>0||('ontouchstart' in window);
+function dropDrag(){if(drag){drag=null;cv.classList.remove('dragging');need=true;}}
+$('bFull').onclick=async()=>{if(!FULL){dropDrag();setFull(true);if(!TOUCH){try{if(court.requestFullscreen)await court.requestFullscreen();else if(court.webkitRequestFullscreen)court.webkitRequestFullscreen();}catch(e){}}
+    try{await screen.orientation.lock('landscape');}catch(e){}}
+  else{dropDrag();setFull(false);try{if(document.fullscreenElement)await document.exitFullscreen();}catch(e){}}};
+const fsOff=()=>{dropDrag();if(!(document.fullscreenElement||document.webkitFullscreenElement)&&FULL&&!TOUCH)setFull(false);};
+document.addEventListener('fullscreenchange',fsOff);document.addEventListener('webkitfullscreenchange',fsOff);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&FULL)setFull(false);});
+fit();
+
+draw();ui();recUI();playsUI();loop();
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{need=true;});
+</script>
+
+<script>
+/* 오프라인 실행: 한 번 열면 체육관에서 인터넷 없이도 열림 (v1) */
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+</script>

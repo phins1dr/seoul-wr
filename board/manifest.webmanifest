@@ -1,0 +1,17 @@
+{
+  "name": "작전보드 · 휠체어럭비",
+  "short_name": "작전보드",
+  "description": "휠체어럭비 수업용 작전보드",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0c1016",
+  "theme_color": "#0c1016",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
