@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0c1016">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -39,6 +39,7 @@ h1 small{display:block;font-size:12px;font-weight:600;color:var(--mute);letter-s
 .wrap{max-width:1500px;margin:0 auto;display:grid;gap:12px;grid-template-columns:1fr}
 
 .court{position:relative;min-width:0;border-radius:14px;overflow:hidden;background:#0c1016;border:1px solid var(--line)}
+html,body,button,input,label{touch-action:manipulation}   /* 두 번 탭 확대 막기 */
 canvas{display:block;width:100%;touch-action:none;cursor:grab}
 .fsbtn{position:absolute;top:8px;right:8px;z-index:3;appearance:none;border:1px solid rgba(255,255,255,.35);background:rgba(12,16,22,.72);color:#fff;font:800 14px var(--f-body);padding:8px 12px;border-radius:10px;min-height:40px;cursor:pointer}
 .fsbtn:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
@@ -157,8 +158,8 @@ canvas.dragging{cursor:grabbing}
     </div>
   <div class="side">
     <div hidden>
-      <input type="checkbox" id="oShade" checked><input type="checkbox" id="oCone"><input type="checkbox" id="oOpen"><input type="checkbox" id="oGap">
-      <input type="checkbox" id="oPass" checked><input type="checkbox" id="oWall"><input type="checkbox" id="oGhost" checked>
+      <input type="checkbox" id="oShade"><input type="checkbox" id="oCone"><input type="checkbox" id="oOpen"><input type="checkbox" id="oGap">
+      <input type="checkbox" id="oPass"><input type="checkbox" id="oWall"><input type="checkbox" id="oGhost" checked>
     </div>
 
     <div class="pop" id="recPop" hidden role="dialog" aria-modal="true" aria-label="작전 목록"><div class="popin">
@@ -195,6 +196,8 @@ canvas.dragging{cursor:grabbing}
       <div class="sl"><label for="oA">좌우 각도 <output id="vA">45°</output></label><input type="range" id="oA" min="10" max="90" step="1" value="45"></div>
       <div class="sl"><label for="oP">패스 거리 (원 끝이 이 안이면 진하게) <output id="vP">8.0m</output></label><input type="range" id="oP" min="3" max="20" step="0.5" value="8"></div>
       <div class="sl"><label for="oB">수비가 가리는 폭(반지름) <output id="vB">0.62m</output></label><input type="range" id="oB" min="0.3" max="1.24" step="0.02" value="0.62"></div>
+      <div class="sl"><label for="oGapD">갭을 통째로 닫는 수비 거리 (볼맨에서 이보다 멀면 수비 근처만 클로즈) <output id="vGapD">4.0m</output></label><input type="range" id="oGapD" min="1" max="12" step="0.5" value="4"></div>
+      <div class="sl"><label for="oGapR">먼 수비가 닫는 반경 <output id="vGapR">1.5m</output></label><input type="range" id="oGapR" min="0.6" max="4" step="0.1" value="1.5"></div>
       <div class="list" id="openList"></div>
       <p class="note"><b>패스 공간</b> 버튼을 켜면 초록 원이 늘 보이고 선수가 움직일 때마다 다시 계산돼요. 공에서 봤을 때 빨강 뒤쪽(패스가 막히는 곳)은 빼요(꺼도 공을 누르면 떠요). <b>오픈 갭</b>은 공 가진 파랑 앞(트라이라인 쪽)을 앞선 우리 편 사이로 나눠, 수비가 없는 갭은 파랑 음영·있는 갭은 회색으로 보여줘요. 공을 누르면 수비 음영·빨강이 없는 빈 공간에 그 크기만큼 초록 원이 떠요(지름 2m 이상, 큰 것부터 최대 8개). 공격 각도는 빨강 휠체어에 막히면 그 뒤가 지워져요. 2m·45°·패스 8m는 확인 전 값이에요.</p>
     </div>
@@ -950,17 +953,22 @@ function gaps(s,pos){const h=s.holder;if(!h||h[0]!=='B'||!pos[h]||parked(pos[h])
     if(B.side)P.push([bx,15]);else P.push([B.x,B.y]);
     const cl=reds.filter(r=>inPoly(P,r.x,r.y)||P.some((q,i)=>segD(r.x,r.y,q,P[(i+1)%P.length])<0.45&&r.x>bx));
     /* 갭 폭: 리딩 라인에서 두 경계 사이 거리 (사이드면 사이드라인까지) */
-    const w=Math.abs(B.y-A.y);
-    out.push({P,closed:cl.length>0,w,cy:(A.y+B.y)/2,ax:Math.max(A.side?bx:A.x,B.side?bx:B.x)});}
+    const w=Math.abs(B.y-A.y),GD=+$('oGapD').value;
+    /* 볼맨 가까이(GD 안) 있는 수비가 있으면 통째로 클로즈, 멀리만 있으면 오픈 + 그 수비 근처만 클로즈 [확인 필요: 4m·1.5m] */
+    const near=cl.filter(r=>Math.hypot(r.x-bx,r.y-by)<=GD),far=cl.filter(r=>Math.hypot(r.x-bx,r.y-by)>GD);
+    out.push({P,closed:near.length>0,far:near.length?[]:far,w,cy:(A.y+B.y)/2,ax:Math.max(A.side?bx:A.x,B.side?bx:B.x)});}
   return {bx,by,lead,out};}
 function drawGaps(s,pos){const G=gaps(s,pos);if(!G)return;g.save();
   for(const q of G.out){g.beginPath();q.P.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();
     if(q.closed){g.fillStyle='rgba(90,96,108,.30)';g.fill();g.setLineDash([0.22,0.16]);g.strokeStyle='rgba(226,59,59,.55)';g.lineWidth=0.06;g.stroke();}
-    else{g.fillStyle='rgba(64,200,230,.30)';g.fill();g.setLineDash([]);g.strokeStyle='rgba(30,150,190,.85)';g.lineWidth=0.07;g.stroke();}}
+    else{g.fillStyle='rgba(64,200,230,.30)';g.fill();g.setLineDash([]);g.strokeStyle='rgba(30,150,190,.85)';g.lineWidth=0.07;g.stroke();
+      if(q.far.length){const GR=+$('oGapR').value;g.save();g.clip();   /* 먼 수비 근처만 회색 */
+        for(const r of q.far){g.beginPath();g.arc(r.x,r.y,GR,0,7);g.fillStyle='rgba(60,64,72,.55)';g.fill();g.setLineDash([0.18,0.14]);g.strokeStyle='rgba(226,59,59,.6)';g.lineWidth=0.05;g.stroke();g.setLineDash([]);}
+        g.restore();}}}
   g.setLineDash([]);g.textAlign='center';g.textBaseline='middle';
   G.out.forEach((q,i)=>{const tx=Math.min(TRY_X-1.6,Math.max(q.ax+2.2,(q.ax+TRY_X)/2)),ty=Math.max(0.6,Math.min(14.4,q.cy));
-    const lab=`갭${i+1} ${q.closed?'클로즈':'오픈'}`,sub=q.w.toFixed(1)+'m';g.font=`800 ${0.55*LS}px "Gothic A1",sans-serif`;
-    const tw=Math.max(g.measureText(lab).width,1.6*LS)+0.4*LS;g.fillStyle=q.closed?'rgba(60,64,72,.85)':'rgba(10,80,105,.9)';g.fillRect(tx-tw/2,ty-0.62*LS,tw,1.24*LS);
+    const lab=`갭${i+1} ${q.closed?'클로즈':'오픈'}`,sub=q.w.toFixed(1)+'m'+(q.far&&q.far.length?' · 먼 수비 '+q.far.length:'');g.font=`800 ${0.55*LS}px "Gothic A1",sans-serif`;
+    const lw=g.measureText(lab).width;g.font=`700 ${0.42*LS}px "IBM Plex Mono",monospace`;const sw=g.measureText(sub).width;g.font=`800 ${0.55*LS}px "Gothic A1",sans-serif`;const tw=Math.max(lw,sw,1.6*LS)+0.4*LS;g.fillStyle=q.closed?'rgba(60,64,72,.85)':'rgba(10,80,105,.9)';g.fillRect(tx-tw/2,ty-0.62*LS,tw,1.24*LS);
     g.fillStyle='#fff';g.fillText(lab,tx,ty-0.2*LS);g.font=`700 ${0.42*LS}px "IBM Plex Mono",monospace`;g.fillStyle=q.closed?'#d9dde3':'#bff3ff';g.fillText(sub,tx,ty+0.3*LS);});
   g.restore();}
 
@@ -983,7 +991,9 @@ function draw(){const s=S_();g.setTransform(1,0,0,1,0,0);g.fillStyle='#0c1016';g
     if($('oGap').checked)drawGaps(s,pos);
     if((s.ballSel||$('oOpen').checked)&&!s.fly){const B=ballXY(s)||{x:-99,y:-99},PR=+$('oP').value;g.save();g.textAlign='center';g.textBaseline='middle';
       for(const c of openCircles(pos)){const inR=Math.hypot(c.x-B.x,c.y-B.y)-c.r<=PR;/* 원의 가장 가까운 끝까지 패스 거리 안이면 진하게 */g.beginPath();g.arc(c.x,c.y,c.r,0,7);
-        if(inR){g.fillStyle='rgba(53,208,127,.38)';g.fill();g.setLineDash([]);g.strokeStyle='rgba(20,120,70,.95)';g.lineWidth=0.08;}else{g.setLineDash([0.25,0.18]);g.strokeStyle='rgba(20,90,55,.7)';g.lineWidth=0.06;}
+        const back=c.x<B.x||Math.hypot(c.x-B.x,c.y-B.y)<c.r;   /* 볼맨 뒤쪽·볼맨이 있는 원 = 점선 (앞으로 가는 패스가 아님) */
+        if(inR&&back){g.fillStyle='rgba(53,208,127,.16)';g.fill();g.setLineDash([0.25,0.18]);g.strokeStyle='rgba(20,120,70,.85)';g.lineWidth=0.07;}
+        else if(inR){g.fillStyle='rgba(53,208,127,.38)';g.fill();g.setLineDash([]);g.strokeStyle='rgba(20,120,70,.95)';g.lineWidth=0.08;}else{g.setLineDash([0.25,0.18]);g.strokeStyle='rgba(20,90,55,.7)';g.lineWidth=0.06;}
         g.stroke();g.fillStyle=inR?'rgba(10,60,35,.9)':'rgba(10,60,35,.6)';g.font=`800 ${Math.min(0.7,0.25+c.r*0.15)*LS}px "Gothic A1",sans-serif`;g.fillText('Ø'+(c.r*2).toFixed(1)+'m',c.x,c.y);}
       g.restore();}
     if($('oWall').checked&&L){g.save();g.strokeStyle='rgba(255,255,255,.9)';g.lineWidth=0.09;g.setLineDash([0.32,0.2]);g.lineCap='round';g.beginPath();
@@ -1079,7 +1089,7 @@ $('tLine').onclick=()=>setTab('line');$('tDir').onclick=()=>setTab('dir');
 
 /* ---------- 슬라이더·토글 ---------- */
 const bind=(id,out,fmt)=>{$(id).addEventListener('input',()=>{if(out)$(out).textContent=fmt($(id).value);need=true;draw();ui();});};
-bind('oR','vR',v=>(+v).toFixed(1)+'m');bind('oA','vA',v=>v+'°');bind('oB','vB',v=>(+v).toFixed(2)+'m');bind('oTol','vTol',v=>(+v).toFixed(1)+'m');bind('oLink','vLink',v=>(+v).toFixed(1)+'m');bind('oPinch','vPinch',v=>Math.round(v*100)+'%');
+bind('oR','vR',v=>(+v).toFixed(1)+'m');bind('oA','vA',v=>v+'°');bind('oB','vB',v=>(+v).toFixed(2)+'m');bind('oGapD','vGapD',v=>(+v).toFixed(1)+'m');bind('oGapR','vGapR',v=>(+v).toFixed(1)+'m');bind('oTol','vTol',v=>(+v).toFixed(1)+'m');bind('oLink','vLink',v=>(+v).toFixed(1)+'m');bind('oPinch','vPinch',v=>Math.round(v*100)+'%');
 bind('oGhost');bind('oCone');bind('oPass');bind('oP','vP',v=>(+v).toFixed(1)+'m');bind('oShade');bind('oWall');
 
 /* ---------- 끌기·돌리기 ---------- */
@@ -1206,6 +1216,10 @@ $('bFull').onclick=async()=>{if(!FULL){dropDrag();setFull(true);if(!TOUCH){try{i
   else{dropDrag();setFull(false);try{if(document.fullscreenElement)await document.exitFullscreen();}catch(e){}}};
 const fsOff=()=>{dropDrag();requestAnimationFrame(fit);};
 document.addEventListener('fullscreenchange',fsOff);document.addEventListener('webkitfullscreenchange',fsOff);
+/* 사파리: 두 번 탭·두 손가락 확대 막기 (확대되면 되돌리기 어려움) */
+document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
+for(const t of ['gesturestart','gesturechange'])document.addEventListener(t,e=>e.preventDefault(),{passive:false});
+{let lt=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-lt<320&&!e.target.closest('input,textarea'))e.preventDefault();lt=n;},{passive:false});}
 setFull(true);   /* 한 가지 모드: 늘 화면 가득 (대표 결정 12-08) */
 fit();
 
@@ -1214,7 +1228,7 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{need=true
 </script>
 
 <script>
-/* 오프라인 실행: 한 번 열면 체육관에서 인터넷 없이도 열림 (v6) */
+/* 오프라인 실행: 한 번 열면 체육관에서 인터넷 없이도 열림 (v7) */
 if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;
   window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(rg=>{
     /* 앱을 다시 볼 때마다 새 버전 확인 */
