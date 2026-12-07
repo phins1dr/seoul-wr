@@ -137,7 +137,7 @@ canvas.dragging{cursor:grabbing}
 <div class="wrap" id="wrap">
   <div class="court" id="court"><canvas id="cv" aria-label="휠체어럭비 코트"></canvas><button class="fsbtn" id="bFull" aria-label="경기장 전체화면">⛶ 전체화면</button>
     <div class="viewsw" id="viewsw" role="group" aria-label="보기"><button data-v="full">전체 코트</button><button data-v="wide">키존 확대</button></div>
-    <div class="recbar" id="recbar"><button id="fReset" aria-label="처음 배치로">↺</button><button id="fAdd" aria-label="지금 배치를 단계로 저장">＋ 단계</button><button id="fPlay" aria-label="움직임 재생">▶</button><b id="fCnt">0단계</b></div>
+    <div class="recbar" id="recbar"><button id="fReset" aria-label="처음 배치로">↺ 처음 배치</button><button id="fAdd" aria-label="지금 배치를 단계로 저장">＋ 단계</button><button id="fPlay" aria-label="움직임 재생">▶</button><b id="fCnt">0단계</b></div>
     <div class="tbar" id="tbar" role="toolbar" aria-label="표시">
       <span class="grp">공격</span><button data-k="oGap"><i></i>오픈 갭</button><button data-k="oOpen"><i></i>패스 공간</button><button data-k="oCone"><i></i>범퍼 각도</button><button data-k="oPass"><i></i>패스 거리</button>
       <span class="sep"></span><span class="grp">수비</span><button data-k="oShade"><i></i>수비 라인</button>
@@ -745,7 +745,7 @@ const DATA={"line": [{"p": {"B1": [1.2, 0.66], "R2": [17.55, 7.86], "R3": [4.08,
 const $=id=>document.getElementById(id);
 const BUMP=0.62;            // 휠체어 중심→범퍼 (엔진 SPACE_R 0.62)
 /* 보기 범위 (m). 확대해도 1칸=1m 그대로라 휠체어·코트 비율은 같이 커짐 */
-const VIEWS={full:[-1.6,29.6,-1.4,16.2],wide:[8.8,29.6,-0.3,15.3]};
+const VIEWS={full:[-1.6,29.6,-2.1,16.2],wide:[8.8,29.6,-0.3,15.3]};
 let X0=-1.6,X1=29.6,Y0=-1.4,Y1=16.2,WW=X1-X0,WH=Y1-Y0,VIEW='full';
 let LS=1;
 function setView(v){VIEW=v;[X0,X1,Y0,Y1]=VIEWS[v];WW=X1-X0;WH=Y1-Y0;LS=WW/31.2;if(typeof fit==='function'){fit();}
@@ -983,7 +983,8 @@ function draw(){const s=S_();g.setTransform(1,0,0,1,0,0);g.fillStyle='#0c1016';g
     g.strokeStyle=TEAMC[t];g.lineWidth=0.1;g.beginPath();g.moveTo(p.x+Math.cos(p.a)*0.95,p.y+Math.sin(p.a)*0.95);g.lineTo(p.x+Math.cos(p.a)*1.32,p.y+Math.sin(p.a)*1.32);g.stroke();
     // 큰 번호 (수업 중 멀리서도 보이게)
     g.fillStyle=TEAMC[t];g.beginPath();g.arc(p.x-0.62,p.y-0.72,0.36,0,7);g.fill();g.strokeStyle='#fff';g.lineWidth=0.05;g.stroke();
-    g.fillStyle='#fff';g.font='800 0.46px "Gothic A1",sans-serif';g.textAlign='center';g.fillText(id.slice(1),p.x-0.62,p.y-0.70);
+    g.fillStyle='#fff';g.font='800 0.46px "Gothic A1",sans-serif';g.textAlign='center';g.textBaseline='alphabetic';
+    {const nm=g.measureText(id.slice(1)),as=nm.actualBoundingBoxAscent||0.33,ds=nm.actualBoundingBoxDescent||0;g.fillText(id.slice(1),p.x-0.62,p.y-0.72+(as-ds)/2);}   /* 글꼴 상관없이 원 한가운데 (아이패드 middle 어긋남 대응) */
     if(isSel){const h=handle(p);g.strokeStyle='rgba(255,216,74,.85)';g.lineWidth=0.05;g.beginPath();g.moveTo(p.x,p.y);g.lineTo(h.x,h.y);g.stroke();
       g.fillStyle='#ffd84a';g.beginPath();g.arc(h.x,h.y,0.4,0,7);g.fill();g.fillStyle='#10151c';g.font='800 0.46px sans-serif';g.fillText('↻',h.x,h.y+0.02);}
     g.restore();}
@@ -1158,6 +1159,6 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{need=true
 </script>
 
 <script>
-/* 오프라인 실행: 한 번 열면 체육관에서 인터넷 없이도 열림 (v1) */
+/* 오프라인 실행: 한 번 열면 체육관에서 인터넷 없이도 열림 (v2) */
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 </script>
