@@ -1157,7 +1157,7 @@ function draw(){const s=S_();g.setTransform(1,0,0,1,0,0);g.fillStyle='#0c1016';g
   }
   // 글씨
   g.fillStyle='rgba(255,255,255,.88)';g.font='800 0.6px "Gothic A1",sans-serif';g.textBaseline='middle';g.textAlign='left';
-  g.fillText(t('▶ 파랑 공격 방향','▶ Blue attacks this way'),0,15.75);
+  g.fillText(t('▶ 공격팀 파랑 · 수비팀 레드','▶ Attack: Blue · Defense: Red'),0,15.75);
   g.textAlign='right';g.fillStyle='rgba(255,255,255,.65)';g.fillText(tab==='line'?'':t('공격방향 · 슬라이드 ','Attack · slide ')+(s.cur+1)+(s.dirty?t(' (옮김)',' (moved)'):''),28,-0.75);
   // 날아간 패스 거리 (체크박스)
   if($('oPass').checked&&s.lastPass&&!s.fly&&s.lastPass.end){const a=s.lastPass.from,b=s.lastPass.end,dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy);
@@ -1567,7 +1567,7 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{need=true
 </script>
 
 <script>
-/* 오프라인 실행: 한 번 열면 체육관에서 인터넷 없이도 열림 (v16) */
+/* 오프라인 실행: 한 번 열면 체육관에서 인터넷 없이도 열림 (v17) */
 if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;
   window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(rg=>{
     /* 앱을 다시 볼 때마다 새 버전 확인 */
