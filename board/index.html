@@ -167,6 +167,8 @@ select.nm{padding:0 8px}
 .rotate{display:none}
 .noana{display:none!important}
 /* 폰 (12-08 대표 지적: 버튼 겹침): 글자를 줄이고 아이콘 위주로 */
+#bAcc .lbl{display:inline-block;max-width:6.5em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
+@media (max-width:1180px){#bAcc .lbl{display:none}}  /* 아이패드 가로: 이름이 길면 위 버튼이 겹쳐서 👤만 */
 @media (max-width:900px),(max-height:520px){
   .lbl{display:none}
   .recbar{gap:3px}.recbar .gap{width:0}
@@ -1567,7 +1569,7 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{need=true
 </script>
 
 <script>
-/* 오프라인 실행: 한 번 열면 체육관에서 인터넷 없이도 열림 (v17) */
+/* 오프라인 실행: 한 번 열면 체육관에서 인터넷 없이도 열림 (v18) */
 if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;
   window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(rg=>{
     /* 앱을 다시 볼 때마다 새 버전 확인 */
