@@ -1224,7 +1224,8 @@ $('bPrev').onclick=()=>{stopPlay();const s=S_();go((s.anim?s.anim.to:s.cur)-1);}
 $('bNext').onclick=()=>{stopPlay();const s=S_();go((s.anim?s.anim.to:s.cur)+1);};
 $('bReset').onclick=()=>{TRAIL={};stopPlay();if(typeof recStop==='function'&&(REC.play||REC.anim))recStop();const s=S_();s.sel=null;go(0,true);};
 function popOpen(id){dropDrag&&dropDrag();document.querySelectorAll('.pop').forEach(x=>x.hidden=x.id!==id);$('bSet').setAttribute('aria-expanded',id==='setPanel');if(id==='setPanel')ui();}
-function popClose(){if(typeof mustLogin==='function'&&mustLogin()){popOpen('accPop');return;}document.querySelectorAll('.pop').forEach(x=>x.hidden=true);$('bSet').setAttribute('aria-expanded','false');}
+function popClose(){const h=document.getElementById('helpPop');if(h&&!h.hidden)try{localStorage.setItem('wr-board-help-seen','1');}catch(e){}  /* 사용법은 닫아야 '봤음' (업데이트 새로고침에 안 묻히게) */
+  if(typeof mustLogin==='function'&&mustLogin()){popOpen('accPop');return;}document.querySelectorAll('.pop').forEach(x=>x.hidden=true);$('bSet').setAttribute('aria-expanded','false');}
 $('bSet').onclick=()=>$('setPanel').hidden?popOpen('setPanel'):popClose();
 $('fMore').onclick=()=>popOpen('recPop');
 document.querySelectorAll('.pop').forEach(x=>{x.addEventListener('pointerdown',e=>e.stopPropagation());x.addEventListener('click',e=>{if(e.target===x||e.target.closest('[data-close]'))popClose();});});
@@ -1558,7 +1559,7 @@ fit();
 
 draw();ui();recUI();playsUI();spdOut();loop();
 /* 사용법: 깃허브 사이트에서만 (board/guide/). 처음 한 번 자동으로 열고, 그 뒤엔 ? 버튼 */
-function helpOpen(){const f=$('helpFr'),u='guide/?lang='+LANG;if(f.dataset.u!==u){f.src=u;f.dataset.u=u;}popOpen('helpPop');try{localStorage.setItem('wr-board-help-seen','1');}catch(e){}}
+function helpOpen(){const f=$('helpFr'),u='guide/?lang='+LANG;if(f.dataset.u!==u){f.src=u;f.dataset.u=u;}popOpen('helpPop');}
 if(NEED()){$('bHelp').hidden=false;$('bHelp').onclick=()=>$('helpPop').hidden?helpOpen():popClose();
   let seen=null;try{seen=localStorage.getItem('wr-board-help-seen');}catch(e){}
   if(!seen)helpOpen();}
@@ -1566,7 +1567,7 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{need=true
 </script>
 
 <script>
-/* 오프라인 실행: 한 번 열면 체육관에서 인터넷 없이도 열림 (v15) */
+/* 오프라인 실행: 한 번 열면 체육관에서 인터넷 없이도 열림 (v16) */
 if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;
   window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(rg=>{
     /* 앱을 다시 볼 때마다 새 버전 확인 */
