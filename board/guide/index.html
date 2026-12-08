@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>작전보드 사용법</title>
+<meta name="claude:search" content="휠체어럭비 작전보드 앱 사용법을 4컷 만화와 단계별 따라하기로 설명하는 안내 페이지. 로그인, 선수 옮기기와 패스, 단계 기록과 재생, 저장한 작전 다시 보기 순서로 읽어 내려간다. 남색 팀 유니폼 색과 노란 강조, 컷마다 만화 그림 아래 눌러야 할 버튼이 적혀 있다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@400;600;800&display=swap">
+<style>
+/* VOICE: 라커룸에 붙여 두는 팀 안내문, 친근하고 짧게
+   IDEA: 코팅된 팀 핸드아웃 카드: 만화 한 컷 + 그 아래 '따라하기' 체크리스트
+   PICTURE: GPT 4컷을 컷마다 잘라 각 단계의 그림으로
+   COLOUR and TYPE: 유니폼 남색 + 앱의 노란 강조 + 코트 나무색, Gothic A1
+   LAYOUT: 한 줄 세로 흐름(폰 우선), 넓으면 그림|따라하기 두 칸 */
+:root{color-scheme:light dark;
+  --bg:light-dark(#eef1f6,#0d1524);--card:light-dark(#ffffff,#16213a);--ink:light-dark(#121a2b,#eef2f8);--mute:light-dark(#56607a,#a3aec4);
+  --navy:#1b2a4a;--gold:#ffd84a;--wood:#d9a066;--line:light-dark(#d9dfea,#26324f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Gothic A1","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;overflow-x:clip}
+.hero{background:var(--navy);color:#fff;padding:clamp(28px,5vw,56px) max(5vw,18px) clamp(26px,4vw,44px);position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;right:-60px;bottom:-60px;width:220px;height:220px;border-radius:50%;border:18px solid rgba(255,216,74,.18)}
+.hero h1{margin:0 0 6px;font-size:clamp(32px,6vw,46px);line-height:1.08;font-weight:800;text-wrap:balance}
+.hero p{margin:0 0 18px;color:#c9d3e6;max-width:34em}
+.go{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 20px;border-radius:999px;background:var(--gold);color:#121a2b;font-weight:800;text-decoration:none}
+.go:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.toc{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}
+.toc a{color:#fff;text-decoration:none;font-weight:600;font-size:14px;padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.3)}
+main{max-width:1100px;margin:0 auto;padding:clamp(18px,3vw,36px) max(4vw,14px) 40px;display:grid;gap:clamp(18px,3vw,30px)}
+.step{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;display:grid;scroll-margin-top:16px}
+.step img{display:block;width:100%;height:auto;aspect-ratio:1024/381;object-fit:cover;background:#dfe5ef}
+.how{padding:16px 18px 18px}
+.how h2{margin:0 0 10px;font-size:22px;line-height:1.2;display:flex;align-items:center;gap:10px}
+.how h2 b{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--navy);color:#fff;font-size:17px}
+:root:not([data-theme=light]) .how h2 b{background:var(--gold);color:#121a2b}
+@media (prefers-color-scheme:light){:root:not([data-theme=dark]) .how h2 b{background:var(--navy);color:#fff}}
+ol{margin:0;padding:0;list-style:none;display:grid;gap:10px;counter-reset:s}
+ol li{position:relative;padding-left:30px}
+ol li::before{counter-increment:s;content:counter(s);position:absolute;left:0;top:2px;width:22px;height:22px;border-radius:6px;background:var(--wood);color:#2a1a08;font-weight:800;font-size:13px;display:grid;place-items:center}
+.k{display:inline-block;padding:1px 9px;border-radius:8px;background:#0f141b;color:#fff;font-weight:800;font-size:14px;white-space:nowrap;border:1px solid rgba(255,255,255,.25)}
+.k.y{background:var(--gold);color:#10151c;border-color:transparent}
+.tip{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:light-dark(#fff7d1,#2b2a1a);color:var(--ink);font-size:14.5px}
+.tip b{font-weight:800}
+footer{text-align:center;color:var(--mute);font-size:14px;padding:6px 16px 36px}
+footer a{color:inherit}
+.lang{position:absolute;top:14px;right:max(5vw,14px);display:flex;gap:2px;padding:3px;border-radius:999px;background:rgba(255,255,255,.12);z-index:1}
+.lang button{appearance:none;border:0;background:transparent;color:#dfe6f3;font:700 13px inherit;font-family:inherit;padding:6px 12px;border-radius:999px;min-height:34px;cursor:pointer}
+.lang button[aria-pressed=true]{background:#fff;color:#1b2a4a}
+.hero h1{padding-right:120px}@media(min-width:600px){.hero h1{padding-right:0}}
+@media (min-width:860px){.step{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:center}.step img{height:100%;aspect-ratio:auto;min-height:260px}.how{padding:22px 26px}}
+@media (prefers-reduced-motion:no-preference){.step{transition:transform .2s}.step:target{transform:scale(1.01);box-shadow:0 0 0 3px var(--gold)}}
+.embed .go,.embed footer a{display:none}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="lang" role="group" aria-label="Language"><button data-l="ko">한국어</button><button data-l="en">English</button></div>
+  <h1 data-en="Tactics Board guide">작전보드 사용법</h1>
+  <p data-en="Seoul Wheelchair Rugby tactics board. Four panels and you are ready. Follow the steps under each picture.">서울 휠체어럭비 작전보드. 4컷만 보면 바로 쓸 수 있어요. 그림 아래 순서대로 따라 해 보세요.</p>
+  <a class="go" href="https://phins1dr.github.io/seoul-wr/board/" data-en="Open the board →">작전보드 열기 →</a>
+  <nav class="toc" aria-label="단계 바로가기"><a href="#s1" data-en="1 Start">1 시작하기</a><a href="#s2" data-en="2 Move · pass">2 옮기기·패스</a><a href="#s3" data-en="3 Record · play">3 기록·재생</a><a href="#s4" data-en="4 Watch again">4 다시 보기</a></nav>
+</header>
+<main>
+  <section class="step" id="s1">
+    <img src="p1.webp" data-src-en="p1en.webp" alt="선수가 태블릿 로그인 화면에서 처음 등록 버튼을 누르는 그림" data-alt-en="A player taps Register on the tablet login screen" width="1024" height="385">
+    <div class="how"><h2 data-en="<b>1</b>Getting started"><b>1</b>시작하기</h2>
+      <ol>
+        <li data-en="Open the link and add it to your home screen.<br><b>iPhone·iPad (Safari)</b>: share <span class=&quot;k&quot;>□↑</span> → <span class=&quot;k&quot;>Add to Home Screen</span><br><b>Galaxy (Chrome)</b>: <span class=&quot;k&quot;>⋮</span> → <span class=&quot;k&quot;>Add to Home screen</span> or <span class=&quot;k&quot;>Install app</span><br><b>Samsung Internet</b>: <span class=&quot;k&quot;>≡</span> → <span class=&quot;k&quot;>Add page to</span> → Home screen.">링크를 열고 홈 화면에 추가해요.<br><b>아이폰·아이패드(사파리)</b>: 공유 <span class="k">□↑</span> → <span class="k">홈 화면에 추가</span><br><b>갤럭시(크롬)</b>: <span class="k">⋮</span> → <span class="k">홈 화면에 추가</span> 또는 <span class="k">앱 설치</span><br><b>삼성 인터넷</b>: <span class="k">≡</span> → <span class="k">현재 페이지 추가</span> → 홈 화면.</li>
+        <li data-en="Enter a <b>name</b> (a nickname is fine) and a <b>password</b> (4–12 digits). Team code can stay blank."><b>이름</b>(별명도 괜찮아요)과 <b>비밀번호</b>(숫자 4~12자리)를 넣어요. 팀 코드는 비워도 돼요.</li>
+        <li data-en="Tick the consent box and tap <span class=&quot;k&quot;>Register</span>. Next time, tap <span class=&quot;k&quot;>Log in</span>.">동의에 체크하고 <span class="k">처음 등록</span>. 다음부터는 <span class="k">들어가기</span>를 눌러요.</li>
+      </ol>
+      <p class="tip" data-en="Once you are in, you <b>stay logged in until you log out</b>. The app follows your device language; you can switch in ⚙ Settings.">한 번 들어가면 <b>로그아웃하기 전까지 계속 로그인</b>돼 있어요.</p>
+    </div>
+  </section>
+  <section class="step" id="s2">
+    <img src="p2.webp" data-src-en="p2en.webp" alt="손가락으로 코트 위 파란 선수를 끌고, 공에서 다른 선수로 패스하는 그림" data-alt-en="A finger drags a blue player and passes the ball to a teammate" width="1024" height="380">
+    <div class="how"><h2 data-en="<b>2</b>Move players · pass"><b>2</b>선수 옮기기·패스</h2>
+      <ol>
+        <li data-en="At first the players wait <b>above the court</b>. Drag them onto the court with your finger.">처음엔 선수들이 <b>코트 위쪽 밖</b>에서 기다려요. 손가락으로 끌어서 코트에 놓아요.</li>
+        <li data-en="Tap a player once to show the yellow <span class=&quot;k y&quot;>↻</span>. Turn it to change the chair’s direction.">선수를 한 번 누르면 노란 <span class="k y">↻</span>가 생겨요. 돌려서 휠체어 방향을 바꿔요.</li>
+        <li data-en="Tap the ball → tap a <b>teammate</b> or an <b>empty spot</b> to pass!">공을 누르고 → <b>받을 선수</b>나 <b>빈 곳</b>을 누르면 패스!</li>
+      </ol>
+      <p class="tip" data-en="On a phone, <b>turn it sideways</b> for a bigger court.">폰은 <b>가로로 돌리면</b> 코트가 커져요.</p>
+    </div>
+  </section>
+  <section class="step" id="s3">
+    <img src="p3.webp" data-src-en="p3en.webp" alt="화면 왼쪽 위의 플러스 단계 버튼을 누르고 선수가 1, 2, 3 순서로 움직이는 그림" data-alt-en="Tapping the plus step button while a player moves through steps 1, 2, 3" width="1024" height="378">
+    <div class="how"><h2 data-en="<b>3</b>Record · play"><b>3</b>작전 기록·재생</h2>
+      <ol>
+        <li data-en="Set up the positions and tap <span class=&quot;k&quot;>＋ Step</span> at the top left to save the scene.">배치를 만들고 왼쪽 위 <span class="k">＋ 단계</span>를 눌러 장면을 저장해요.</li>
+        <li data-en="Move or pass, then <span class=&quot;k&quot;>＋ Step</span> again. Repeat, then tap <span class=&quot;k&quot;>▶</span> to play.">옮기거나 패스하고 또 <span class="k">＋ 단계</span>. 반복한 뒤 <span class="k">▶</span>로 재생해요.</li>
+        <li data-en="<span class=&quot;k&quot;>－ Step</span> removes the last scene, <span class=&quot;k&quot;>↺</span> resets the positions."><span class="k">－ 단계</span>는 마지막 장면 빼기, <span class="k">↺</span>는 처음 배치로 돌아가기예요.</li>
+      </ol>
+      <p class="tip" data-en="Change the playback speed in <span class=&quot;k&quot;>☰</span> Plays.">재생 속도는 <span class="k">☰</span> 작전 목록에서 바꿀 수 있어요.</p>
+    </div>
+  </section>
+  <section class="step" id="s4">
+    <img src="p4.webp" data-src-en="p4en.webp" alt="선수가 엄지를 들고, 태블릿에 저장된 작전이 올라가는 그림" data-alt-en="A player gives a thumbs up as the saved play uploads" width="1024" height="393">
+    <div class="how"><h2 data-en="<b>4</b>Save and watch again"><b>4</b>저장하고 다시 보기</h2>
+      <ol>
+        <li data-en="When the steps are done, tap <span class=&quot;k&quot;>▶</span> to <b>play back the moves</b>.">단계를 다 만들면 <span class="k">▶</span>를 눌러 <b>움직임을 재생</b>해서 확인해요.</li>
+        <li data-en="In <span class=&quot;k&quot;>☰</span> Plays, <b>save it with a name</b> (e.g. Line defense basic)."><span class="k">☰</span> 작전 목록에서 <b>이름을 붙여 저장</b>해요. (예: 라인수비 기본)</li>
+        <li data-en="Later, open <span class=&quot;k&quot;>☰</span> → <span class=&quot;k&quot;>Load</span> → <span class=&quot;k&quot;>▶</span> to <b>watch it again any time</b>.">나중에 <span class="k">☰</span> 목록에서 <span class="k">불러오기</span> → <span class="k">▶</span>로 <b>언제든 다시 봐요</b>.</li>
+      </ol>
+      <p class="tip" data-en="Your plays are also saved automatically. The named list stays <b>on that device</b>. On a shared tablet, please <b>log out</b> when you finish.">그린 작전은 자동으로도 저장돼요. 이름 붙인 목록은 <b>그 기기</b>에 남아요. 같이 쓰는 태블릿이면 다 쓴 뒤 <b>로그아웃</b>해 주세요.</p>
+    </div>
+  </section>
+</main>
+<footer><span data-en="Having trouble? Ask the coach or email">잘 안 되면 코치님께 물어보세요 · 문의</span> <b>phins1dr@gmail.com</b> · <a href="https://phins1dr.github.io/seoul-wr/board/" data-en="Open the board">작전보드 열기</a></footer>
+<script>
+{
+const K='wr-guide-lang';
+const els=[...document.querySelectorAll('[data-en]')];els.forEach(e=>{e.dataset.ko=e.innerHTML;});
+const imgs=[...document.querySelectorAll('img[data-src-en]')];imgs.forEach(i=>{i.dataset.srcKo=i.getAttribute('src');i.dataset.altKo=i.alt;});
+function set(l){const en=l==='en';els.forEach(e=>{e.innerHTML=en?e.dataset.en:e.dataset.ko;});
+  imgs.forEach(i=>{i.src=en?i.dataset.srcEn:i.dataset.srcKo;i.alt=en?i.dataset.altEn:i.dataset.altKo;});
+  document.documentElement.lang=l;document.title=en?'Tactics Board guide':'작전보드 사용법';
+  document.querySelectorAll('.lang button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===l));}
+let l=(new URLSearchParams(location.search).get('lang')||'').replace(/[^a-z]/g,'');if(l!=='ko'&&l!=='en')l='';
+if(!l)try{l=localStorage.getItem(K)||'';}catch(e){}
+if(window!==top)document.documentElement.classList.add('embed');
+if(!l)l=/^ko/i.test(navigator.language||'')?'ko':'en';
+set(l);
+document.querySelectorAll('.lang button').forEach(b=>b.addEventListener('click',()=>{set(b.dataset.l);try{localStorage.setItem(K,b.dataset.l);}catch(e){}}));
+}
+</script>
+</body>
+</html>
