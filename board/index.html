@@ -117,6 +117,13 @@ canvas.dragging{cursor:grabbing}
 .dot.on{background:var(--red);border-color:var(--red);color:#fff}
 .tab-dir .dot.on{background:var(--blue);border-color:var(--blue)}
 .scene-t{font-weight:800;font-size:16px}
+.fl{display:grid;gap:4px;font-weight:800;font-size:13px;color:var(--mute)}
+.ck{display:flex;gap:8px;align-items:flex-start;font-size:14px;line-height:1.4}.ck input{width:20px;height:20px;flex:none;margin-top:1px}
+.amsg{margin:0;font-size:13px;color:var(--mute);min-height:1em}
+.cwho{display:flex;flex-wrap:wrap;gap:6px}.cwho button{appearance:none;cursor:pointer;color:var(--fg);min-height:36px}.cwho button.on{background:#5fd3ea;color:#10151c;border-color:transparent}
+details.card summary{cursor:pointer;font-size:13px;font-weight:800;color:var(--mute);letter-spacing:.04em}
+.viewtag{position:absolute;z-index:3;left:50%;transform:translateX(-50%);top:calc(64px + env(safe-area-inset-top,0px));display:flex;gap:8px;align-items:center;background:rgba(95,211,234,.92);color:#10151c;font:800 14px var(--f-body);padding:6px 8px 6px 14px;border-radius:999px}
+.viewtag[hidden]{display:none}.viewtag button{appearance:none;border:0;background:#10151c;color:#fff;border-radius:999px;width:30px;height:30px;font:800 14px var(--f-body);cursor:pointer}
 .chip{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;font-weight:800;font-size:13px;background:var(--panel2);border:1px solid var(--line)}
 .chip.ok{color:#fff;background:rgba(255,75,75,.22);border-color:rgba(255,75,75,.6)}
 .chip.no{color:var(--mute)}
@@ -139,6 +146,42 @@ canvas.dragging{cursor:grabbing}
 .stats b{font:600 20px var(--f-mono);color:#fff;font-variant-numeric:tabular-nums}
 .stats b small{font-size:12px;color:var(--mute);margin-left:2px}
 .hint{font-size:12.5px;color:var(--mute);text-align:center;margin:6px 0 0}
+.popin.wide{width:min(920px,100%)}
+.popin .tabs{justify-self:start}
+.mlist{display:grid;gap:6px}
+.mrow{display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.mrow b{font-size:15px}.mrow small{display:block;color:var(--mute);font-size:12.5px;font-weight:600}
+.mrow .row{gap:6px;justify-content:flex-end}
+.mrow.blk{opacity:.55}
+.btn.danger{border-color:rgba(255,75,75,.6);color:#ff8a8a}
+.btn.tg[aria-pressed="true"]{background:#5fd3ea;color:#10151c;border-color:transparent}
+.btn.tg.bk[aria-pressed="true"]{background:#ff7a7a}
+select.nm{padding:0 8px}
+.lang{max-width:260px}
+.rotate{display:none}
+.noana{display:none!important}
+/* 폰 (12-08 대표 지적: 버튼 겹침): 글자를 줄이고 아이콘 위주로 */
+@media (max-width:900px),(max-height:520px){
+  .lbl{display:none}
+  .recbar{gap:3px}.recbar .gap{width:0}
+  .recbar button,.topr>button{font-size:13px;padding:5px 8px;min-height:34px;border-radius:8px}
+  .recbar b{font-size:12px;min-width:30px;padding:0 2px}
+  .topr{gap:4px}
+  .court.full .topr .viewsw button,.viewsw button{font-size:12px;padding:5px 8px;min-height:32px}
+  .court.full{padding-top:calc(46px + env(safe-area-inset-top,0px))}
+  .recbar,.topr{top:calc(6px + env(safe-area-inset-top,0px))}
+  .tbar{gap:4px;padding:5px}
+  .tbar button{font-size:12px;padding:5px 9px;min-height:32px}
+  .tbar .grp{font-size:11px}
+  .viewtag{top:calc(46px + env(safe-area-inset-top,0px));font-size:12px}
+  .popin{padding:12px}
+}
+@media (max-width:600px) and (orientation:portrait){
+  .topr{top:calc(46px + env(safe-area-inset-top,0px))}
+  .court.full{padding-top:calc(88px + env(safe-area-inset-top,0px))}
+  .viewtag{top:calc(88px + env(safe-area-inset-top,0px))}
+  .rotate{display:block;position:absolute;z-index:4;left:50%;transform:translateX(-50%);bottom:calc(64px + env(safe-area-inset-bottom,0px));background:rgba(255,216,74,.95);color:#10151c;font:800 13px var(--f-body);padding:6px 12px;border-radius:999px;white-space:nowrap;pointer-events:none}
+}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 
@@ -150,8 +193,10 @@ canvas.dragging{cursor:grabbing}
 
 <div class="wrap" id="wrap">
   <div class="court" id="court"><canvas id="cv" aria-label="휠체어럭비 코트"></canvas><button id="bFull" hidden></button>
-    <div class="recbar" id="recbar"><button id="fReset" aria-label="처음 배치로">↺ 처음 배치</button><span class="gap"></span><button id="fAdd" aria-label="지금 배치를 단계로 저장">＋ 단계</button><button id="fPlay" aria-label="움직임 재생">▶</button><button id="fUndo" aria-label="마지막 단계 빼기">－ 단계</button><b id="fCnt">0단계</b><span class="gap"></span><button id="fMore" aria-haspopup="dialog">작전 목록</button></div>
-    <div class="topr"><div class="viewsw" id="viewsw" role="group" aria-label="보기"><button data-v="full">전체 코트</button><button data-v="wide">키존 확대</button></div><button id="bSet" aria-haspopup="dialog" aria-expanded="false">⚙ 설정</button></div>
+    <div class="recbar" id="recbar"><button id="fReset" aria-label="처음 배치로">↺<span class="lbl"> 처음 배치</span></button><span class="gap"></span><button id="fAdd" aria-label="지금 배치를 단계로 저장">＋ 단계</button><button id="fPlay" aria-label="움직임 재생">▶</button><button id="fUndo" aria-label="마지막 단계 빼기">－ 단계</button><b id="fCnt">0단계</b><span class="gap"></span><button id="fMore" aria-haspopup="dialog" aria-label="작전 목록">☰<span class="lbl"> 작전 목록</span></button></div>
+    <div class="topr"><div class="viewsw" id="viewsw" role="group" aria-label="보기"><button data-v="full">전체 코트</button><button data-v="wide">키존 확대</button></div><button id="bAcc" aria-haspopup="dialog" hidden>👤 로그인</button><button id="bSet" aria-haspopup="dialog" aria-expanded="false" aria-label="설정">⚙<span class="lbl"> 설정</span></button></div>
+    <div class="rotate" id="rotTip">폰을 가로로 돌리면 코트가 커져요</div>
+    <div class="viewtag" id="viewTag" hidden><span id="viewTxt"></span><button id="viewX" aria-label="선수 작전 보기 끝내기">✕</button></div>
         <div class="tbar" id="tbar" role="toolbar" aria-label="표시">
       <span class="grp">공격</span><button data-k="oGap"><i></i>오픈 갭</button><button data-k="oOpen"><i></i>패스 공간</button><button data-k="oCone"><i></i>범퍼 각도</button><button data-k="oPass"><i></i>패스 거리</button>
       <span class="sep"></span><span class="grp">수비</span><button data-k="oShade"><i></i>수비 라인</button>
@@ -174,12 +219,59 @@ canvas.dragging{cursor:grabbing}
       <div class="row"><button class="btn rec" id="rAdd">＋ 지금 배치 저장</button><button class="btn" id="rPlay">▶ 재생</button><button class="btn sm" id="rFirst" aria-label="1단계로">⏮</button><button class="btn sm" id="rUndo">마지막 빼기</button></div>
       <div class="steps" id="rSteps"></div>
       <div class="sl"><label for="oSpd">재생 속도 <output id="vSpd">보통</output></label><input type="range" id="oSpd" min="0.5" max="2" step="0.25" value="1"></div>
-      <p class="note">선수·공을 놓고 <b>＋</b> → 옮기거나 패스하고 <b>＋</b> … 반복한 뒤 <b>▶</b>. 단계 번호를 누르면 그 장면으로 가요. 이름 붙여 저장한 작전은 <b>이 기기 브라우저에만</b> 남아요. 왼쪽 위 <b>＋ 단계</b>·<b>▶</b>·<b>－ 단계</b>로 바로 기록·재생해요.</p>
+      <p class="note" data-en="Place players and the ball, tap <b>＋</b> → move or pass, tap <b>＋</b> … repeat, then <b>▶</b>. Tap a step number to jump to it. Named plays stay <b>only in this browser</b>. Use <b>＋ Step</b> · <b>▶</b> · <b>－ Step</b> at the top left to record and play.">선수·공을 놓고 <b>＋</b> → 옮기거나 패스하고 <b>＋</b> … 반복한 뒤 <b>▶</b>. 단계 번호를 누르면 그 장면으로 가요. 이름 붙여 저장한 작전은 <b>이 기기 브라우저에만</b> 남아요. 왼쪽 위 <b>＋ 단계</b>·<b>▶</b>·<b>－ 단계</b>로 바로 기록·재생해요.</p>
     </div>
     </div></div>
 
+    <div class="pop" id="accPop" hidden role="dialog" aria-modal="true" aria-label="로그인"><div class="popin">
+    <h3 id="accH">👤 로그인</h3><button class="popx" data-close aria-label="닫기">✕</button>
+    <label class="fl lang">언어 / Language<select class="nm langSel"><option value="auto">자동 (Auto)</option><option value="ko">한국어</option><option value="en">English</option></select></label>
+    <div class="card" id="accForm">
+      <label class="fl">팀 코드 (선택)<input class="nm" id="aTeam" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="20" placeholder="없으면 비워 두세요"></label>
+      <label class="fl">이름<input class="nm" id="aName" autocomplete="off" maxlength="20" placeholder="이름 (별명도 괜찮아요)"></label>
+      <label class="fl">비밀번호 (숫자 4~12자리)<input class="nm" id="aPin" type="password" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="여기에 숫자 4~12자리"></label>
+      <label class="ck"><input type="checkbox" id="aOk"><span data-en="I agree to save my name, team code, the plays I draw, drafts (positions held still for 2–3 seconds while drawing) and my sign-up/last-visit dates. <b>Only the coach (admin)</b> can see them. Deleting my account in Account settings erases my account and records right away.">내 이름·팀 코드, 내가 그린 작전, 그리다 멈춘 모습(그리던 흔적), 가입·최근 접속 날짜를 저장하는 데 동의해요. <b>코치(관리자)만</b> 볼 수 있고, 「계정 설정」에서 탈퇴하면 계정과 기록이 바로 지워져요.</span></label>
+      <div class="row"><button class="btn" id="aIn">들어가기</button><button class="btn" id="aReg">처음 등록</button></div>
+      <p class="amsg" id="aMsg"></p>
+    </div>
+    <div class="card" id="accMe" hidden>
+      <h2 id="aWho"></h2>
+      <p class="amsg" data-en="Your plays are saved automatically. Steps saved with ＋ become “Finished plays”; positions held still for 2–3 seconds become “Drafts”. Only the coach sees them. On a shared tablet, log out when you finish.">그린 작전은 자동으로 저장돼요. 「＋ 단계」로 남긴 건 「정리한 작전」, 그리다 2~3초 멈춘 모습은 「그리던 흔적」으로 코치에게 보여요. 같이 쓰는 태블릿이면 다 쓴 뒤 로그아웃해 주세요.</p>
+      <p class="amsg" id="aSync"></p>
+      <div class="row"><button class="btn" id="aCoach" hidden>🛠 관리자</button><button class="btn sm" id="aOut">로그아웃</button></div>
+    </div>
+    <details class="card" id="accSet" hidden><summary>계정 설정</summary>
+      <label class="fl">이름<input class="nm" id="sName" autocomplete="off" maxlength="20"></label>
+      <label class="fl">팀 코드 (선택)<input class="nm" id="sTeam" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="20" placeholder="없으면 비워 두세요"></label>
+      <div class="row"><button class="btn sm" id="sSave">이름·팀 바꾸기</button></div>
+      <p class="note" data-en="Your name and team code are also your login, so use the new ones next time.">이름·팀 코드가 로그인 정보라서, 바꾸면 다음부터 새 이름으로 들어와요.</p>
+      <label class="fl">새 비밀번호 (숫자 4~12자리)<input class="nm" id="sPin" type="password" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="여기에 숫자 4~12자리"></label>
+      <div class="row"><button class="btn sm" id="sPinB">비밀번호 바꾸기</button></div>
+      <p class="note" data-en="Forgot your password? Register again with a new one and tell the coach. The coach can move your old records to the new account.">비밀번호를 잊었다면: 새로 등록한 뒤 코치에게 말하면, 예전 기록을 새 계정으로 옮겨 줘요.</p>
+      <div class="row"><button class="btn sm danger" id="sDel">계정 탈퇴 (내 기록 모두 삭제)</button></div>
+      <p class="amsg" id="sMsg"></p>
+    </details>
+    </div></div>
+    <div class="pop" id="coachPop" hidden role="dialog" aria-modal="true" aria-label="관리자"><div class="popin wide">
+    <h3>🛠 관리자</h3><button class="popx" data-close aria-label="닫기">✕</button>
+    <div class="tabs" id="admTabs" role="tablist"><button data-t="mem" aria-selected="true">회원</button><button data-t="play" aria-selected="false">작전</button></div>
+    <p class="amsg" id="cMsg"></p>
+    <div id="admMem">
+      <div class="card"><h2>회원</h2><p class="note" data-en="<b>Analysis</b>: shows the attack/defense buttons (open gap, pass space, bumper angle, pass distance, defense line) to that player. <b>Block</b>: stops that account from saving or logging in.">「<b>분석</b>」을 켜면 그 선수에게도 공격·수비 버튼(오픈 갭·패스 공간·범퍼 각도·패스 거리·수비 라인)이 보여요. 「<b>정지</b>」는 그 계정의 저장·로그인을 막아요.</p><div class="mlist" id="mList"></div></div>
+      <div class="card"><h2>비밀번호를 잊은 선수: 기록 옮기기</h2>
+        <div class="row"><select class="nm" id="mvFrom" aria-label="옛 계정"></select><b>→</b><select class="nm" id="mvTo" aria-label="새 계정"></select></div>
+        <div class="row"><button class="btn sm" id="mvGo">옛 기록을 새 계정으로 옮기고 옛 계정 정지</button></div>
+      </div>
+    </div>
+    <div id="admPlay" hidden>
+      <div class="cwho" id="cWho"></div>
+      <div class="card"><h2>정리한 작전</h2><div class="plays" id="cPlays"></div></div>
+      <details class="card"><summary>그리던 흔적</summary><div class="plays" id="cTrace"></div></details>
+    </div>
+    </div></div>
     <div class="pop" id="setPanel" hidden role="dialog" aria-modal="true" aria-label="설정"><div class="popin">
     <h3>⚙ 설정</h3><button class="popx" data-close aria-label="닫기">✕</button>
+    <label class="fl lang">언어 / Language<select class="nm langSel"><option value="auto">자동 (Auto)</option><option value="ko">한국어</option><option value="en">English</option></select></label>
     <div class="card" id="cardLine">
       <h2>수비 라인</h2>
       <div class="stats" id="stats"></div>
@@ -187,7 +279,7 @@ canvas.dragging{cursor:grabbing}
       <div class="sl"><label for="oLink">서로 돕는 거리(잇는 거리) <output id="vLink">8.0m</output></label><input type="range" id="oLink" min="3" max="15" step="0.5" value="8"></div>
       <div class="sl"><label for="oPinch">가운데로 모이는 정도 <output id="vPinch">45%</output></label><input type="range" id="oPinch" min="0" max="0.8" step="0.05" value="0.45"></div>
       <div class="sl"><label for="oTol">같은 높이로 볼 차이 <output id="vTol">0.9m</output></label><input type="range" id="oTol" min="0.3" max="2" step="0.1" value="0.9"></div>
-      <p class="note"><b>라인수비</b>: 지역수비는 아니지만, 수비수들이 <b>같은 높이</b>에 서서 벽처럼 라인을 만드는 수비.</p>
+      <p class="note" data-en="<b>Line defense</b>: not a zone, but defenders stand at <b>the same depth</b> to form a wall."><b>라인수비</b>: 지역수비는 아니지만, 수비수들이 <b>같은 높이</b>에 서서 벽처럼 라인을 만드는 수비.</p>
     </div>
 
     <div class="card" id="cardDir">
@@ -201,7 +293,7 @@ canvas.dragging{cursor:grabbing}
       <div class="sl"><label for="oGapW">먼 수비 옆으로 지나갈 폭 (남은 폭이 이보다 좁으면 클로즈) <output id="vGapW">1.2m</output></label><input type="range" id="oGapW" min="0.6" max="3" step="0.1" value="1.2"></div>
       <div class="sl"><label for="oGapR">먼 수비가 닫는 반경 <output id="vGapR">1.5m</output></label><input type="range" id="oGapR" min="0.6" max="4" step="0.1" value="1.5"></div>
       <div class="list" id="openList"></div>
-      <p class="note"><b>패스 공간</b> 버튼을 켜면 초록 원이 늘 보이고 선수가 움직일 때마다 다시 계산돼요. 공에서 봤을 때 빨강 뒤쪽(패스가 막히는 곳)은 빼요(꺼도 공을 누르면 떠요). <b>오픈 갭</b>은 공 가진 파랑 앞(트라이라인 쪽)을 앞선 우리 편 사이로 나눠, 수비가 없는 갭은 파랑 음영·있는 갭은 회색으로 보여줘요. 공을 누르면 수비 음영·빨강이 없는 빈 공간에 그 크기만큼 초록 원이 떠요(지름 2m 이상, 큰 것부터 최대 8개). 공격 각도는 빨강 휠체어에 막히면 그 뒤가 지워져요. 2m·45°·패스 8m는 확인 전 값이에요.</p>
+      <p class="note" data-en="Turn on <b>Pass space</b> to always show green circles, recalculated as players move. Areas behind red (blocked from the ball) are removed; tapping the ball shows them even when off. <b>Open gap</b> splits the space in front of the blue ball carrier (toward the try line) by the leading teammates: gaps with no defender are blue, gaps with a defender are grey. Circles are at least 2 m across, biggest first, up to 8. Bumper angles are cut behind red chairs. 2 m · 45° · pass 8 m are unconfirmed values."><b>패스 공간</b> 버튼을 켜면 초록 원이 늘 보이고 선수가 움직일 때마다 다시 계산돼요. 공에서 봤을 때 빨강 뒤쪽(패스가 막히는 곳)은 빼요(꺼도 공을 누르면 떠요). <b>오픈 갭</b>은 공 가진 파랑 앞(트라이라인 쪽)을 앞선 우리 편 사이로 나눠, 수비가 없는 갭은 파랑 음영·있는 갭은 회색으로 보여줘요. 공을 누르면 수비 음영·빨강이 없는 빈 공간에 그 크기만큼 초록 원이 떠요(지름 2m 이상, 큰 것부터 최대 8개). 공격 각도는 빨강 휠체어에 막히면 그 뒤가 지워져요. 2m·45°·패스 8m는 확인 전 값이에요.</p>
     </div>
     </div></div>
   </div>
@@ -769,6 +861,42 @@ canvas.dragging{cursor:grabbing}
 'use strict';
 const DATA={"line": [{"p": {"B1": [1.2, 0.66], "R2": [17.55, 7.86], "R3": [4.08, 4.19], "B3": [5.82, 0.37], "R4": [3.89, 11.19], "B4": [8.31, 0.37], "R1": [9.76, 8.11], "B2": [3.2, 0.37]}, "poly": [[4.06, 4.13], [9.9, 7.34], [17.69, 7.91], [9.7, 8.68], [3.94, 11.53]], "ball": [-0.48, 7.2], "dir": []}, {"p": {"B1": [7.59, 12.71], "R2": [17.55, 7.86], "R3": [4.08, 4.19], "B3": [2.24, 4.74], "R4": [5.12, 10.43], "B4": [3.42, 9.88], "R1": [10.2, 12.1], "B2": [16.09, 10.17]}, "poly": [[4.26, 3.9], [5.07, 10.3], [10.22, 12.01], [17.42, 7.91], [10.09, 10.08]], "ball": [7.09, 12.94], "dir": []}, {"p": {"B1": [6.3, 2.97], "R2": [15.43, 10.4], "R3": [4.92, 4.17], "B3": [2.51, 9.94], "R4": [3.89, 11.19], "B4": [2.51, 3.49], "R1": [8.9, 4.13], "B2": [13.31, 10.74]}, "poly": [[3.81, 11.19], [4.68, 4.07], [8.68, 4.18], [15.68, 10.28], [8.96, 5.01]], "ball": [6.49, 3.94], "dir": []}, {"p": {"B1": [1.2, 0.66], "R2": [15.03, 7.77], "R3": [4.85, 3.48], "B3": [5.82, 0.37], "R4": [4.67, 12.73], "B4": [8.31, 0.37], "R1": [4.85, 7.99], "B2": [3.2, 0.66]}, "poly": [[4.75, 3.3], [4.63, 12.98], [6.26, 13.09], [6.19, 8.28], [14.84, 8.31], [14.89, 7.09], [6.04, 6.97], [6.09, 3.36]], "ball": [-0.48, 7.2], "dir": []}, {"p": {"B1": [2.92, 10.29], "R2": [18.47, 10.29], "R3": [4.85, 4.88], "B3": [2.43, 5.41], "R4": [4.67, 12.73], "B4": [2.92, 12.73], "R1": [4.85, 9.72], "B2": [20.2, 11.08]}, "poly": [[4.7, 4.95], [4.55, 12.7], [5.59, 12.7], [5.54, 10.11], [18.36, 10.25], [5.69, 9.37], [5.54, 4.92]], "ball": [3.12, 11.08], "dir": []}, {"p": {"B1": [3.19, 6.49], "R2": [14.89, 13.11], "R3": [10.77, 2.74], "B3": [9.13, 2.25], "R4": [4.67, 12.73], "B4": [2.92, 12.73], "R1": [4.67, 6.7], "B2": [15.87, 14.08]}, "poly": [[4.65, 12.95], [4.66, 10.96], [4.67, 8.97], [4.68, 6.97], [10.79, 2.53], [11.48, 3.3], [6.66, 6.63], [15.07, 13.07], [6.33, 7.09], [5.42, 13.04]], "ball": [3.02, 7.18], "dir": []}], "dir": [{"p": {"R2": [19.37, 0.66], "R3": [21.68, 0.66], "B3": [5.82, 0.37], "R4": [25.49, 0.66], "B4": [8.31, 0.37], "B2": [3.2, 0.37], "B1": [1.82, 7.31], "R1": [16.78, 0.77]}, "poly": null, "ball": [14.25, 0.77], "dir": [{"c": [2.62, 8.62], "a": 55.4}]}, {"p": {"R2": [6.63, 3.85], "R3": [5.5, 13.95], "B1": [1.82, 7.31], "R1": [3.78, 8.9], "B2": [4.47, 4.64], "B3": [3.31, 13.62], "B4": [8.85, 9.69], "R4": [10.32, 11.0]}, "poly": null, "ball": [14.25, 0.77], "dir": [{"c": [2.62, 8.62], "a": 55.4}, {"c": [5.3, 5.29], "a": 41.8}, {"c": [4.41, 12.88], "a": -36.6}, {"c": [9.54, 10.49], "a": 55.4}]}]};
 const $=id=>document.getElementById(id);
+/* ---------- 언어 (12-08 대표 결정): 기본은 기기 언어(한국어 기기면 한국어, 나머지 영어), 설정에서 바꿀 수 있음 ---------- */
+const LK='wr-board-lang';let LANGP='auto';try{LANGP=localStorage.getItem(LK)||'auto';}catch(e){}
+const sysLang=()=>/^ko/i.test(navigator.language||'')?'ko':'en';
+let LANG=LANGP==='auto'?sysLang():LANGP;
+const t=(ko,en)=>LANG==='en'?en:ko;
+let ANA=true;   /* 분석 표시(공격·수비 버튼) 허용 여부: 관리자·권한 받은 선수만 (12-08 대표 결정) */
+const DICT={'작전보드':'Tactics Board','서울 휠체어럭비 · 수업용 (번호만 표시)':'Seoul Wheelchair Rugby · Lesson','휠체어럭비 코트':'Wheelchair rugby court','처음 배치로':'Reset positions',
+'처음 배치':'Reset','지금 배치를 단계로 저장':'Save positions as a step','＋ 단계':'＋ Step','움직임 재생':'Play moves','마지막 단계 빼기':'Remove last step','－ 단계':'－ Step','0단계':'0 steps',
+'작전 목록':'Plays','보기':'View','전체 코트':'Full court','키존 확대':'Key zone','👤 로그인':'👤 Log in','설정':'Settings','⚙ 설정':'⚙ Settings','선수 작전 보기 끝내기':'Stop viewing',
+'표시':'Overlays','공격':'ATTACK','오픈 갭':'Open gap','패스 공간':'Pass space','범퍼 각도':'Bumper angle','패스 거리':'Pass distance','수비':'DEFENSE','수비 라인':'Defense line',
+'닫기':'Close','저장한 작전':'Saved plays','작전 이름 (예: 라인수비 기본)':'Play name (e.g. Line defense basic)','저장':'Save','지금 기록 (단계)':'Current recording (steps)',
+'＋ 지금 배치 저장':'＋ Save positions','▶ 재생':'▶ Play','1단계로':'Go to step 1','마지막 빼기':'Remove last','재생 속도':'Speed','보통':'Normal',
+'로그인':'Log in','팀 코드 (선택)':'Team code (optional)','없으면 비워 두세요':'Leave blank if none','이름':'Name','이름 (별명도 괜찮아요)':'Name (a nickname is fine)','비밀번호 (숫자 4~12자리)':'Password (4–12 digits)',
+'여기에 숫자 4~12자리':'4–12 digits here','들어가기':'Log in','처음 등록':'Register','로그아웃':'Log out','🛠 관리자':'🛠 Admin','관리자':'Admin','계정 설정':'Account settings',
+'이름·팀 바꾸기':'Change name/team','새 비밀번호 (숫자 4~12자리)':'New password (4–12 digits)','비밀번호 바꾸기':'Change password','계정 탈퇴 (내 기록 모두 삭제)':'Delete account (erase all my records)',
+'회원':'Members','작전':'Plays','비밀번호를 잊은 선수: 기록 옮기기':'Forgot password: move records','옛 계정':'Old account','새 계정':'New account',
+'옛 기록을 새 계정으로 옮기고 옛 계정 정지':'Move old records to new account and block old one','정리한 작전':'Finished plays','그리던 흔적':'Drafts',
+'서로 돕는 거리(잇는 거리)':'Support distance (link)','가운데로 모이는 정도':'Pinch to the middle','같은 높이로 볼 차이':'Same-depth tolerance',
+'공격 설정 (범퍼 각도 · 패스)':'Attack settings (bumper angle · pass)','앞쪽 거리':'Forward reach','좌우 각도':'Side angle','패스 거리 (원 끝이 이 안이면 진하게)':'Pass distance (circle edge inside = bold)',
+'수비가 가리는 폭(반지름)':'Defender block width (radius)','갭을 통째로 닫는 수비 거리 (볼맨에서 이보다 멀면 수비 근처만 클로즈)':'Gap-closing defender distance (farther from the ball carrier = closes only nearby)',
+'갭 입구로 보는 거리 (리딩 선수 줄에서 이만큼 앞까지 수비가 있으면 클로즈)':'Gap mouth depth (a defender this far ahead of the leading line closes the gap)',
+'먼 수비 옆으로 지나갈 폭 (남은 폭이 이보다 좁으면 클로즈)':'Width to pass a far defender (narrower = closed)','먼 수비가 닫는 반경':'Far defender block radius',
+'선수를 손가락으로 끌어 옮기고, 선수를 누르면 생기는 노란 ↻를 돌려 방향을 바꿔요. 공을 누르면 패스 공간이 초록 원으로 뜨고, 받을 선수나 빈 곳을 누르면 패스. 폰은 가로로 돌리면 코트가 커져요.':'Drag players with your finger; tap a player and turn the yellow ↻ to change direction. Tap the ball, then a teammate or an empty spot to pass. Turn your phone sideways for a bigger court.',
+'폰을 가로로 돌리면 코트가 커져요':'Turn your phone sideways for a bigger court'};
+let I18N=null;
+function i18nScan(){I18N=[];const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;
+  while((n=w.nextNode())){const p=n.parentNode;if(!p||p.nodeName==='SCRIPT'||p.nodeName==='STYLE'||p.closest('[data-en]'))continue;const k=n.nodeValue.trim();if(k&&DICT[k])I18N.push([n,n.nodeValue,k]);}
+  document.querySelectorAll('[placeholder],[aria-label]').forEach(el=>{for(const a of ['placeholder','aria-label']){const v=el.getAttribute(a);if(v&&DICT[v])I18N.push([el,v,v,a]);}});
+  document.querySelectorAll('[data-en]').forEach(el=>{el.dataset.ko=el.innerHTML;});}
+function i18nApply(){if(!I18N)i18nScan();
+  for(const [n,o,k,a] of I18N){const v=LANG==='en'?DICT[k]:k;if(a)n.setAttribute(a,v);else n.nodeValue=o.replace(k,v);}
+  document.querySelectorAll('[data-en]').forEach(el=>{el.innerHTML=LANG==='en'?el.dataset.en:el.dataset.ko;});
+  document.documentElement.lang=LANG;document.title=t('작전보드','Tactics Board');
+  document.querySelectorAll('.langSel').forEach(x=>x.value=LANGP);}
+function setLang(p){LANGP=p;try{localStorage.setItem(LK,p);}catch(e){}LANG=p==='auto'?sysLang():p;i18nApply();$('fAdd').textContent=t('＋ 단계','＋ Step');$('rAdd').textContent=t('＋ 지금 배치 저장','＋ Save positions');
+  for(const f of [ui,recUI,playsUI,accUI,spdOut])try{f();}catch(e){}if(typeof CO!=='undefined'&&CO)try{coachUI();}catch(e){}need=true;}
 const BUMP=0.62;            // 휠체어 중심→범퍼 (엔진 SPACE_R 0.62)
 /* 보기 범위 (m). 확대해도 1칸=1m 그대로라 휠체어·코트 비율은 같이 커짐 */
 const VIEWS={full:[-1.6,29.6,-2.1,16.2],wide:[8.8,29.6,-0.3,15.3]};
@@ -980,7 +1108,7 @@ function drawGaps(s,pos){const G=gaps(s,pos);if(!G)return;g.save();
   g.setLineDash([]);g.textAlign='center';g.textBaseline='middle';
   G.out.forEach((q,i)=>{const tx=Math.min(TRY_X-1.6,Math.max(q.ax+2.2,(q.ax+TRY_X)/2)),ty=Math.max(0.6,Math.min(14.4,q.cy));
     /* 숫자 없이 「갭n 오픈/클로즈」만. 아이패드에서 글자가 위로 뜨지 않게 100배로 키워 실제 글자 높이로 가운데 맞춤 */
-    const lab=`갭${i+1} ${q.closed?'클로즈':'오픈'}`;g.save();g.translate(tx,ty);g.scale(0.01,0.01);g.font=`800 ${55*LS}px "Gothic A1",sans-serif`;g.textBaseline='alphabetic';g.textAlign='center';
+    const lab=t(`갭${i+1} ${q.closed?'클로즈':'오픈'}`,`Gap ${i+1} ${q.closed?'closed':'open'}`);g.save();g.translate(tx,ty);g.scale(0.01,0.01);g.font=`800 ${55*LS}px "Gothic A1",sans-serif`;g.textBaseline='alphabetic';g.textAlign='center';
     const m=g.measureText(lab),as=m.actualBoundingBoxAscent||40*LS,ds=m.actualBoundingBoxDescent||0,tw=Math.max(m.width,160*LS)+40*LS,th=95*LS;
     g.fillStyle=q.closed?'rgba(60,64,72,.85)':'rgba(10,80,105,.9)';g.fillRect(-tw/2,-th/2,tw,th);g.fillStyle='#fff';g.fillText(lab,0,(as-ds)/2);g.restore();});
   g.restore();}
@@ -1002,7 +1130,7 @@ function draw(){const s=S_();g.setTransform(1,0,0,1,0,0);g.fillStyle='#0c1016';g
         g.beginPath();g.moveTo(st.O[0],st.O[1]);g.arc(st.O[0],st.O[1],R,p.a-th,p.a+th);g.closePath();g.stroke();g.restore();}}
     else s.stats=null;
     if($('oGap').checked)drawGaps(s,pos);
-    if((s.ballSel||$('oOpen').checked)&&!s.fly){const B=ballXY(s)||{x:-99,y:-99},PR=+$('oP').value;g.save();g.textAlign='center';g.textBaseline='middle';
+    if(((s.ballSel&&ANA)||$('oOpen').checked)&&!s.fly){const B=ballXY(s)||{x:-99,y:-99},PR=+$('oP').value;g.save();g.textAlign='center';g.textBaseline='middle';
       for(const c of openCircles(pos)){const inR=Math.hypot(c.x-B.x,c.y-B.y)-c.r<=PR;/* 원의 가장 가까운 끝까지 패스 거리 안이면 진하게 */g.beginPath();g.arc(c.x,c.y,c.r,0,7);
         const back=c.x<B.x+c.r*0.5||Math.hypot(c.x-B.x,c.y-B.y)<c.r;   /* 볼맨 뒤쪽·볼맨이 있는 원 = 점선 (앞으로 가는 패스가 아님) */
         const dim=!inR||back;   /* 뒤쪽·볼맨이 선 쪽·패스 거리 밖 = 흐린 가는 실선 (대표 결정 12-08, 단순화) */
@@ -1020,8 +1148,8 @@ function draw(){const s=S_();g.setTransform(1,0,0,1,0,0);g.fillStyle='#0c1016';g
   }
   // 글씨
   g.fillStyle='rgba(255,255,255,.88)';g.font='800 0.6px "Gothic A1",sans-serif';g.textBaseline='middle';g.textAlign='left';
-  g.fillText('▶ 파랑 공격 방향',0,15.75);
-  g.textAlign='right';g.fillStyle='rgba(255,255,255,.65)';g.fillText(tab==='line'?'':'공격방향 · 슬라이드 '+(s.cur+1)+(s.dirty?' (옮김)':''),28,-0.75);
+  g.fillText(t('▶ 파랑 공격 방향','▶ Blue attacks this way'),0,15.75);
+  g.textAlign='right';g.fillStyle='rgba(255,255,255,.65)';g.fillText(tab==='line'?'':t('공격방향 · 슬라이드 ','Attack · slide ')+(s.cur+1)+(s.dirty?t(' (옮김)',' (moved)'):''),28,-0.75);
   // 날아간 패스 거리 (체크박스)
   if($('oPass').checked&&s.lastPass&&!s.fly&&s.lastPass.end){const a=s.lastPass.from,b=s.lastPass.end,dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy);
     if(L>0.8){const ux=dx/L,uy=dy/L,ex=b.x-ux*0.45,ey=b.y-uy*0.45;g.save();g.strokeStyle='rgba(255,255,255,.9)';g.fillStyle='rgba(255,255,255,.9)';g.lineWidth=0.07;g.setLineDash([0.28,0.18]);
@@ -1045,7 +1173,7 @@ function draw(){const s=S_();g.setTransform(1,0,0,1,0,0);g.fillStyle='#0c1016';g
     g.restore();}
   const B=ballXY(s);
   if(B){if(s.ballSel){const pu=0.55+0.12*Math.sin(performance.now()/160);g.strokeStyle='#ffd84a';g.lineWidth=0.09;g.beginPath();g.arc(B.x,B.y,pu,0,7);g.stroke();need=true;
-      g.save();g.font=`800 ${0.6*LS}px "Gothic A1",sans-serif`;g.textAlign='center';g.textBaseline='middle';const PRm=+$('oP').value,oc=openCircles(s.pos).filter(c=>Math.hypot(c.x-B.x,c.y-B.y)-c.r<=PRm),msg=`패스 거리 안 패스 공간 ${oc.length}곳 · 받을 선수나 빈 곳을 누르세요`;const tw=g.measureText(msg).width+0.8;
+      g.save();g.font=`800 ${0.6*LS}px "Gothic A1",sans-serif`;g.textAlign='center';g.textBaseline='middle';const PRm=+$('oP').value,oc=openCircles(s.pos).filter(c=>Math.hypot(c.x-B.x,c.y-B.y)-c.r<=PRm),msg=ANA?t(`패스 거리 안 패스 공간 ${oc.length}곳 · 받을 선수나 빈 곳을 누르세요`,`${oc.length} pass spaces in range · tap a teammate or an empty spot`):t('받을 선수나 빈 곳을 누르세요','Tap a teammate or an empty spot');const tw=g.measureText(msg).width+0.8;
       const mx=(X0+X1)/2,my=Math.min(15.3,Y1-0.95*LS);g.fillStyle='rgba(255,216,74,.95)';g.fillRect(mx-tw/2,my,tw,0.8*LS);g.fillStyle='#10151c';g.fillText(msg,mx,my+0.41*LS);g.restore();}
     g.fillStyle='#fff';g.beginPath();g.arc(B.x,B.y,0.27,0,7);g.fill();g.strokeStyle='#ff6a1a';g.lineWidth=0.09;g.stroke();}
 }
@@ -1054,10 +1182,10 @@ const handle=p=>({x:p.x+Math.cos(p.a)*2.0,y:p.y+Math.sin(p.a)*2.0});
 /* ---------- 조작판 ---------- */
 function ui(){const s=S_();
   if(tab==='line'){const D=defSpace(s.pos);if(D)D.area=areaOf(D);const L=findLine(s.pos,+$('oTol').value);
-    $('stats').innerHTML=D?`<div><span>폭 (사이드↕)</span><b>${D.width.toFixed(1)}<small>m</small></b></div><div><span>깊이 (앞뒤↔)</span><b>${D.depth.toFixed(1)}<small>m</small></b></div><div><span>면적</span><b>${D.area.toFixed(0)}<small>㎡</small></b></div>`:'';
+    $('stats').innerHTML=D?`<div><span>${t('폭 (사이드↕)','Width (↕)')}</span><b>${D.width.toFixed(1)}<small>m</small></b></div><div><span>${t('깊이 (앞뒤↔)','Depth (↔)')}</span><b>${D.depth.toFixed(1)}<small>m</small></b></div><div><span>${t('면적','Area')}</span><b>${D.area.toFixed(0)}<small>㎡</small></b></div>`:'';
     const st=s.stats;$('openList').innerHTML=st?Object.keys(st).sort().map(id=>{const v=st[id],pc=v.tot?Math.round(v.vis/v.tot*100):0;
-      return `<div><span>파랑 ${id.slice(1)}번 열림</span><span class="bar"><i style="width:${pc}%"></i></span><span class="n">${pc}%</span></div>`;}).join(''):'';
-    $('lineWhy').innerHTML=(L?`같은 높이: 빨강 <b>${L.ids.map(i=>i.slice(1)).join('·')}번</b> (왼쪽 엔드라인에서 약 ${L.x.toFixed(1)}m). `:'')+`코트 폭은 15m예요.`;
+      return `<div><span>${t(`파랑 ${id.slice(1)}번 열림`,`Blue ${id.slice(1)} open`)}</span><span class="bar"><i style="width:${pc}%"></i></span><span class="n">${pc}%</span></div>`;}).join(''):'';
+    $('lineWhy').innerHTML=(L?t(`같은 높이: 빨강 <b>${L.ids.map(i=>i.slice(1)).join('·')}번</b> (왼쪽 엔드라인에서 약 ${L.x.toFixed(1)}m). `,`Same depth: red <b>${L.ids.map(i=>i.slice(1)).join('·')}</b> (about ${L.x.toFixed(1)} m from the left end line). `):'')+t(`코트 폭은 15m예요.`,`The court is 15 m wide.`);
     return;}
   $('sceneT').textContent=`슬라이드 ${s.cur+1} / ${s.scenes.length}`+(s.dirty?' · 옮김':'');
   const dots=$('dots');if(dots.childElementCount!==s.scenes.length){dots.innerHTML='';s.scenes.forEach((sc,i)=>{const b=document.createElement('button');b.className='dot';b.textContent=i+1;b.setAttribute('aria-label','슬라이드 '+(i+1));b.onclick=()=>{stopPlay();go(i);};dots.appendChild(b);});}
@@ -1087,7 +1215,7 @@ $('bPrev').onclick=()=>{stopPlay();const s=S_();go((s.anim?s.anim.to:s.cur)-1);}
 $('bNext').onclick=()=>{stopPlay();const s=S_();go((s.anim?s.anim.to:s.cur)+1);};
 $('bReset').onclick=()=>{TRAIL={};stopPlay();if(typeof recStop==='function'&&(REC.play||REC.anim))recStop();const s=S_();s.sel=null;go(0,true);};
 function popOpen(id){dropDrag&&dropDrag();document.querySelectorAll('.pop').forEach(x=>x.hidden=x.id!==id);$('bSet').setAttribute('aria-expanded',id==='setPanel');if(id==='setPanel')ui();}
-function popClose(){document.querySelectorAll('.pop').forEach(x=>x.hidden=true);$('bSet').setAttribute('aria-expanded','false');}
+function popClose(){if(typeof mustLogin==='function'&&mustLogin()){popOpen('accPop');return;}document.querySelectorAll('.pop').forEach(x=>x.hidden=true);$('bSet').setAttribute('aria-expanded','false');}
 $('bSet').onclick=()=>$('setPanel').hidden?popOpen('setPanel'):popClose();
 $('fMore').onclick=()=>popOpen('recPop');
 document.querySelectorAll('.pop').forEach(x=>{x.addEventListener('pointerdown',e=>e.stopPropagation());x.addEventListener('click',e=>{if(e.target===x||e.target.closest('[data-close]'))popClose();});});
@@ -1107,7 +1235,7 @@ bind('oGhost');bind('oCone');bind('oPass');bind('oP','vP',v=>(+v).toFixed(1)+'m'
 
 /* ---------- 끌기·돌리기 ---------- */
 let drag=null;
-cv.addEventListener('pointerdown',e=>{if(REC.play||REC.anim)recStop();const s=S_(),w=world(e);
+cv.addEventListener('pointerdown',e=>{clearTimeout(traceT);if(REC.play||REC.anim)recStop();const s=S_(),w=world(e);
   if(s.anim){const a=s.anim;step();s.anim=null;s.cur=a.to;}stopPlay();
   if(s.sel&&s.pos[s.sel]){const h=handle(s.pos[s.sel]);if(Math.hypot(w.x-h.x,w.y-h.y)<0.75){drag={mode:'rot',id:s.sel};cv.setPointerCapture(e.pointerId);cv.classList.add('dragging');return;}}
   const B=s.fly?null:ballXY(s);
@@ -1127,7 +1255,7 @@ cv.addEventListener('pointermove',e=>{if(!drag)return;const s=S_(),w=world(e);
   else{const p=s.pos[drag.id],nx=w.x+drag.dx,ny=w.y+drag.dy;if(Math.hypot(nx-p.x,ny-p.y)>6)return;p.x=Math.max(Math.max(-1,X0+1.1),Math.min(Math.min(29,X1-0.6),nx));p.y=Math.max(Math.max(-1,Y0+1.1),Math.min(Math.min(16,Y1-0.4),ny));
     const T=TRAIL[drag.id]||(TRAIL[drag.id]=[{x:p.x,y:p.y}]),L=T[T.length-1];if(Math.hypot(p.x-L.x,p.y-L.y)>=0.12)T.push({x:+p.x.toFixed(2),y:+p.y.toFixed(2)});}
   s.dirty=true;need=true;});
-const end=()=>{if(drag){const s=S_();if(drag.mode==='ball'){if(drag.moved)autoHold(s,1.0);else s.ballSel=true;need=true;}drag=null;cv.classList.remove('dragging');ui();}};
+const end=()=>{if(drag&&drag.mode==='move')traceArm();if(drag){const s=S_();if(drag.mode==='ball'){if(drag.moved)autoHold(s,1.0);else s.ballSel=true;need=true;}drag=null;cv.classList.remove('dragging');ui();}};
 cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);cv.addEventListener('lostpointercapture',end);
 
 /* ---------- 표시 버튼 (숨긴 체크박스를 켜고 끔) ---------- */
@@ -1187,33 +1315,216 @@ function recStep(){const R=REC.anim;if(!R)return;const s=S_(),k=Math.min(1,(perf
   need=true;
   if(k>=1){REC.anim=null;REC.i++;applyStep(R.B,R.A);ui();recUI();if(REC.play)REC.wait=setTimeout(recNext,600/(+$('oSpd').value));}}
 function recUI(){const n=REC.steps.length,cur=REC.anim?REC.i+1:REC.i;
-  $('rPlay').textContent=REC.play?'⏸ 멈춤':'▶ 재생';$('rPlay').classList.toggle('on',REC.play);
+  $('rPlay').textContent=REC.play?t('⏸ 멈춤','⏸ Pause'):t('▶ 재생','▶ Play');$('rPlay').classList.toggle('on',REC.play);
   $('fPlay').textContent=REC.play?'⏸':'▶';$('fPlay').classList.toggle('on',REC.play);
-  $('fCnt').textContent=n?`${Math.max(0,cur)+1}/${n}`:'0단계';
-  const box=$('rSteps');box.innerHTML=n?'':'<p class="note">아직 저장한 단계가 없어요.</p>';
-  REC.steps.forEach((st,i)=>{const b=document.createElement('button');b.className='dot'+(i===cur?' on':'');b.textContent=i+1;b.setAttribute('aria-label',(i+1)+'단계로');b.onclick=()=>recGo(i);box.appendChild(b);});
+  $('fCnt').textContent=n?`${Math.max(0,cur)+1}/${n}`:t('0단계','0');
+  const box=$('rSteps');box.innerHTML=n?'':'<p class="note">'+t('아직 저장한 단계가 없어요.','No steps saved yet.')+'</p>';
+  REC.steps.forEach((st,i)=>{const b=document.createElement('button');b.className='dot'+(i===cur?' on':'');b.textContent=i+1;b.setAttribute('aria-label',t((i+1)+'단계로','Step '+(i+1)));b.onclick=()=>recGo(i);box.appendChild(b);});
   $('rPlay').disabled=n<2;$('fPlay').disabled=n<2;$('rUndo').disabled=!n;$('fUndo').disabled=!n;$('rFirst').disabled=!n;$('rSave').disabled=!n;}
-function recAdd(){recStop();const s=S_();REC.steps.splice(REC.i+1);REC.steps.push(snap(s));REC.i=REC.steps.length-1;recUI();
-  for(const [b,t] of [[$('rAdd'),'＋ 지금 배치 저장'],[$('fAdd'),'＋ 단계']]){b.textContent='✓ '+REC.steps.length+'단계';clearTimeout(b._t);b._t=setTimeout(()=>{b.textContent=t;},700);}}
+function recAdd(){recStop();const s=S_();REC.steps.splice(REC.i+1);REC.steps.push(snap(s));REC.i=REC.steps.length-1;recUI();cloudRec(REC.steps.length===1);
+  for(const [b,tx] of [[$('rAdd'),t('＋ 지금 배치 저장','＋ Save positions')],[$('fAdd'),t('＋ 단계','＋ Step')]]){b.textContent='✓ '+REC.steps.length+t('단계',' steps');clearTimeout(b._t);b._t=setTimeout(()=>{b.textContent=tx;},700);}}
 function recPlay(){if(REC.play){recStop();return;}if(REC.steps.length<2)return;
   REC.play=true;if(REC.i<0||REC.i>=REC.steps.length-1)REC.i=0;applyStep(REC.steps[REC.i],null);ui();recUI();REC.wait=setTimeout(recNext,500);}
 $('fReset').onclick=()=>$('bReset').click();$('fUndo').onclick=()=>$('rUndo').click();$('rAdd').onclick=recAdd;$('fAdd').onclick=recAdd;$('rPlay').onclick=recPlay;$('fPlay').onclick=recPlay;
 $('rFirst').onclick=()=>recGo(0);
-$('rUndo').onclick=()=>{recStop();REC.steps.pop();REC.i=Math.min(REC.i,REC.steps.length-1);recUI();};
-bind('oSpd','vSpd',v=>({0.5:'아주 느리게',0.75:'느리게',1:'보통',1.25:'조금 빠르게',1.5:'빠르게',1.75:'빠르게',2:'아주 빠르게'})[+v]||v+'배');
+$('rUndo').onclick=()=>{recStop();REC.steps.pop();REC.i=Math.min(REC.i,REC.steps.length-1);recUI();if(REC.steps.length)cloudRec(false);};
+const spdTxt=v=>(LANG==='en'?{0.5:'Very slow',0.75:'Slow',1:'Normal',1.25:'A bit fast',1.5:'Fast',1.75:'Fast',2:'Very fast'}:{0.5:'아주 느리게',0.75:'느리게',1:'보통',1.25:'조금 빠르게',1.5:'빠르게',1.75:'빠르게',2:'아주 빠르게'})[+v]||v+'x';
+bind('oSpd','vSpd',spdTxt);function spdOut(){$('vSpd').textContent=spdTxt($('oSpd').value);}
 /* 이름 붙여 저장: 이 기기 브라우저에만 (안 되면 버튼에 알림) */
 const PK='wr-board-plays-v1';
 function loadPlays(){try{return JSON.parse(localStorage.getItem(PK)||'[]');}catch(e){return [];}}
 function savePlays(a){try{localStorage.setItem(PK,JSON.stringify(a));return true;}catch(e){return false;}}
 function playsUI(){const a=loadPlays(),box=$('rPlays');box.innerHTML='';
-  a.forEach((pl,i)=>{const d=document.createElement('div'),sp=document.createElement('span');sp.textContent=`${pl.name} · ${pl.steps.length}단계`;
-    const bl=document.createElement('button');bl.className='btn sm';bl.textContent='불러오기';bl.onclick=()=>{REC.steps=clone(pl.steps);recGo(0);};
-    const bx=document.createElement('button');bx.className='btn sm';bx.textContent='지우기';
-    bx.onclick=()=>{if(bx.dataset.ok){const b=loadPlays();b.splice(i,1);savePlays(b);playsUI();}else{bx.dataset.ok=1;bx.textContent='정말?';setTimeout(()=>{bx.dataset.ok='';bx.textContent='지우기';},3000);}};
+  a.forEach((pl,i)=>{const d=document.createElement('div'),sp=document.createElement('span');sp.textContent=`${pl.name} · ${pl.steps.length}${t('단계',' steps')}`;
+    const bl=document.createElement('button');bl.className='btn sm';bl.textContent=t('불러오기','Load');bl.onclick=()=>{REC.steps=clone(pl.steps);recId=null;viewEnd();recGo(0);};
+    const bx=document.createElement('button');bx.className='btn sm';bx.textContent=t('지우기','Delete');
+    bx.onclick=()=>{if(bx.dataset.ok){const b=loadPlays();b.splice(i,1);savePlays(b);playsUI();}else{bx.dataset.ok=1;bx.textContent=t('정말?','Sure?');setTimeout(()=>{bx.dataset.ok='';bx.textContent=t('지우기','Delete');},3000);}};
     d.append(sp,bl,bx);box.appendChild(d);});}
-$('rSave').onclick=()=>{if(!REC.steps.length)return;const nm=($('rName').value.trim()||('작전 '+(loadPlays().length+1))).slice(0,30);
+$('rSave').onclick=()=>{if(!REC.steps.length)return;const nm=($('rName').value.trim()||(t('작전 ','Play ')+(loadPlays().length+1))).slice(0,30);
   const a=loadPlays().filter(p=>p.name!==nm);a.unshift({name:nm,steps:clone(REC.steps),t:Date.now()});
-  if(savePlays(a.slice(0,30))){$('rName').value='';playsUI();}else{$('rSave').textContent='저장 안 됨';setTimeout(()=>{$('rSave').textContent='저장';},2500);}};
+  if(savePlays(a.slice(0,30))){$('rName').value='';playsUI();cloudPlay(nm);}else{$('rSave').textContent=t('저장 안 됨','Not saved');setTimeout(()=>{$('rSave').textContent=t('저장','Save');},2500);}};
+
+
+/* ---------- 선수 로그인·자동 저장·코치 보기 (12-08 대표 결정, Firebase 새 프로젝트 · 서버 없이 REST) ----------
+   로그인 = 팀 코드 + 이름 + 비번. 이름은 주소로 안 씀(팀+이름을 해시한 가짜 주소), 비번은 Firebase 최소 6자라 뒤에 고정 글자를 붙임.
+   데이터: members/{uid}(name,team) · plays/{id}(uid,name,team,kind,title,steps,n,at) · config/admins(uids = 전체를 보는 사람, 대표). 로그인은 필수(한 번 하면 유지)·팀 코드는 선택·코치 등록 없음(12-08 대표 결정)
+   kind: rec = 「＋ 단계」 기록(정리한 작전) / play = 이름 붙여 저장 / trace = 손 떼고 2.5초 멈춘 모습(그리던 흔적, 30cm 미만 움직임은 무시)
+   보안 규칙: 선수는 자기 것만 쓰고 읽음, config/admins에 있는 사람만 전체를 읽음. 인터넷이 없으면 기기에 모아 뒀다가 연결되면 올림. */
+const FBB={key:'AIzaSyCpC929BfxPNb4CzJQHW2Et0dppIjjZeLM',pid:'wr-board'};
+const DEF_TEAM='';   /* 팀 코드는 선택, 비우면 「팀 코드 없음」으로 그대로 저장 (12-08 대표 결정) */
+const CK='wr-board-acc-v1',QK='wr-board-q-v1',TK='wr-board-trace-v1';
+const fbOn=()=>!!(FBB.key&&FBB.pid);
+let ACC=null,Q={},recId=null,VIEWING=null,traceT=0,CO=null,qBusy=false;
+try{ACC=JSON.parse(localStorage.getItem(CK)||'null');}catch(e){}
+try{Q=JSON.parse(localStorage.getItem(QK)||'{}');}catch(e){}
+const fsBase=()=>'https://firestore.googleapis.com/v1/projects/'+FBB.pid+'/databases/(default)/documents';
+const normTeam=t=>t.trim().toLowerCase().replace(/\s+/g,'').replace(/[^a-z0-9가-힣_-]/g,'');
+const normName=n=>n.trim().replace(/\s+/g,' ');
+async function sha(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');}
+const hs=t=>{let h=5381;for(let i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))>>>0;return h.toString(36);};
+function accSave(){try{ACC?localStorage.setItem(CK,JSON.stringify(ACC)):localStorage.removeItem(CK);}catch(e){}}
+function qSave(){try{localStorage.setItem(QK,JSON.stringify(Q));}catch(e){}}
+async function idt(path,body){const r=await fetch('https://identitytoolkit.googleapis.com/v1/'+path+'?key='+FBB.key,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error((j.error&&j.error.message)||String(r.status));return j;}
+async function token(){if(!ACC)throw new Error('NO_LOGIN');if(ACC.exp>Date.now()+60000)return ACC.id;
+  const r=await fetch('https://securetoken.googleapis.com/v1/token?key='+FBB.key,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(ACC.refresh)});
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error('TOKEN '+((j.error&&j.error.message)||r.status));
+  ACC.id=j.id_token;ACC.refresh=j.refresh_token;ACC.exp=Date.now()+(+j.expires_in)*1000;accSave();return ACC.id;}
+const fv=v=>typeof v==='string'?{stringValue:v}:typeof v==='boolean'?{booleanValue:v}:typeof v==='number'?(Number.isInteger(v)?{integerValue:String(v)}:{doubleValue:v}):Array.isArray(v)?{arrayValue:{values:v.map(fv)}}:{nullValue:null};
+const vf=v=>'stringValue' in v?v.stringValue:'integerValue' in v?+v.integerValue:'doubleValue' in v?v.doubleValue:'booleanValue' in v?v.booleanValue:'arrayValue' in v?(v.arrayValue.values||[]).map(vf):null;
+const toF=o=>{const f={};for(const k in o)f[k]=fv(o[k]);return {fields:f};};
+const fromF=d=>{const o={};for(const k in (d.fields||{}))o[k]=vf(d.fields[k]);o._id=d.name.split('/').pop();return o;};
+async function fs(method,path,body,noAuth){const h={'Content-Type':'application/json'};if(!noAuth)h.Authorization='Bearer '+await token();
+  const r=await fetch(fsBase()+path,{method,headers:h,body:body?JSON.stringify(body):undefined});if(r.status===404)return null;
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error((j.error&&(j.error.status||j.error.message))||String(r.status));return j;}
+async function fsList(path){const out=[];let tok='';do{const j=await fs('GET',path+'?pageSize=300'+(tok?'&pageToken='+encodeURIComponent(tok):''));if(!j)break;(j.documents||[]).forEach(d=>out.push(fromF(d)));tok=j.nextPageToken||'';}while(tok&&out.length<5000);return out;}
+const teamPath=t=>'/teams/'+encodeURIComponent(t);
+
+/* 권한 (12-08 대표 결정): config/admins = 관리자(대표) · config/grants = 분석 버튼을 볼 선수 · config/blocked = 정지(저장·로그인 막음). 관리자 페이지에서 켜고 끔 */
+const NEED=()=>fbOn()&&/github\.io$|^localhost$|^127\.0\.0\.1$/.test(location.hostname);
+const uidsOf=d=>d?(fromF(d).uids||[]):[];
+async function adminCheck(){if(!ACC)return;try{const [A,G,K]=await Promise.all(['admins','grants','blocked'].map(n=>fs('GET','/config/'+n)));
+  ACC.coach=uidsOf(A).includes(ACC.uid);ACC.grant=uidsOf(G).includes(ACC.uid);ACC.blocked=uidsOf(K).includes(ACC.uid);accSave();accUI();anaUI();}catch(e){}}
+function anaUI(){ANA=!NEED()||!!(ACC&&(ACC.coach||ACC.grant));for(const id of ['tbar','cardLine','cardDir'])$(id).classList.toggle('noana',!ANA);
+  if(!ANA){for(const k of ['oGap','oOpen','oCone','oPass','oShade'])$(k).checked=false;S_().ballSel=false;}tbUI();if(typeof fit==='function')fit();need=true;}
+async function credEmail(team,name){return (await sha(team+'|'+name)).slice(0,32)+'@wrboard.app';}
+const MASK=(...f)=>'?'+f.map(x=>'updateMask.fieldPaths='+x).join('&');
+async function accLogin(reg){const msg=x=>{$('aMsg').textContent=x;};
+  const team=normTeam($('aTeam').value)||DEF_TEAM,name=normName($('aName').value),pin=$('aPin').value.trim();
+  if(!fbOn())return msg(t('아직 서버 연결 전이에요.','Not connected to the server yet.'));
+  if(!name)return msg(t('이름을 넣어 주세요.','Enter your name.'));
+  if(!/^\d{4,12}$/.test(pin))return msg(t('비밀번호는 숫자 4~12자리예요.','Password must be 4–12 digits.'));
+  if(!$('aOk').checked)return msg(t('저장 동의에 체크해 주세요.','Please tick the consent box.'));
+  msg(t('확인 중…','Checking…'));$('aIn').disabled=$('aReg').disabled=true;
+  try{
+    const email=await credEmail(team,name),password=pin+'#wrboard';let j;
+    try{j=await idt(reg?'accounts:signUp':'accounts:signInWithPassword',{email,password,returnSecureToken:true});}
+    catch(e){const m=e.message;msg(m.includes('EMAIL_EXISTS')?t('이미 등록된 이름이에요. 「들어가기」를 눌러 주세요.','This name is already registered. Tap “Log in”.'):/INVALID|NOT_FOUND|PASSWORD/.test(m)?t('이름이나 비밀번호가 맞지 않아요. 처음이면 「처음 등록」을 눌러 주세요.','Wrong name or password. New here? Tap “Register”.'):m.includes('TOO_MANY')?t('여러 번 틀려서 잠시 막혔어요. 조금 뒤에 다시 해 주세요.','Too many tries. Please wait and try again.'):t('연결이 안 돼요: ','Connection failed: ')+m);return;}
+    ACC={uid:j.localId,id:j.idToken,refresh:j.refreshToken,exp:Date.now()+(+j.expiresIn)*1000,team,name,coach:false};
+    try{const now=Date.now();if(reg)await fs('PATCH','/members/'+ACC.uid,toF({name,team,joined:now,last:now,consent:true}));
+      else await fs('PATCH','/members/'+ACC.uid+MASK('name','team','last','consent'),toF({name,team,last:now,consent:true}));}
+    catch(e){ACC=null;msg(/PERMISSION/.test(e.message)?t('정지된 계정이에요. 코치에게 물어봐 주세요.','This account is blocked. Ask the coach.'):t('연결이 안 돼요: ','Connection failed: ')+e.message);return;}
+    accSave();await adminCheck();
+    $('aPin').value='';msg('');accUI();anaUI();qFlush();gateUI();popClose();
+  }catch(e){msg(t('연결이 안 돼요: ','Connection failed: ')+e.message);}
+  finally{$('aIn').disabled=$('aReg').disabled=false;}}
+function accUI(){const on=fbOn(),ba=$('bAcc');ba.hidden=!on;ba.textContent='👤';const sp=document.createElement('span');sp.className='lbl';sp.textContent=' '+(ACC?ACC.name:t('로그인','Log in'));ba.appendChild(sp);
+  $('accH').textContent=ACC?t('👤 내 계정','👤 My account'):t('👤 로그인','👤 Log in');
+  $('accForm').hidden=!!ACC;$('accMe').hidden=!ACC;$('accSet').hidden=!ACC;
+  if(ACC){$('aWho').textContent=`${ACC.name} · ${ACC.team?t('팀 ','Team ')+ACC.team:t('팀 코드 없음','No team code')}${ACC.coach?' · '+t('관리자','Admin'):''}`;$('aCoach').hidden=!ACC.coach;
+    if(document.activeElement!==$('sName'))$('sName').value=ACC.name;if(document.activeElement!==$('sTeam'))$('sTeam').value=ACC.team||'';}
+  const n=Object.keys(Q).length;$('aSync').textContent=ACC&&ACC.blocked?t('이 계정은 정지됐어요. 저장되지 않아요.','This account is blocked. Nothing is saved.'):n?t(`올릴 것 ${n}개 대기 중 (인터넷 연결되면 올라가요)`,`${n} waiting to upload (when online)`):LASTSYNC;}
+/* 로그인 필수 (12-08 대표 결정): 웹앱 주소에서 서버가 연결돼 있으면, 로그인 전엔 로그인 창을 못 닫음. 한 번 들어가면 로그아웃 전까지 유지 */
+function mustLogin(){return NEED()&&!ACC;}
+function gateUI(){const m=mustLogin();document.querySelector('#accPop .popx').hidden=m;if(m)popOpen('accPop');}
+let LASTSYNC='';function syncMsg(x){LASTSYNC=x;$('aSync').textContent=x;}
+function qPut(id,doc){if(!ACC||VIEWING||ACC.blocked)return;Q[id]=Object.assign({uid:ACC.uid,name:ACC.name,at:Date.now()},doc);qSave();clearTimeout(qPut.t);qPut.t=setTimeout(qFlush,1500);}
+async function qFlush(){if(qBusy||!ACC||!fbOn()||(navigator.onLine===false))return;qBusy=true;
+  try{for(const id of Object.keys(Q)){const d=Q[id];if(d.uid!==ACC.uid){delete Q[id];qSave();continue;}
+      await fs('PATCH','/plays/'+id,toF(Object.assign({team:ACC.team},d)));if(Q[id]===d)delete Q[id];qSave();}
+    const d=new Date();syncMsg((LANG==='en'?'Last saved ':'마지막 저장 ')+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'));
+    if(ACC.ping!==ymd()){ACC.ping=ymd();accSave();fs('PATCH','/members/'+ACC.uid+MASK('last'),toF({last:Date.now()})).catch(()=>{});}}
+  catch(e){if(/PERMISSION/.test(e.message)){ACC.blocked=true;Q={};qSave();accSave();accUI();}else syncMsg(t('저장 대기 중 (인터넷 연결되면 올라가요) · ','Waiting to upload (when online) · ')+e.message);}
+  qBusy=false;}
+addEventListener('online',qFlush);document.addEventListener('visibilitychange',()=>{if(!document.hidden)qFlush();});
+const u8=()=>ACC.uid.slice(0,10);
+function cloudRec(fresh){if(!ACC||VIEWING||!REC.steps.length)return;if(fresh||!recId)recId=Date.now().toString(36);
+  qPut('rec_'+u8()+'_'+recId,{kind:'rec',title:'',steps:JSON.stringify(REC.steps),n:REC.steps.length});}
+function cloudPlay(nm){if(!ACC||VIEWING||!REC.steps.length)return;qPut('play_'+u8()+'_'+hs(nm),{kind:'play',title:nm,steps:JSON.stringify(REC.steps),n:REC.steps.length});}
+const ymd=()=>{const d=new Date();return d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');};
+function traceArm(){clearTimeout(traceT);if(!ACC||VIEWING)return;traceT=setTimeout(traceSnap,2500);}
+function traceSnap(){if(!ACC||VIEWING||REC.play||REC.anim||drag)return;const s=S_(),pos={};
+  for(const id in s.pos){const p=s.pos[id];pos[id]=Object.assign({},p,{x:+p.x.toFixed(2),y:+p.y.toFixed(2)});}
+  let T;try{T=JSON.parse(localStorage.getItem(TK)||'null');}catch(e){}
+  if(!T||T.d!==ymd()||T.uid!==ACC.uid)T={d:ymd(),uid:ACC.uid,snaps:[]};
+  const L=T.snaps[T.snaps.length-1];
+  if(L&&!Object.keys(pos).some(id=>!L.pos[id]||Math.hypot(pos[id].x-L.pos[id].x,pos[id].y-L.pos[id].y)>=0.3))return;   // 30cm 미만은 무시
+  const b=ballXY(s);T.snaps.push({pos,holder:s.holder||null,ball:b?{x:+b.x.toFixed(2),y:+b.y.toFixed(2)}:null});if(T.snaps.length>300)T.snaps.shift();
+  try{localStorage.setItem(TK,JSON.stringify(T));}catch(e){}
+  qPut('trace_'+u8()+'_'+T.d,{kind:'trace',title:T.d,steps:JSON.stringify(T.snaps),n:T.snaps.length});}
+/* ---------- 관리자 페이지 (12-08 대표 결정): 회원·권한(분석)·정지·삭제·기록 옮기기 / 작전 리스트 ---------- */
+let CFG={admins:[],grants:[],blocked:[]};
+async function coachOpen(){if(!ACC||!ACC.coach)return;popOpen('coachPop');$('cMsg').textContent=t('불러오는 중…','Loading…');
+  try{const [m,p,A,G,K]=await Promise.all([fsList('/members'),fsList('/plays'),fs('GET','/config/admins'),fs('GET','/config/grants'),fs('GET','/config/blocked')]);
+    CFG={admins:uidsOf(A),grants:uidsOf(G),blocked:uidsOf(K)};
+    CO={members:m,plays:p.sort((a,b)=>(b.at||0)-(a.at||0)),who:CO?CO.who:'',tab:CO?CO.tab:'mem'};coachUI();$('cMsg').textContent=t(`선수 ${m.length}명 · 작전 ${p.length}개`,`${m.length} players · ${p.length} plays`);}
+  catch(e){$('cMsg').textContent=t('못 불러왔어요: ','Could not load: ')+e.message;}}
+async function cfgSet(n,uid,on){const a=new Set(CFG[n]);on?a.add(uid):a.delete(uid);const v=[...a];await fs('PATCH','/config/'+n,toF({uids:v}));CFG[n]=v;}
+async function act(fn){$('cMsg').textContent=t('저장 중…','Saving…');try{await fn();$('cMsg').textContent=t('저장했어요.','Saved.');}catch(e){$('cMsg').textContent=t('안 됐어요: ','Failed: ')+e.message;}coachUI();}
+const dstr=ms=>{if(!ms)return '-';const d=new Date(ms);return (d.getMonth()+1)+'/'+d.getDate();};
+const teamTxt=x=>x||t('팀 코드 없음','No team code');
+function coachUI(){if(!CO)return;const tb=CO.tab||'mem';
+  $('admTabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===tb));$('admMem').hidden=tb!=='mem';$('admPlay').hidden=tb!=='play';
+  const nmOf=uid=>{const m=CO.members.find(x=>x._id===uid);return m?m.name:null;};
+  const mem=CO.members.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),'ko'));
+  /* 회원 */
+  const ml=$('mList');ml.innerHTML='';
+  for(const m of mem){const n=CO.plays.filter(p=>p.uid===m._id).length,adm=CFG.admins.includes(m._id),blk=CFG.blocked.includes(m._id);
+    const r=document.createElement('div');r.className='mrow'+(blk?' blk':'');
+    const info=document.createElement('div'),b=document.createElement('b'),sm=document.createElement('small');
+    b.textContent=m.name+(adm?' · '+t('관리자','Admin'):'')+(blk?' · '+t('정지됨','Blocked'):'');
+    sm.textContent=`${teamTxt(m.team)} · ${t('가입','Joined')} ${dstr(m.joined)} · ${t('최근','Last')} ${dstr(m.last||m.at)} · ${t('작전','Plays')} ${n}`;info.append(b,sm);
+    const row=document.createElement('div');row.className='row';
+    if(!adm){const mk=(lab,cls,on,fn)=>{const x=document.createElement('button');x.className='btn sm tg'+cls;x.textContent=lab;x.setAttribute('aria-pressed',on);x.onclick=fn;row.appendChild(x);};
+      mk(t('분석','Analysis'),'',CFG.grants.includes(m._id),()=>act(()=>cfgSet('grants',m._id,!CFG.grants.includes(m._id))));
+      mk(t('정지','Block'),' bk',blk,()=>act(()=>cfgSet('blocked',m._id,!blk)));
+      const d=document.createElement('button');d.className='btn sm danger';d.textContent=t('삭제','Delete');
+      d.onclick=()=>{if(!confirm(t(`${m.name}의 계정 정보와 기록 ${n}개를 지우고 정지할까요? 되돌릴 수 없어요.`,`Erase ${m.name}'s profile and ${n} records, and block the account? This cannot be undone.`)))return;
+        act(async()=>{for(const p of CO.plays.filter(p=>p.uid===m._id))await fs('DELETE','/plays/'+p._id);await fs('DELETE','/members/'+m._id);await cfgSet('blocked',m._id,true);
+          CO.plays=CO.plays.filter(p=>p.uid!==m._id);CO.members=CO.members.filter(x=>x._id!==m._id);});};row.appendChild(d);}
+    r.append(info,row);ml.appendChild(r);}
+  for(const id of ['mvFrom','mvTo']){const sel=$(id),v=sel.value;sel.innerHTML='';const o0=document.createElement('option');o0.value='';o0.textContent=id==='mvFrom'?t('옛 계정 고르기','Old account'):t('새 계정 고르기','New account');sel.appendChild(o0);
+    for(const m of mem){const o=document.createElement('option');o.value=m._id;o.textContent=`${m.name} (${teamTxt(m.team)}) ${dstr(m.joined)}`;sel.appendChild(o);}sel.value=v;}
+  /* 작전 */
+  const who=$('cWho');who.innerHTML='';
+  const chip=(id,label)=>{const b=document.createElement('button');b.className='chip'+(CO.who===id?' on':'');b.textContent=label;b.onclick=()=>{CO.who=id;coachUI();};who.appendChild(b);};
+  chip('',t('전체 ','All ')+CO.plays.length);
+  mem.forEach(m=>chip(m._id,m.name+' ('+teamTxt(m.team)+') '+CO.plays.filter(p=>p.uid===m._id).length));
+  const list=CO.plays.filter(p=>!CO.who||p.uid===CO.who),old=Date.now()-30*864e5,cp=$('cPlays'),ct=$('cTrace');cp.innerHTML='';ct.innerHTML='';
+  const row=(p,box)=>{const d=document.createElement('div'),sp=document.createElement('span'),tt=new Date(p.at||0);
+    const ds=`${tt.getMonth()+1}/${tt.getDate()} ${String(tt.getHours()).padStart(2,'0')}:${String(tt.getMinutes()).padStart(2,'0')}`;
+    sp.textContent=`${nmOf(p.uid)||p.name} · ${p.kind==='play'?p.title:p.kind==='trace'?t('흔적','Draft'):t('기록','Recording')} · ${p.n}${p.kind==='trace'?t('장면',' scenes'):t('단계',' steps')} · ${ds}`;
+    const b=document.createElement('button');b.className='btn sm';b.textContent=t('보기','View');b.onclick=()=>coachLoad(Object.assign({},p,{name:nmOf(p.uid)||p.name}));d.append(sp,b);box.appendChild(d);};
+  const empty=box=>{const q=document.createElement('p');q.className='amsg';q.textContent=t('아직 없어요.','Nothing yet.');box.appendChild(q);};
+  list.filter(p=>p.kind!=='trace').forEach(p=>row(p,cp));if(!cp.children.length)empty(cp);
+  const tr=list.filter(p=>p.kind==='trace');tr.filter(p=>(p.at||0)>=old).forEach(p=>row(p,ct));
+  const arch=tr.filter(p=>(p.at||0)<old);if(arch.length){const h=document.createElement('p');h.className='amsg';h.textContent=t(`보관함 (30일 지남) ${arch.length}개`,`Archive (over 30 days) ${arch.length}`);ct.appendChild(h);arch.forEach(p=>row(p,ct));}
+  if(!ct.children.length)empty(ct);}
+$('admTabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(!CO)return;CO.tab=b.dataset.t;coachUI();});
+$('mvGo').onclick=()=>{const f=$('mvFrom').value,to=$('mvTo').value;if(!f||!to||f===to){$('cMsg').textContent=t('옛 계정과 새 계정을 서로 다르게 골라 주세요.','Pick two different accounts.');return;}
+  const tm=CO.members.find(x=>x._id===to),list=CO.plays.filter(p=>p.uid===f);
+  if(!confirm(t(`기록 ${list.length}개를 ${tm.name} 계정으로 옮기고 옛 계정을 정지할까요?`,`Move ${list.length} records to ${tm.name} and block the old account?`)))return;
+  act(async()=>{for(const p of list){await fs('PATCH','/plays/'+p._id+MASK('uid','name'),toF({uid:to,name:tm.name}));p.uid=to;p.name=tm.name;}await cfgSet('blocked',f,true);});};
+/* ---------- 내 계정 설정: 이름·팀 바꾸기, 비밀번호 바꾸기, 탈퇴(기록 모두 삭제) ---------- */
+const sMsg=x=>{$('sMsg').textContent=x;};
+function tokSet(j){if(!j.idToken)return;ACC.id=j.idToken;ACC.refresh=j.refreshToken||ACC.refresh;ACC.exp=Date.now()+(+j.expiresIn||3600)*1000;accSave();}
+const failTxt=m=>/CREDENTIAL_TOO_OLD|TOKEN_EXPIRED|INVALID_ID_TOKEN|USER_NOT_FOUND/.test(m)?t('로그아웃했다가 다시 들어와서 해 주세요.','Log out, log in again, then retry.'):t('안 됐어요: ','Failed: ')+m;
+$('sSave').onclick=async()=>{const name=normName($('sName').value),team=normTeam($('sTeam').value);if(!name)return sMsg(t('이름을 넣어 주세요.','Enter a name.'));
+  if(name===ACC.name&&team===(ACC.team||''))return sMsg(t('바뀐 게 없어요.','Nothing changed.'));sMsg(t('바꾸는 중…','Saving…'));
+  try{const j=await idt('accounts:update',{idToken:await token(),email:await credEmail(team,name),returnSecureToken:true});tokSet(j);
+    await fs('PATCH','/members/'+ACC.uid+MASK('name','team'),toF({name,team}));ACC.name=name;ACC.team=team;accSave();accUI();
+    sMsg(t('바꿨어요. 다음부터 새 이름·팀 코드로 들어와요.','Done. Use the new name and team code next time.'));}
+  catch(e){sMsg(e.message.includes('EMAIL_EXISTS')?t('같은 팀 코드에 이미 있는 이름이에요.','That name is already used with this team code.'):failTxt(e.message));}};
+$('sPinB').onclick=async()=>{const pin=$('sPin').value.trim();if(!/^\d{4,12}$/.test(pin))return sMsg(t('비밀번호는 숫자 4~12자리예요.','Password must be 4–12 digits.'));sMsg(t('바꾸는 중…','Saving…'));
+  try{const j=await idt('accounts:update',{idToken:await token(),password:pin+'#wrboard',returnSecureToken:true});tokSet(j);$('sPin').value='';sMsg(t('비밀번호를 바꿨어요.','Password changed.'));}
+  catch(e){sMsg(failTxt(e.message));}};
+async function myPlays(){const j=await fs('POST',':runQuery',{structuredQuery:{from:[{collectionId:'plays'}],where:{fieldFilter:{field:{fieldPath:'uid'},op:'EQUAL',value:{stringValue:ACC.uid}}}}});
+  return (j||[]).filter(x=>x.document).map(x=>x.document.name.split('/').pop());}
+$('sDel').onclick=async()=>{if(!confirm(t('계정과 내가 그린 기록이 모두 지워지고 되돌릴 수 없어요. 탈퇴할까요?','Your account and all your records will be erased. This cannot be undone. Delete?')))return;sMsg(t('지우는 중…','Deleting…'));
+  try{Q={};qSave();for(const id of await myPlays())await fs('DELETE','/plays/'+id);await fs('DELETE','/members/'+ACC.uid);await idt('accounts:delete',{idToken:await token()});
+    try{localStorage.removeItem(TK);}catch(e){}ACC=null;accSave();sMsg('');REC.steps=[];REC.i=-1;recUI();accUI();anaUI();gateUI();}
+  catch(e){sMsg(failTxt(e.message)+t(' (일부만 지워졌을 수 있어요. 다시 누르거나 코치에게 알려 주세요.)',' (Some data may remain. Try again or tell the coach.)'));}};
+function coachLoad(p){let st;try{st=JSON.parse(p.steps);}catch(e){return;}if(!Array.isArray(st)||!st.length)return;
+  VIEWING={name:p.name,title:p.kind==='play'?p.title:p.kind==='trace'?t('그리던 흔적','Draft'):t('정리한 작전','Finished play')};REC.steps=st;recId=null;popClose();recGo(0);viewUI();}
+function viewUI(){$('viewTag').hidden=!VIEWING;if(VIEWING)$('viewTxt').textContent=t(`${VIEWING.name} · ${VIEWING.title} 보는 중`,`Viewing ${VIEWING.name} · ${VIEWING.title}`);}
+function viewEnd(){if(!VIEWING)return;VIEWING=null;viewUI();}
+$('viewX').onclick=viewEnd;
+$('bAcc').onclick=()=>{accUI();popOpen('accPop');};
+$('aIn').onclick=()=>accLogin(false);$('aReg').onclick=()=>accLogin(true);
+$('aOut').onclick=async()=>{await qFlush();ACC=null;CO=null;LASTSYNC='';accSave();REC.steps=[];REC.i=-1;recId=null;viewEnd();recUI();accUI();anaUI();gateUI();};
+$('aCoach').onclick=coachOpen;
+document.querySelectorAll('.langSel').forEach(x=>x.onchange=()=>setLang(x.value));
+i18nApply();accUI();anaUI();gateUI();if(ACC){qFlush();adminCheck();}
 
 /* ---------- 루프 ---------- */
 function loop(){step();recStep();flyStep(S_());if(need){need=false;draw();if(tab==='dir')ui();if(tab==='line'&&(drag||S_().fly))ui();}requestAnimationFrame(loop);}
@@ -1221,7 +1532,7 @@ window.addEventListener('resize',()=>{if(drag){drag=null;cv.classList.remove('dr
 /* ---------- 경기장 전체화면: 되면 진짜 전체화면, 안 되면(아이폰 등) 화면 가득 ---------- */
 const court=$('court');
 function setFull(on){FULL=on;court.classList.toggle('full',on);document.body.classList.toggle('noscroll',on);
-  $('bFull').textContent=on?'✕ 닫기':'⛶ 전체화면';$('bFull').setAttribute('aria-label',on?'전체화면 닫기':'경기장 전체화면');requestAnimationFrame(fit);}
+  $('bFull').textContent=on?t('✕ 닫기','✕ Close'):t('⛶ 전체화면','⛶ Full screen');$('bFull').setAttribute('aria-label',on?t('전체화면 닫기','Close full screen'):t('경기장 전체화면','Full screen court'));requestAnimationFrame(fit);}
 /* 아이패드·폰(터치)은 진짜 전체화면을 쓰지 않음: 사파리는 선수를 아래로 끌면 전체화면이 풀려버림 → 화면 가득(오버레이)만 */
 function dropDrag(){if(drag){drag=null;cv.classList.remove('dragging');need=true;}}
 $('bFull').onclick=async()=>{if(!FULL){dropDrag();setFull(true);if(!TOUCH){try{if(court.requestFullscreen)await court.requestFullscreen();else if(court.webkitRequestFullscreen)court.webkitRequestFullscreen();}catch(e){}}
@@ -1236,12 +1547,12 @@ for(const t of ['gesturestart','gesturechange'])document.addEventListener(t,e=>e
 setFull(true);   /* 한 가지 모드: 늘 화면 가득 (대표 결정 12-08) */
 fit();
 
-draw();ui();recUI();playsUI();loop();
+draw();ui();recUI();playsUI();spdOut();loop();
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{need=true;});
 </script>
 
 <script>
-/* 오프라인 실행: 한 번 열면 체육관에서 인터넷 없이도 열림 (v13) */
+/* 오프라인 실행: 한 번 열면 체육관에서 인터넷 없이도 열림 (v14) */
 if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;
   window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(rg=>{
     /* 앱을 다시 볼 때마다 새 버전 확인 */
