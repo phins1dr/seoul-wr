@@ -128,6 +128,12 @@ canvas.dragging{cursor:grabbing}
 .amsg{margin:0;font-size:13px;color:var(--mute);min-height:1em}
 .cwho{display:flex;flex-wrap:wrap;gap:6px}.cwho button{appearance:none;cursor:pointer;color:var(--fg);min-height:36px}.cwho button.on{background:#5fd3ea;color:#10151c;border-color:transparent}
 details.card summary{cursor:pointer;font-size:13px;font-weight:800;color:var(--mute);letter-spacing:.04em}
+.tactcap{position:absolute;z-index:3;left:50%;transform:translateX(-50%);top:calc(50px + env(safe-area-inset-top,0px));width:min(760px,calc(100% - 24px));background:rgba(12,16,22,.86);color:#fff;border:1px solid rgba(255,216,74,.55);border-radius:12px;padding:8px 14px;font:600 14px/1.45 var(--f-body);pointer-events:none}
+.tactcap b{display:block;color:#ffd84a;font-weight:800;font-size:12px;margin-bottom:2px}
+.tactcap span{white-space:pre-line}
+.tacttag{font-size:11px;font-weight:700;color:#ffd84a;margin-left:6px}
+@media (max-width:600px) and (orientation:portrait){.tactcap{top:calc(96px + env(safe-area-inset-top,0px));font-size:13px}}
+#tPlays .scn{display:block;width:100%;text-align:left;margin:0 0 6px}
 .viewtag{position:absolute;z-index:3;left:50%;transform:translateX(-50%);top:calc(64px + env(safe-area-inset-top,0px));display:flex;gap:8px;align-items:center;background:rgba(95,211,234,.92);color:#10151c;font:800 14px var(--f-body);padding:6px 8px 6px 14px;border-radius:999px}
 .viewtag[hidden]{display:none}.viewtag button{appearance:none;border:0;background:#10151c;color:#fff;border-radius:999px;width:30px;height:30px;font:800 14px var(--f-body);cursor:pointer}
 .chip{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;font-weight:800;font-size:13px;background:var(--panel2);border:1px solid var(--line)}
@@ -204,6 +210,7 @@ select.nm{padding:0 8px}
     <div class="recbar" id="recbar"><button id="fReset" aria-label="처음 배치로">↺<span class="lbl"> 처음 배치</span></button><span class="gap"></span><button id="fAdd" aria-label="지금 배치를 단계로 저장">＋ 단계</button><button id="fPlay" aria-label="움직임 재생">▶</button><button id="fUndo" aria-label="마지막 단계 빼기">－ 단계</button><b id="fCnt">0단계</b><span class="gap"></span><button id="fMore" aria-haspopup="dialog" aria-label="작전 목록">☰<span class="lbl"> 작전 목록</span></button></div>
     <div class="topr"><div class="viewsw" id="viewsw" role="group" aria-label="보기"><button data-v="full">전체 코트</button><button data-v="wide">키존 확대</button></div><button id="bAcc" aria-haspopup="dialog" hidden>👤 로그인</button><button id="bHelp" aria-haspopup="dialog" aria-label="사용법" hidden>?<span class="lbl"> 사용법</span></button><button id="bSet" aria-haspopup="dialog" aria-expanded="false" aria-label="설정">⚙<span class="lbl"> 설정</span></button></div>
     <div class="rotate" id="rotTip">폰을 가로로 돌리면 코트가 커져요</div>
+    <div class="tactcap" id="tactCap" hidden><b id="tactT"></b><span id="tactN"></span></div>
     <div class="viewtag" id="viewTag" hidden><span id="viewTxt"></span><button id="viewX" aria-label="선수 작전 보기 끝내기">✕</button></div>
         <div class="tbar" id="tbar" role="toolbar" aria-label="표시">
       <span class="grp">공격</span><button data-k="oGap"><i></i>오픈 갭</button><button data-k="oOpen"><i></i>패스 공간</button><button data-k="oCone"><i></i>범퍼 각도</button><button data-k="oPass"><i></i>패스 거리</button>
@@ -217,6 +224,10 @@ select.nm{padding:0 8px}
 
     <div class="pop" id="recPop" hidden role="dialog" aria-modal="true" aria-label="작전 목록"><div class="popin">
     <h3>작전 목록</h3><button class="popx" data-close aria-label="닫기">✕</button>
+    <div class="card" id="cardTact" hidden>
+      <h2>전술 자료 <span class="tacttag">대표님만 보임</span></h2>
+      <div class="plays" id="tPlays"></div>
+    </div>
     <div class="card" id="cardPlays">
       <h2>저장한 작전</h2>
       <div class="row"><input class="nm" id="rName" placeholder="작전 이름 (예: 라인수비 기본)" maxlength="30"><button class="btn sm" id="rSave">저장</button></div>
@@ -238,16 +249,17 @@ select.nm{padding:0 8px}
     <h3 id="accH">👤 로그인</h3><button class="popx" data-close aria-label="닫기">✕</button>
     <label class="fl lang">언어 / Language<select class="nm langSel"><option value="auto">자동 (Auto)</option><option value="ko">한국어</option><option value="en">English</option></select></label>
     <div class="card" id="accForm">
+      <p class="amsg" data-en="You can use the board without logging in (saved on this device only). Log in if your coach asked you to — your plays are then saved and the coach can see them.">로그인 안 해도 보드는 그대로 쓸 수 있어요 (이 기기에만 저장). 코치가 알려 준 선수만 로그인하면, 작전이 저장되고 코치가 볼 수 있어요.</p>
       <label class="fl">팀 코드 (선택)<input class="nm" id="aTeam" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="20" placeholder="없으면 비워 두세요"></label>
       <label class="fl">이름<input class="nm" id="aName" autocomplete="off" maxlength="20" placeholder="이름 (별명도 괜찮아요)"></label>
       <label class="fl">비밀번호 (숫자 4~12자리)<input class="nm" id="aPin" type="password" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="여기에 숫자 4~12자리"></label>
-      <label class="ck"><input type="checkbox" id="aOk"><span data-en="I agree to save my name, team code, the plays I draw, drafts (positions held still for 2–3 seconds while drawing) and my sign-up/last-visit dates. <b>Only the coach (admin)</b> can see them. Deleting my account in Account settings erases my account and records right away.">내 이름·팀 코드, 내가 그린 작전, 그리다 멈춘 모습(그리던 흔적), 가입·최근 접속 날짜를 저장하는 데 동의해요. <b>코치(관리자)만</b> 볼 수 있고, 「계정 설정」에서 탈퇴하면 계정과 기록이 바로 지워져요.</span></label>
+      <label class="ck"><input type="checkbox" id="aOk"><span data-en="I agree to let the board save my name, team code and usage records (plays I draw, visit dates). <b>Only the coach</b> can see them, and they are erased as soon as I delete my account.">작전보드 이용을 위해 이름·팀 코드와 이용 기록(그린 작전, 접속 날짜)을 저장하는 데 동의해요. <b>코치만</b> 볼 수 있고, 탈퇴하면 바로 지워져요.</span></label>
       <div class="row"><button class="btn" id="aIn">들어가기</button><button class="btn" id="aReg">처음 등록</button></div>
       <p class="amsg" id="aMsg"></p>
     </div>
     <div class="card" id="accMe" hidden>
       <h2 id="aWho"></h2>
-      <p class="amsg" data-en="Your plays are saved automatically. Steps saved with ＋ become “Finished plays”; positions held still for 2–3 seconds become “Drafts”. Only the coach sees them. On a shared tablet, log out when you finish.">그린 작전은 자동으로 저장돼요. 「＋ 단계」로 남긴 건 「정리한 작전」, 그리다 2~3초 멈춘 모습은 「그리던 흔적」으로 코치에게 보여요. 같이 쓰는 태블릿이면 다 쓴 뒤 로그아웃해 주세요.</p>
+      <p class="amsg" data-en="Your plays are saved automatically and the coach can see them. On a shared tablet, log out when you finish.">그린 작전은 자동으로 저장되고 코치가 볼 수 있어요. 같이 쓰는 태블릿이면 다 쓴 뒤 로그아웃해 주세요.</p>
       <p class="amsg" id="aSync"></p>
       <div class="row"><button class="btn" id="aCoach" hidden>🛠 관리자</button><button class="btn sm" id="aOut">로그아웃</button></div>
     </div>
@@ -1162,6 +1174,7 @@ function draw(){const s=S_();g.setTransform(1,0,0,1,0,0);g.fillStyle='#0c1016';g
   g.fillText(t('▶ 공격팀 파랑 · 수비팀 레드','▶ Attack: Blue · Defense: Red'),0,15.75);
   g.textAlign='right';g.fillStyle='rgba(255,255,255,.65)';g.fillText(tab==='line'?'':t('공격방향 · 슬라이드 ','Attack · slide ')+(s.cur+1)+(s.dirty?t(' (옮김)',' (moved)'):''),28,-0.75);
   // 날아간 패스 거리 (체크박스)
+  {const cs=TACTON&&!REC.anim&&REC.steps[REC.i];if(cs&&cs.zones)for(const z of cs.zones){g.save();g.fillStyle='rgba(120,220,140,.30)';g.strokeStyle='rgba(120,220,140,.85)';g.lineWidth=0.06;g.beginPath();g.arc(z.x,z.y,z.r,0,Math.PI*2);g.fill();g.stroke();g.restore();}}
   if($('oPass').checked&&s.lastPass&&!s.fly&&s.lastPass.end){const a=s.lastPass.from,b=s.lastPass.end,dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy);
     if(L>0.8){const ux=dx/L,uy=dy/L,ex=b.x-ux*0.45,ey=b.y-uy*0.45;g.save();g.strokeStyle='rgba(255,255,255,.9)';g.fillStyle='rgba(255,255,255,.9)';g.lineWidth=0.07;g.setLineDash([0.28,0.18]);
       g.beginPath();g.moveTo(a.x,a.y);g.lineTo(ex,ey);g.stroke();g.setLineDash([]);g.beginPath();g.moveTo(ex+ux*0.05,ey+uy*0.05);g.lineTo(ex-ux*0.5-uy*0.3,ey-uy*0.5+ux*0.3);g.lineTo(ex-ux*0.5+uy*0.3,ey-uy*0.5-ux*0.3);g.closePath();g.fill();
@@ -1229,7 +1242,7 @@ function popOpen(id){dropDrag&&dropDrag();document.querySelectorAll('.pop').forE
 function popClose(){const h=document.getElementById('helpPop');if(h&&!h.hidden)try{localStorage.setItem('wr-board-help-seen','1');}catch(e){}  /* 사용법은 닫아야 '봤음' (업데이트 새로고침에 안 묻히게) */
   if(typeof mustLogin==='function'&&mustLogin()){popOpen('accPop');return;}document.querySelectorAll('.pop').forEach(x=>x.hidden=true);$('bSet').setAttribute('aria-expanded','false');}
 $('bSet').onclick=()=>$('setPanel').hidden?popOpen('setPanel'):popClose();
-$('fMore').onclick=()=>popOpen('recPop');
+$('fMore').onclick=()=>{tactUI();popOpen('recPop');};
 document.querySelectorAll('.pop').forEach(x=>{x.addEventListener('pointerdown',e=>e.stopPropagation());x.addEventListener('click',e=>{if(e.target===x||e.target.closest('[data-close]'))popClose();});});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.querySelector('.pop:not([hidden])')){popClose();e.stopPropagation();}},true);
 
@@ -1326,7 +1339,7 @@ function recStep(){const R=REC.anim;if(!R)return;const s=S_(),k=Math.min(1,(perf
     s.ball=src?{x:src.x+(tg.x-src.x)*e,y:src.y+(tg.y-src.y)*e}:null;}
   need=true;
   if(k>=1){REC.anim=null;REC.i++;applyStep(R.B,R.A);ui();recUI();if(REC.play)REC.wait=setTimeout(recNext,600/(+$('oSpd').value));}}
-function recUI(){const n=REC.steps.length,cur=REC.anim?REC.i+1:REC.i;
+function recUI(){const n=REC.steps.length,cur=REC.anim?REC.i+1:REC.i;tactCapUI(cur);
   $('rPlay').textContent=REC.play?t('⏸ 멈춤','⏸ Pause'):t('▶ 재생','▶ Play');$('rPlay').classList.toggle('on',REC.play);
   $('fPlay').textContent=REC.play?'⏸':'▶';$('fPlay').classList.toggle('on',REC.play);
   $('fCnt').textContent=n?`${Math.max(0,cur)+1}/${n}`:t('0단계','0');
@@ -1343,12 +1356,23 @@ $('rUndo').onclick=()=>{recStop();REC.steps.pop();REC.i=Math.min(REC.i,REC.steps
 const spdTxt=v=>(LANG==='en'?{0.5:'Very slow',0.75:'Slow',1:'Normal',1.25:'A bit fast',1.5:'Fast',1.75:'Fast',2:'Very fast'}:{0.5:'아주 느리게',0.75:'느리게',1:'보통',1.25:'조금 빠르게',1.5:'빠르게',1.75:'빠르게',2:'아주 빠르게'})[+v]||v+'x';
 bind('oSpd','vSpd',spdTxt);function spdOut(){$('vSpd').textContent=spdTxt($('oSpd').value);}
 /* 이름 붙여 저장: 이 기기 브라우저에만 (안 되면 버튼에 알림) */
+/* 전술 자료: 대표님이 먼저 보고 강의에 쓰는 장면 묶음 (12-08). 관리자(대표)·아티팩트·로컬에서만 보임.
+   파랑 = 공격(오른쪽으로), 레드 = 수비. 장면마다 note(설명), zones(초록 공간). 선수 실명 안 씀 (번호만). */
+const TACT=[{"name":"3.5-1.5-1.5-1.5","src":"노션 「3.5-1.5-1.5-1.5」 (wheelground)","scenes":[{"t":"공격 1 · 1셋 (2번 센터라인 위)","steps":[{"pos":{"B1":{"x":3.8,"y":11.0,"a":0},"B2":{"x":15.7,"y":2.5,"a":0},"B3":{"x":-0.6,"y":6.8,"a":0},"B4":{"x":3.8,"y":9.1,"a":0},"R1":{"x":5.0,"y":12.0,"a":3.1416},"R2":{"x":17.1,"y":2.8,"a":3.1416},"R3":{"x":5.2,"y":10.2,"a":3.1416},"R4":{"x":15.3,"y":4.5,"a":3.1416}},"holder":"B3","ball":null,"note":"1셋 얼라이먼트 · 2번이 센터라인 위쪽\n→ 1번·3번이 나갈 공간(초록)이 넓어요. 3:2로 플레이 가능","zones":[{"x":8.8,"y":5.2,"r":4.3}]},{"pos":{"B1":{"x":8.6,"y":6.0,"a":0},"B2":{"x":15.7,"y":2.5,"a":0},"B3":{"x":-0.6,"y":6.8,"a":0},"B4":{"x":3.8,"y":9.1,"a":0},"R1":{"x":7.2,"y":7.4,"a":3.1416},"R2":{"x":17.1,"y":2.8,"a":3.1416},"R3":{"x":5.2,"y":10.2,"a":3.1416},"R4":{"x":15.3,"y":4.5,"a":3.1416}},"holder":"B1","ball":null,"note":"1번이 넓은 공간으로 나와 인바운드를 받아요 (진출 예시)","zones":[{"x":8.8,"y":5.2,"r":4.3}],"paths":{"B1":[{"x":3.8,"y":11.0},{"x":5.5,"y":8.8},{"x":8.6,"y":6.0}]}}]},{"t":"공격 2 · 1셋 (2번 센터라인 아래)","steps":[{"pos":{"B1":{"x":3.8,"y":10.9,"a":0},"B2":{"x":9.7,"y":2.9,"a":0},"B3":{"x":-0.6,"y":6.8,"a":0},"B4":{"x":3.7,"y":9.0,"a":0},"R1":{"x":5.2,"y":10.9,"a":3.1416},"R2":{"x":11.4,"y":3.0,"a":3.1416},"R3":{"x":9.7,"y":5.3,"a":3.1416},"R4":{"x":5.1,"y":9.0,"a":3.1416}},"holder":"B3","ball":null,"note":"1셋 · 2번이 센터라인 아래쪽\n→ 4:4로 플레이해야 해요. 상대가 1:1에서 우위면 어렵고, 박스별로 + 결과가 나오기 어려워요","zones":[{"x":4.8,"y":3.7,"r":3.3}]}]},{"t":"공격 3 · 인바 체크가 있으면","steps":[{"pos":{"B1":{"x":3.8,"y":10.9,"a":0},"B2":{"x":15.2,"y":2.4,"a":0},"B3":{"x":-0.6,"y":6.8,"a":0},"B4":{"x":4.0,"y":9.1,"a":0},"R1":{"x":5.2,"y":11.1,"a":3.1416},"R2":{"x":17.1,"y":2.4,"a":3.1416},"R3":{"x":5.5,"y":9.1,"a":3.1416},"R4":{"x":1.0,"y":6.7,"a":3.1416}},"holder":"B3","ball":null,"note":"인바 체크가 있으면\n1번 박스에 +를 장담 못 해요 (셋업 멤버와 호흡에 따라 이길 수도). 3명이 다 바닥 아래쪽 → 2번은 1:1로 득점해야 해요"},{"pos":{"B1":{"x":3.8,"y":10.9,"a":0},"B2":{"x":6.4,"y":9.6,"a":0},"B3":{"x":-0.6,"y":6.8,"a":0},"B4":{"x":4.0,"y":9.1,"a":0},"R1":{"x":5.2,"y":11.1,"a":3.1416},"R2":{"x":8.0,"y":8.6,"a":3.1416},"R3":{"x":5.5,"y":9.1,"a":3.1416},"R4":{"x":1.0,"y":6.7,"a":3.1416}},"holder":"B3","ball":null,"note":"2번이 1번에게 픽앤롤을 할 수는 있지만 → 2차 수비라인이 생길 수 있어요","paths":{"B2":[{"x":15.2,"y":2.4},{"x":10.0,"y":6.0},{"x":6.4,"y":9.6}]}}]},{"t":"공격 4 · 2셋 (2번에게 바로 패스)","steps":[{"pos":{"B1":{"x":3.9,"y":11.0,"a":0},"B2":{"x":15.3,"y":2.3,"a":0},"B3":{"x":-0.6,"y":6.8,"a":0},"B4":{"x":17.1,"y":4.4,"a":0},"R1":{"x":18.0,"y":2.8,"a":3.1416},"R2":{"x":5.6,"y":11.1,"a":3.1416},"R3":{"x":3.6,"y":6.5,"a":3.1416},"R4":{"x":4.1,"y":9.2,"a":3.1416}},"holder":"B3","ball":null,"note":"인바 체크 or 바닥 아래 수비 3명이면 → ① 2셋 얼라이먼트"},{"pos":{"B1":{"x":3.9,"y":11.0,"a":0},"B2":{"x":15.3,"y":7.2,"a":0},"B3":{"x":-0.6,"y":6.8,"a":0},"B4":{"x":17.1,"y":4.4,"a":0},"R1":{"x":18.0,"y":2.8,"a":3.1416},"R2":{"x":5.6,"y":11.1,"a":3.1416},"R3":{"x":3.6,"y":6.5,"a":3.1416},"R4":{"x":4.1,"y":9.2,"a":3.1416}},"holder":"B2","ball":null,"note":"2번이 내려오면 바로 롱패스 → 인바운더의 롱패스 장점을 살려요","paths":{"B2":[{"x":15.3,"y":2.3},{"x":15.3,"y":7.2}]}}]},{"t":"공격 5 · 4갈메기","steps":[{"pos":{"B1":{"x":3.9,"y":11.0,"a":0},"B2":{"x":10.7,"y":3.0,"a":0},"B3":{"x":-0.6,"y":6.8,"a":0},"B4":{"x":15.5,"y":13.1,"a":0},"R1":{"x":5.6,"y":11.5,"a":3.1416},"R2":{"x":12.5,"y":2.0,"a":3.1416},"R3":{"x":2.2,"y":8.1,"a":3.1416},"R4":{"x":5.3,"y":9.7,"a":3.1416}},"holder":"B3","ball":null,"note":"② 4갈메기 얼라이먼트 (4번이 멀리 아래쪽에 자리)"},{"pos":{"B1":{"x":3.9,"y":11.0,"a":0},"B2":{"x":8.6,"y":3.0,"a":3.1416},"B3":{"x":-0.6,"y":6.8,"a":0},"B4":{"x":15.5,"y":13.1,"a":0},"R1":{"x":5.6,"y":11.5,"a":3.1416},"R2":{"x":10.2,"y":2.4,"a":3.1416},"R3":{"x":2.2,"y":8.1,"a":3.1416},"R4":{"x":5.3,"y":9.7,"a":3.1416}},"holder":"B3","ball":null,"note":"2번이 수비를 끌고 조금 내려가 줘요 → 반대쪽 공간(초록)이 열려요","zones":[{"x":20.6,"y":7.0,"r":4.6}],"paths":{"B2":[{"x":10.7,"y":3.0},{"x":8.6,"y":3.0}],"R2":[{"x":12.5,"y":2.0},{"x":10.2,"y":2.4}]}}]},{"t":"공격 6 · 2셋 or 4갈메기 정리","steps":[{"pos":{"B1":{"x":3.9,"y":11.0,"a":0},"B2":{"x":15.2,"y":2.3,"a":0},"B3":{"x":-0.6,"y":6.8,"a":0},"B4":{"x":16.3,"y":11.7,"a":0},"R1":{"x":5.6,"y":11.5,"a":3.1416},"R2":{"x":16.9,"y":2.3,"a":3.1416},"R3":{"x":17.8,"y":11.6,"a":3.1416},"R4":{"x":4.0,"y":9.2,"a":3.1416}},"holder":"B3","ball":null,"note":"2셋 or 4갈메기라면 → 수비 2명 이상이 프론트로 갈 수밖에 없어요\n수비가 1명이면 확실한 위치 선정: 2셋을 하거나, 4갈메기 + 2번이 수비를 끌고 내려가기"}]},{"t":"공격 7 · ❌ 1번이 로우 트랩당하면","steps":[{"pos":{"B1":{"x":3.9,"y":11.0,"a":0},"B2":{"x":15.3,"y":2.5,"a":0},"B3":{"x":-0.6,"y":6.8,"a":0},"B4":{"x":15.5,"y":13.1,"a":0},"R1":{"x":7.7,"y":4.7,"a":3.1416},"R2":{"x":15.1,"y":7.5,"a":3.1416},"R3":{"x":5.3,"y":11.1,"a":3.1416},"R4":{"x":3.1,"y":10.2,"a":3.1416}},"holder":"B3","ball":null,"note":"❌ 1번이 로우 트랩(상대 3·4번)에 걸리면\n인바운더는 상대 1번이 지키는 길로 2번에게 롱패스해야 해요"},{"pos":{"B1":{"x":3.9,"y":11.0,"a":0},"B2":{"x":15.3,"y":2.5,"a":0},"B3":{"x":-0.6,"y":6.8,"a":0},"B4":{"x":15.5,"y":13.1,"a":0},"R1":{"x":7.7,"y":4.7,"a":3.1416},"R2":{"x":15.1,"y":7.5,"a":3.1416},"R3":{"x":5.3,"y":11.1,"a":3.1416},"R4":{"x":3.1,"y":10.2,"a":3.1416}},"holder":"B2","ball":null,"note":"롱패스 길에 상대 1번 → 위험"},{"pos":{"B1":{"x":3.9,"y":11.0,"a":0},"B2":{"x":15.3,"y":2.5,"a":0},"B3":{"x":-0.6,"y":6.8,"a":0},"B4":{"x":15.5,"y":13.1,"a":0},"R1":{"x":7.7,"y":4.7,"a":3.1416},"R2":{"x":15.1,"y":7.5,"a":3.1416},"R3":{"x":5.3,"y":11.1,"a":3.1416},"R4":{"x":3.1,"y":10.2,"a":3.1416}},"holder":"B4","ball":null,"note":"2번 → 4번 패스도 상대 2번 사이로 → 팀이 망하는 길. 로우 트랩은 일단 당하면 안 돼요"}]},{"t":"공격 8 · 2셋, 센터라인 아래로 조정","steps":[{"pos":{"B1":{"x":3.9,"y":11.1,"a":0},"B2":{"x":9.5,"y":2.7,"a":0},"B3":{"x":-0.6,"y":6.8,"a":0},"B4":{"x":10.8,"y":9.5,"a":0},"R1":{"x":3.9,"y":6.0,"a":3.1416},"R2":{"x":10.3,"y":6.0,"a":3.1416},"R3":{"x":5.3,"y":11.1,"a":3.1416},"R4":{"x":3.1,"y":10.2,"a":3.1416}},"holder":"B3","ball":null,"note":"2셋이지만 센터라인 아래로 얼라이먼트 조정"},{"pos":{"B1":{"x":3.9,"y":11.1,"a":0},"B2":{"x":12.2,"y":12.3,"a":0},"B3":{"x":-0.6,"y":6.8,"a":0},"B4":{"x":10.4,"y":6.9,"a":-1.4},"R1":{"x":3.9,"y":6.0,"a":3.1416},"R2":{"x":10.3,"y":6.0,"a":3.1416},"R3":{"x":5.3,"y":11.1,"a":3.1416},"R4":{"x":3.1,"y":10.2,"a":3.1416}},"holder":"B2","ball":null,"note":"4번이 상대 2번에게 픽 → 2번은 크게 돌아 달리고, 달리는 공간으로 패스","paths":{"B4":[{"x":10.8,"y":9.5},{"x":10.4,"y":6.9}],"B2":[{"x":9.5,"y":2.7},{"x":6.8,"y":6.2},{"x":7.1,"y":10.5},{"x":12.2,"y":12.3}]}},{"pos":{"B1":{"x":3.9,"y":11.1,"a":0},"B2":{"x":12.2,"y":12.3,"a":0},"B3":{"x":-0.6,"y":6.8,"a":0},"B4":{"x":10.4,"y":6.9,"a":-1.4},"R1":{"x":3.9,"y":6.0,"a":3.1416},"R2":{"x":10.3,"y":6.0,"a":3.1416},"R3":{"x":5.3,"y":11.1,"a":3.1416},"R4":{"x":3.1,"y":10.2,"a":3.1416}},"holder":"B2","ball":null,"note":"1·3번 타이밍이 중요해요\n❌ 1번이 볼 받고 3번에게 리턴패스하면 망해요"}]},{"t":"공격 9 · 4번 먼저 로우픽 → 3번 득점","steps":[{"pos":{"B1":{"x":3.9,"y":11.1,"a":0},"B2":{"x":15.2,"y":2.6,"a":0},"B3":{"x":-0.6,"y":6.8,"a":0},"B4":{"x":19.8,"y":12.7,"a":0},"R1":{"x":4.5,"y":9.3,"a":3.1416},"R2":{"x":14.5,"y":3.8,"a":3.1416},"R3":{"x":5.3,"y":11.1,"a":3.1416},"R4":{"x":21.1,"y":13.1,"a":3.1416}},"holder":"B1","ball":null,"note":"1번이 로우 트랩당하기 전에 4번이 먼저 로우픽!\n갈고리 픽 ❌ → 눌러놓고 있다가 필요하면 공간으로 대시"},{"pos":{"B1":{"x":3.9,"y":11.1,"a":0},"B2":{"x":15.2,"y":2.6,"a":0},"B3":{"x":17.2,"y":7.6,"a":0},"B4":{"x":19.8,"y":12.7,"a":0},"R1":{"x":4.5,"y":9.3,"a":3.1416},"R2":{"x":14.5,"y":3.8,"a":3.1416},"R3":{"x":5.3,"y":11.1,"a":3.1416},"R4":{"x":21.1,"y":13.1,"a":3.1416}},"holder":"B1","ball":null,"note":"2번도 픽할 수 있으면 픽 → 2번·4번 둘 다 픽되면 3번이 들어와요","paths":{"B3":[{"x":-0.6,"y":6.8},{"x":8.0,"y":7.4},{"x":17.2,"y":7.6}]}},{"pos":{"B1":{"x":3.9,"y":11.1,"a":0},"B2":{"x":15.2,"y":2.6,"a":0},"B3":{"x":17.2,"y":7.6,"a":0},"B4":{"x":19.8,"y":12.7,"a":0},"R1":{"x":4.5,"y":9.3,"a":3.1416},"R2":{"x":14.5,"y":3.8,"a":3.1416},"R3":{"x":5.3,"y":11.1,"a":3.1416},"R4":{"x":21.1,"y":13.1,"a":3.1416}},"holder":"B3","ball":null,"note":"3번이 트랩 라인을 안정적으로 넘었을 때 1번이 패스"},{"pos":{"B1":{"x":3.9,"y":11.1,"a":0},"B2":{"x":15.2,"y":2.6,"a":0},"B3":{"x":27.6,"y":7.5,"a":0},"B4":{"x":19.8,"y":12.7,"a":0},"R1":{"x":4.5,"y":9.3,"a":3.1416},"R2":{"x":14.5,"y":3.8,"a":3.1416},"R3":{"x":5.3,"y":11.1,"a":3.1416},"R4":{"x":21.1,"y":13.1,"a":3.1416}},"holder":"B3","ball":null,"note":"3번이 리턴 받아 득점!","paths":{"B3":[{"x":17.2,"y":7.6},{"x":27.6,"y":7.5}]}}]},{"t":"수비 1 · 라인프레스","steps":[{"pos":{"B1":{"x":3.7,"y":3.1,"a":0},"B2":{"x":12.0,"y":7.2,"a":0},"B3":{"x":-0.3,"y":7.0,"a":0},"B4":{"x":3.4,"y":5.0,"a":0},"R1":{"x":6.5,"y":7.0,"a":3.1416},"R2":{"x":6.4,"y":3.3,"a":3.1416},"R3":{"x":13.4,"y":7.2,"a":3.1416},"R4":{"x":6.8,"y":11.1,"a":3.1416}},"holder":"B3","ball":null,"note":"수비 · 라인프레스\n4번까지 최소한의 무빙 속도가 있어서 라인프레스가 최적. 공격 선수 3명 이상을 라인 아래로 두고 프레스"}]},{"t":"수비 2 · 본인 공간 막기","steps":[{"pos":{"B1":{"x":3.7,"y":3.1,"a":0},"B2":{"x":12.0,"y":7.2,"a":0},"B3":{"x":-0.3,"y":7.0,"a":0},"B4":{"x":3.4,"y":5.0,"a":0},"R1":{"x":6.4,"y":3.3,"a":3.1416},"R2":{"x":6.5,"y":7.0,"a":3.1416},"R3":{"x":13.4,"y":7.2,"a":3.1416},"R4":{"x":6.8,"y":11.1,"a":3.1416}},"holder":"B3","ball":null,"note":"본인이 커버하는 공간의 선수를 막아요 (1·2번 자리 바뀜)\n타이밍 수비 → 컨테인하면서 키라인까지 내려오기"}]}]}];
+let TACTON=null;
+const tactOK=()=>!NEED()||/^localhost$|^127\.0\.0\.1$/.test(location.hostname)||!!(ACC&&ACC.coach);
+function tactCapUI(cur){const c=$('tactCap');if(!c)return;const st=TACTON&&REC.steps[Math.max(0,Math.min(cur,REC.steps.length-1))];
+  if(!st||!st.note){c.hidden=true;return;}c.hidden=false;$('tactT').textContent=TACTON.t+'  ·  '+(Math.max(0,cur)+1)+'/'+REC.steps.length;$('tactN').textContent=st.note;}
+function tactUI(){const ok=tactOK();$('cardTact').hidden=!ok;if(!ok)return;const box=$('tPlays');box.innerHTML='';
+  TACT.forEach(T=>{const h=document.createElement('p');h.className='note';h.textContent=T.name+' · '+T.src;box.appendChild(h);
+    T.scenes.forEach(S=>{const b=document.createElement('button');b.className='btn sm scn';b.textContent=S.t+' · '+S.steps.length+'단계';
+      b.onclick=()=>{TACTON=S;REC.steps=clone(S.steps);recId=null;viewEnd();recGo(0);popClose();};box.appendChild(b);});});}
 const PK='wr-board-plays-v1';
 function loadPlays(){try{return JSON.parse(localStorage.getItem(PK)||'[]');}catch(e){return [];}}
 function savePlays(a){try{localStorage.setItem(PK,JSON.stringify(a));return true;}catch(e){return false;}}
 function playsUI(){const a=loadPlays(),box=$('rPlays');box.innerHTML='';
   a.forEach((pl,i)=>{const d=document.createElement('div'),sp=document.createElement('span');sp.textContent=`${pl.name} · ${pl.steps.length}${t('단계',' steps')}`;
-    const bl=document.createElement('button');bl.className='btn sm';bl.textContent=t('불러오기','Load');bl.onclick=()=>{REC.steps=clone(pl.steps);recId=null;viewEnd();recGo(0);};
+    const bl=document.createElement('button');bl.className='btn sm';bl.textContent=t('불러오기','Load');bl.onclick=()=>{TACTON=null;REC.steps=clone(pl.steps);recId=null;viewEnd();recGo(0);};
     const bx=document.createElement('button');bx.className='btn sm';bx.textContent=t('지우기','Delete');
     bx.onclick=()=>{if(bx.dataset.ok){const b=loadPlays();b.splice(i,1);savePlays(b);playsUI();}else{bx.dataset.ok=1;bx.textContent=t('정말?','Sure?');setTimeout(()=>{bx.dataset.ok='';bx.textContent=t('지우기','Delete');},3000);}};
     d.append(sp,bl,bx);box.appendChild(d);});}
@@ -1427,7 +1451,7 @@ function accUI(){const on=fbOn(),ba=$('bAcc');ba.hidden=!on;ba.textContent='👤
     if(document.activeElement!==$('sName'))$('sName').value=ACC.name;if(document.activeElement!==$('sTeam'))$('sTeam').value=ACC.team||'';}
   const n=Object.keys(Q).length;$('aSync').textContent=ACC&&ACC.blocked?t('이 계정은 정지됐어요. 저장되지 않아요.','This account is blocked. Nothing is saved.'):n?t(`올릴 것 ${n}개 대기 중 (인터넷 연결되면 올라가요)`,`${n} waiting to upload (when online)`):LASTSYNC;}
 /* 로그인 필수 (12-08 대표 결정): 웹앱 주소에서 서버가 연결돼 있으면, 로그인 전엔 로그인 창을 못 닫음. 한 번 들어가면 로그아웃 전까지 유지 */
-function mustLogin(){return NEED()&&!ACC;}
+function mustLogin(){return false;} /* 12-18 대표 결정: 로그인은 선택. 안 하면 기기에만 저장, 하면 서버 저장·코치가 봄 */
 function gateUI(){const m=mustLogin();document.querySelector('#accPop .popx').hidden=m;if(m&&$('helpPop').hidden)popOpen('accPop');}
 let LASTSYNC='';function syncMsg(x){LASTSYNC=x;$('aSync').textContent=x;}
 function qPut(id,doc){if(!ACC||VIEWING||ACC.blocked)return;Q[id]=Object.assign({uid:ACC.uid,name:ACC.name,at:Date.now()},doc);qSave();clearTimeout(qPut.t);qPut.t=setTimeout(qFlush,1500);}
@@ -1569,7 +1593,7 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{need=true
 </script>
 
 <script>
-/* 오프라인 실행: 한 번 열면 체육관에서 인터넷 없이도 열림 (v18) */
+/* 오프라인 실행: 한 번 열면 체육관에서 인터넷 없이도 열림 (v19) */
 if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;
   window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(rg=>{
     /* 앱을 다시 볼 때마다 새 버전 확인 */
