@@ -51,6 +51,11 @@ footer a{color:inherit}
 @media (min-width:860px){.step{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:center}.step img{height:100%;aspect-ratio:auto;min-height:260px}.how{padding:22px 26px}}
 @media (prefers-reduced-motion:no-preference){.step{transition:transform .2s}.step:target{transform:scale(1.01);box-shadow:0 0 0 3px var(--gold)}}
 .embed .go,.embed footer a{display:none}
+.cmp{margin:12px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cmp figure{margin:0}.step .cmp img{width:100%;height:auto;min-height:0;aspect-ratio:800/370;object-fit:contain;background:#0c1016;border-radius:8px;display:block}
+.cmp figcaption{font-size:13px;margin-top:4px;text-align:center;color:var(--ink)}
+.cmp .no figcaption{opacity:.75}.cmp .yes figcaption{font-weight:800}
+.cmpnote{font-size:14px;margin:6px 0 0}
 </style>
 </head>
 <body>
@@ -70,6 +75,9 @@ footer a{color:inherit}
         <li data-en="That's it — <b>you can use the board without logging in</b>. Plays you save stay on that device.">이제 <b>로그인 없이 바로 쓸 수 있어요</b>. 저장한 작전은 그 기기에만 남아요.</li>
         <li data-en="<b>If your coach asked you to log in</b>: tap <span class=&quot;k&quot;>👤</span> → enter a <b>name</b> (a nickname is fine) and a <b>password</b> (4–12 digits) → tick the consent box → <span class=&quot;k&quot;>Register</span>. Next time, tap <span class=&quot;k&quot;>Log in</span>."><b>코치가 로그인하라고 한 선수</b>는 <span class="k">👤</span> → <b>이름</b>(별명도 괜찮아요)과 <b>비밀번호</b>(숫자 4~12자리) → 동의 체크 → <span class="k">처음 등록</span>. 다음부터는 <span class="k">들어가기</span>를 눌러요.</li>
       </ol>
+      <div class="cmp"><figure class="no"><img src="full_no.webp" alt="브라우저로 그냥 연 작전보드: 위쪽 주소창과 탭 때문에 코트가 작다" data-alt-en="Board opened in the browser: the address bar and tabs make the court small" width="800" height="370" loading="lazy"><figcaption data-en="Opened in the browser">그냥 링크로 열면</figcaption></figure>
+        <figure class="yes"><img src="full_yes.webp" alt="홈 화면에 추가해서 연 작전보드: 화면 전체가 코트" data-alt-en="Board opened from the home screen: the court fills the screen" width="800" height="370" loading="lazy"><figcaption data-en="Opened from the home screen">홈 화면에 추가해서 열면</figcaption></figure></div>
+      <p class="cmpnote" data-en="Same phone — the court is <b>about 1.5× bigger</b> from the home screen, and the browser bars disappear. It takes 10 seconds, so please add it.">같은 폰인데 홈 화면에서 열면 주소창이 사라지고 코트가 <b>1.5배쯤</b> 커져요. 10초면 되니 꼭 추가해 주세요.</p>
       <p class="tip" data-en="When you log in, your plays are saved and the coach can see them, and you <b>stay logged in until you log out</b>. If the coach turns it on, analysis tools such as pass space and defence line appear too. The app follows your device language; you can switch in ⚙ Settings.">로그인하면 작전이 저장돼 코치가 볼 수 있고, <b>로그아웃하기 전까지 계속 로그인</b>돼 있어요. 코치가 켜 주면 패스 공간·수비 라인 같은 분석 도구도 보여요.</p>
     </div>
   </section>

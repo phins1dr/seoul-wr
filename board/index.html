@@ -1193,7 +1193,10 @@ function draw(){const s=S_();g.setTransform(1,0,0,1,0,0);g.fillStyle='#0c1016';g
     {g.save();g.translate(p.x-0.62,p.y-0.72);g.scale(0.01,0.01);g.font='800 46px "Gothic A1",sans-serif';g.textBaseline='alphabetic';
      const t=id.slice(1),nm=g.measureText(t),as=nm.actualBoundingBoxAscent||33,ds=nm.actualBoundingBoxDescent||0;g.fillText(t,0,(as-ds)/2);g.restore();}   /* 실제 글자 높이로 원 한가운데 (PC·아이패드 같게) */
     if(isSel){const h=handle(p);g.strokeStyle='rgba(255,216,74,.85)';g.lineWidth=0.05;g.beginPath();g.moveTo(p.x,p.y);g.lineTo(h.x,h.y);g.stroke();
-      g.fillStyle='#ffd84a';g.beginPath();g.arc(h.x,h.y,0.4,0,7);g.fill();g.fillStyle='#10151c';g.font='800 0.46px sans-serif';g.fillText('↻',h.x,h.y+0.02);}
+      g.fillStyle='#ffd84a';g.beginPath();g.arc(h.x,h.y,0.4,0,7);g.fill();/* ↻ 글자 대신 직접 그린 화살표 (글꼴 따라 위치가 어긋나지 않게, 12-18) */
+      {const r=0.19,a0=-Math.PI/2+0.55,a1=-Math.PI/2+2*Math.PI-0.45;g.strokeStyle='#10151c';g.lineWidth=0.065;g.lineCap='round';g.beginPath();g.arc(h.x,h.y,r,a0,a1);g.stroke();
+       const ex=h.x+r*Math.cos(a1),ey=h.y+r*Math.sin(a1),tx=-Math.sin(a1),ty=Math.cos(a1),nx=Math.cos(a1),ny=Math.sin(a1),L=0.13,W=0.09;
+       g.fillStyle='#10151c';g.beginPath();g.moveTo(ex+tx*L*0.75,ey+ty*L*0.75);g.lineTo(ex-tx*L*0.35+nx*W,ey-ty*L*0.35+ny*W);g.lineTo(ex-tx*L*0.35-nx*W,ey-ty*L*0.35-ny*W);g.closePath();g.fill();}}
     g.restore();}
   const B=ballXY(s);
   if(B){if(s.ballSel){const pu=0.55+0.12*Math.sin(performance.now()/160);g.strokeStyle='#ffd84a';g.lineWidth=0.09;g.beginPath();g.arc(B.x,B.y,pu,0,7);g.stroke();need=true;
@@ -1565,6 +1568,9 @@ i18nApply();accUI();anaUI();gateUI();if(ACC){qFlush();adminCheck();}
 /* ---------- 루프 ---------- */
 function loop(){step();recStep();flyStep(S_());if(need){need=false;draw();if(tab==='dir')ui();if(tab==='line'&&(drag||S_().fly))ui();}requestAnimationFrame(loop);}
 window.addEventListener('resize',()=>{if(drag){drag=null;cv.classList.remove('dragging');}fit();});
+/* 아이폰 홈 화면 앱은 돌린 직후 옛 높이를 알려줘서 코트가 화면보다 커짐(위 버튼에 벤치 가림, 아래 잘림) → 잠깐 뒤 다시 맞춤 (12-18) */
+{const refit=()=>[120,350,800].forEach(d=>setTimeout(fit,d));window.addEventListener('orientationchange',refit);window.addEventListener('resize',refit);
+ if(window.visualViewport)visualViewport.addEventListener('resize',refit);if(window.ResizeObserver)new ResizeObserver(()=>fit()).observe($('court'));}
 /* ---------- 경기장 전체화면: 되면 진짜 전체화면, 안 되면(아이폰 등) 화면 가득 ---------- */
 const court=$('court');
 function setFull(on){FULL=on;court.classList.toggle('full',on);document.body.classList.toggle('noscroll',on);
@@ -1593,7 +1599,7 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{need=true
 </script>
 
 <script>
-/* 오프라인 실행: 한 번 열면 체육관에서 인터넷 없이도 열림 (v19) */
+/* 오프라인 실행: 한 번 열면 체육관에서 인터넷 없이도 열림 (v20) */
 if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;
   window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(rg=>{
     /* 앱을 다시 볼 때마다 새 버전 확인 */
