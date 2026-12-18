@@ -235,6 +235,7 @@ select.nm{padding:0 8px}
     </div>
     <div class="card" id="cardRec">
       <h2>지금 기록 (단계)</h2>
+      <div class="row"><button class="btn sm" id="rLink">🔗 링크로 보내기</button><span class="note" id="rLinkMsg"></span></div>
       <div class="row"><button class="btn rec" id="rAdd">＋ 지금 배치 저장</button><button class="btn" id="rPlay">▶ 재생</button><button class="btn sm" id="rFirst" aria-label="1단계로">⏮</button><button class="btn sm" id="rUndo">마지막 빼기</button></div>
       <div class="steps" id="rSteps"></div>
       <div class="sl"><label for="oSpd">재생 속도 <output id="vSpd">보통</output></label><input type="range" id="oSpd" min="0.5" max="2" step="0.25" value="1"></div>
@@ -890,7 +891,7 @@ const sysLang=()=>/^ko/i.test(navigator.language||'')?'ko':'en';
 let LANG=LANGP==='auto'?sysLang():LANGP;
 const t=(ko,en)=>LANG==='en'?en:ko;
 let ANA=true;   /* 분석 표시(공격·수비 버튼) 허용 여부: 관리자·권한 받은 선수만 (12-08 대표 결정) */
-const DICT={'작전보드':'Tactics Board','서울 휠체어럭비 · 수업용 (번호만 표시)':'Seoul Wheelchair Rugby · Lesson','휠체어럭비 코트':'Wheelchair rugby court','처음 배치로':'Reset positions',
+const DICT={'🔗 링크로 보내기':'🔗 Send as link','작전보드':'Tactics Board','서울 휠체어럭비 · 수업용 (번호만 표시)':'Seoul Wheelchair Rugby · Lesson','휠체어럭비 코트':'Wheelchair rugby court','처음 배치로':'Reset positions',
 '처음 배치':'Reset','지금 배치를 단계로 저장':'Save positions as a step','＋ 단계':'＋ Step','움직임 재생':'Play moves','마지막 단계 빼기':'Remove last step','－ 단계':'－ Step','0단계':'0 steps',
 '작전 목록':'Plays','보기':'View','전체 코트':'Full court','키존 확대':'Key zone','👤 로그인':'👤 Log in','설정':'Settings','⚙ 설정':'⚙ Settings','사용법':'Guide','📖 사용법':'📖 Guide','언제든 위의 ? 버튼으로 다시 볼 수 있어요':'Tap ? at the top any time to see this again','닫기 ✕':'Close ✕','선수 작전 보기 끝내기':'Stop viewing',
 '표시':'Overlays','공격':'ATTACK','오픈 갭':'Open gap','패스 공간':'Pass space','범퍼 각도':'Bumper angle','패스 거리':'Pass distance','수비':'DEFENSE','수비 라인':'Defense line',
@@ -922,8 +923,9 @@ function setLang(p){LANGP=p;try{localStorage.setItem(LK,p);}catch(e){}LANG=p==='
   for(const f of [ui,recUI,playsUI,accUI,spdOut])try{f();}catch(e){}if(typeof CO!=='undefined'&&CO)try{coachUI();}catch(e){}need=true;}
 const BUMP=0.62;            // 휠체어 중심→범퍼 (엔진 SPACE_R 0.62)
 /* 보기 범위 (m). 확대해도 1칸=1m 그대로라 휠체어·코트 비율은 같이 커짐 */
-const VIEWS={full:[-1.6,29.6,-2.1,16.2],wide:[8.8,29.6,-0.3,15.3]};
-let X0=-1.6,X1=29.6,Y0=-1.4,Y1=16.2,WW=X1-X0,WH=Y1-Y0,VIEW='full';
+const VIEWS={full:[-3.5,31.3,-1.5,15.25],wide:[8.8,31.0,-0.3,16.75]};   /* 12-18: 벤치를 코트 양옆으로 → 위쪽 벤치 줄 몫만큼 코트가 커짐 */
+const YTOP={full:-0.08,wide:-0.08};   /* 이 선 위(코트 밖 여백)는 버튼 줄이 덮어도 됨 (경기 중엔 안 씀, 대표 12-18) */
+let X0=-3.5,X1=31.3,Y0=-1.5,Y1=15.25,WW=X1-X0,WH=Y1-Y0,VIEW='full';
 let LS=1;
 function setView(v){VIEW=v;[X0,X1,Y0,Y1]=VIEWS[v];WW=X1-X0;WH=Y1-Y0;LS=WW/31.2;if(typeof fit==='function'){fit();}
   document.querySelectorAll('#viewsw [data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));}
@@ -931,7 +933,11 @@ const TEAMC={R:'#e23b3b',B:'#3b7fd0'};
 const clone=o=>JSON.parse(JSON.stringify(o));
 const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
 const lerpA=(a,b,t)=>{let d=Math.atan2(Math.sin(b-a),Math.cos(b-a));return a+d*t;};
-const parked=p=>p.y<0.95;   // 슬라이드에서 사이드라인 위에 대기 중인 선수
+const parked=p=>p.y<-0.2||p.y>15.6||p.x<-1.6||p.x>29.3;   // 벤치(코트 양옆 엔드라인 밖, 옛 기록은 사이드라인 위)에 대기 중인 선수
+/* 벤치 자리: 지금 보는 화면 안에 보이게. 전체 코트 = 파랑 왼쪽·빨강 오른쪽, 키존 확대 = 파랑은 아래 사이드라인 밖, 빨강은 오른쪽 엔드라인 밖 (대표 12-18) */
+function benchXY(id){const i=+id.slice(1)-1,b=id[0]==='B',y=3.6+i*2.6;
+  return VIEW==='wide'?(b?{x:11+i*2.3,y:15.95,a:-Math.PI/2}:{x:29.8,y,a:Math.PI}):{x:b?-2.1:30.1,y,a:b?0:Math.PI};}
+function benchFit(s){if(!s||!s.pos)return;for(const id in s.pos){const p=s.pos[id];if(!parked(p))continue;const q=benchXY(id);if(p.x!==q.x||p.y!==q.y){p.x=q.x;p.y=q.y;p.a=q.a;}}}
 
 /* ---------- 장면 만들기 ---------- */
 function mkScenes(list,kind){
@@ -968,9 +974,8 @@ function passTo(s,to,pt){const from=ballXY(s);if(!from)return;s.holder=null;s.ba
   s.fly={from,to,pt,t0:performance.now(),dur:Math.min(900,250+dist*55)};s.lastPass={from,to,pt};need=true;}
 function flyStep(s){if(!s.fly)return;need=true;if(performance.now()-s.fly.t0>=s.fly.dur){const f=s.fly;s.fly=null;
   if(f.to){s.holder=f.to;s.ball=holdXY(s.pos[f.to]);}else{s.ball={x:f.pt.x,y:f.pt.y};s.holder=null;}if(s.lastPass)s.lastPass.end=clone(s.ball);}}
-/* 처음 배치 = 벤치: 파랑은 센터라인 왼쪽, 빨강은 오른쪽 사이드라인 밖에 대기 (끌어서 코트로) */
-{const sc=ST.line.scenes[0],pos={};['B1','B2','B3','B4'].forEach((id,i)=>pos[id]={x:8.2+i*1.55,y:-0.55,a:Math.PI/2});
-  ['R1','R2','R3','R4'].forEach((id,i)=>pos[id]={x:15.2+i*1.55,y:-0.55,a:Math.PI/2});sc.pos=pos;sc.ball={x:14,y:7.5};sc.anch=[];}
+/* 처음 배치 = 벤치: 파랑은 왼쪽, 빨강은 오른쪽 엔드라인 밖에 대기 (끌어서 코트로). 12-18 위쪽 줄에서 양옆으로 옮김 */
+{const sc=ST.line.scenes[0],pos={};['B1','B2','B3','B4','R1','R2','R3','R4'].forEach(id=>pos[id]=benchXY(id));sc.pos=pos;sc.ball={x:14,y:7.5};sc.anch=[];}
 for(const k in ST){const s=ST[k];s.pos=clone(s.scenes[0].pos);s.ball=clone(s.scenes[0].ball);s.anim=null;s.sel=null;s.dirty=false;s.playing=false;s.prev=0;s.fly=null;s.ballSel=false;s.lastPass=null;autoHold(s);}
 let tab='line';
 const S_=()=>ST[tab];
@@ -980,14 +985,17 @@ const cv=$('cv'),g=cv.getContext('2d');let SC=20,DPR=1,need=true;
 const TOUCH=(navigator.maxTouchPoints||0)>0||('ontouchstart' in window);
 let FULL=false;
 function fit(){const box=cv.parentElement;let w=box.clientWidth,h;box.style.paddingBottom=FULL?$('tbar').offsetHeight+'px':'';   /* 버튼줄이 두 줄로 접혀도 코트를 안 가리게 */
-  if(FULL){const cs=getComputedStyle(box),pw=box.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),ph=box.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);
-    w=Math.min(pw,ph*WW/WH);h=w*WH/WW;cv.style.width=w+'px';}
-  else{cv.style.width='';const maxH=Math.max(260,window.innerHeight-(window.innerWidth>=980?175:250));h=w*WH/WW;if(h>maxH)h=maxH;}
+  if(FULL){box.style.paddingTop='0px';   /* 12-18: 코트 밖 위 여백은 버튼 줄 밑으로 들어가도 됨 → 캔버스는 화면 전체, 코트만 버튼 아래로 */
+    const cs=getComputedStyle(box),pw=box.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),ph=box.clientHeight-parseFloat(cs.paddingBottom),br=box.getBoundingClientRect();
+    TOPPX=Math.max(0,...['recbar','viewTag'].map(i=>$(i)).filter(Boolean).concat([...box.querySelectorAll('.topr')]).filter(e=>e.offsetParent&&!e.classList.contains('viewtag')).map(e=>e.getBoundingClientRect().bottom-br.top))+4;
+    w=pw;h=ph;cv.style.width=w+'px';}
+  else{TOPPX=0;cv.style.width='';const maxH=Math.max(260,window.innerHeight-(window.innerWidth>=980?175:250));h=w*WH/WW;if(h>maxH)h=maxH;}
   cv.style.height=h+'px';
   DPR=Math.min(TOUCH?1.5:2.5,window.devicePixelRatio||1);   /* 아이패드·폰은 1.5배까지만 (선명함 거의 같고 그리는 양 절반) */cv.width=Math.round(w*DPR);cv.height=Math.round(h*DPR);
-  SC=Math.min(cv.width/WW,cv.height/WH);need=true;}
+  SC=Math.min(cv.width/WW,cv.height/WH);if(FULL&&TOPPX)SC=Math.min(SC,(cv.height-TOPPX*DPR)/(Y1-YTOP[VIEW]));need=true;}
 let OX=0,OY=0;
-function view(){OX=(cv.width-WW*SC)/2;OY=(cv.height-WH*SC)/2;g.setTransform(SC,0,0,SC,OX-X0*SC,OY-Y0*SC);}
+let TOPPX=0;
+function view(){OX=(cv.width-WW*SC)/2;OY=(cv.height-WH*SC)/2;if(FULL&&TOPPX){const nd=TOPPX*DPR-(YTOP[VIEW]-Y0)*SC;OY=Math.min(Math.max(OY,nd),cv.height-WH*SC);}g.setTransform(SC,0,0,SC,OX-X0*SC,OY-Y0*SC);}
 function world(e){const r=cv.getBoundingClientRect();const px=(e.clientX-r.left)*DPR,py=(e.clientY-r.top)*DPR;return {x:X0+(px-OX)/SC,y:Y0+(py-OY)/SC};}
 
 /* ---------- 라인 찾기: 같은 높이(x 차이 ≤ tol)에 선 빨강 2명 이상 ---------- */
@@ -1138,7 +1146,7 @@ function drawGaps(s,pos){const G=gaps(s,pos);if(!G)return;g.save();
 
 /* ---------- 그리기 ---------- */
 const ROLL={};
-function draw(){const s=S_();g.setTransform(1,0,0,1,0,0);g.fillStyle='#0c1016';g.fillRect(0,0,cv.width,cv.height);view();
+function draw(){const s=S_();if(!s.anim&&!drag&&!(typeof REC!=='undefined'&&REC.anim))benchFit(s);g.setTransform(1,0,0,1,0,0);g.fillStyle='#0c1016';g.fillRect(0,0,cv.width,cv.height);view();
   const F=RugbyChairs.floor({x0:X0,y0:Y0,x1:X1,y1:Y1,px:Math.min(110,SC)});g.drawImage(F.canvas,F.x0,F.y0,F.w,F.h);
   RugbyCourt.shade2d(g);
   const pos=s.pos;
@@ -1171,7 +1179,7 @@ function draw(){const s=S_();g.setTransform(1,0,0,1,0,0);g.fillStyle='#0c1016';g
   }
   // 글씨
   g.fillStyle='rgba(255,255,255,.88)';g.font='800 0.6px "Gothic A1",sans-serif';g.textBaseline='middle';g.textAlign='left';
-  g.fillText(t('▶ 공격팀 파랑 · 수비팀 레드','▶ Attack: Blue · Defense: Red'),0,15.75);
+  g.save();g.globalAlpha=0.6;g.font='800 0.5px "Gothic A1",sans-serif';g.fillText(t('▶ 공격팀 파랑 · 수비팀 레드','▶ Attack: Blue · Defense: Red'),0.35,14.62);g.restore();   /* 12-18: 코트 밖 여백이 줄어 코트 안 왼쪽 아래 구석으로 */
   g.textAlign='right';g.fillStyle='rgba(255,255,255,.65)';g.fillText(tab==='line'?'':t('공격방향 · 슬라이드 ','Attack · slide ')+(s.cur+1)+(s.dirty?t(' (옮김)',' (moved)'):''),28,-0.75);
   // 날아간 패스 거리 (체크박스)
   {const cs=TACTON&&!REC.anim&&REC.steps[REC.i];if(cs&&cs.zones)for(const z of cs.zones){g.save();g.fillStyle='rgba(120,220,140,.30)';g.strokeStyle='rgba(120,220,140,.85)';g.lineWidth=0.06;g.beginPath();g.arc(z.x,z.y,z.r,0,Math.PI*2);g.fill();g.stroke();g.restore();}}
@@ -1201,7 +1209,9 @@ function draw(){const s=S_();g.setTransform(1,0,0,1,0,0);g.fillStyle='#0c1016';g
   const B=ballXY(s);
   if(B){if(s.ballSel){const pu=0.55+0.12*Math.sin(performance.now()/160);g.strokeStyle='#ffd84a';g.lineWidth=0.09;g.beginPath();g.arc(B.x,B.y,pu,0,7);g.stroke();need=true;
       g.save();g.font=`800 ${0.6*LS}px "Gothic A1",sans-serif`;g.textAlign='center';g.textBaseline='middle';const PRm=+$('oP').value,oc=openCircles(s.pos).filter(c=>Math.hypot(c.x-B.x,c.y-B.y)-c.r<=PRm),msg=ANA?t(`패스 거리 안 패스 공간 ${oc.length}곳 · 받을 선수나 빈 곳을 누르세요`,`${oc.length} pass spaces in range · tap a teammate or an empty spot`):t('받을 선수나 빈 곳을 누르세요','Tap a teammate or an empty spot');const tw=g.measureText(msg).width+0.8;
-      const mx=(X0+X1)/2,my=Math.min(15.3,Y1-0.95*LS);g.fillStyle='rgba(255,216,74,.95)';g.fillRect(mx-tw/2,my,tw,0.8*LS);g.fillStyle='#10151c';g.fillText(msg,mx,my+0.41*LS);g.restore();}
+      const mx=(X0+X1)/2,bh=0.8*LS,my=Y1-bh-0.08;g.fillStyle='rgba(255,216,74,.95)';g.fillRect(mx-tw/2,my,tw,bh);g.fillStyle='#10151c';
+      /* 실제 글자 높이로 상자 한가운데 (아이폰에서 글자가 위로 뜨던 것 12-18) */
+      {g.translate(mx,my+bh/2);g.scale(0.01,0.01);g.font=`800 ${60*LS}px "Gothic A1",sans-serif`;g.textBaseline='alphabetic';const m=g.measureText(msg),as=m.actualBoundingBoxAscent||44*LS,ds=m.actualBoundingBoxDescent||8*LS;g.fillText(msg,0,(as-ds)/2);}g.restore();}
     g.fillStyle='#fff';g.beginPath();g.arc(B.x,B.y,0.27,0,7);g.fill();g.strokeStyle='#ff6a1a';g.lineWidth=0.09;g.stroke();}
 }
 const handle=p=>({x:p.x+Math.cos(p.a)*2.0,y:p.y+Math.sin(p.a)*2.0});
@@ -1280,7 +1290,7 @@ cv.addEventListener('pointermove',e=>{if(!drag)return;const s=S_(),w=world(e);
   if(drag.mode==='rot'){const p=s.pos[drag.id];p.a=Math.atan2(w.y-p.y,w.x-p.x);}
   else if(drag.mode==='ball'){if(!drag.moved&&Math.hypot(w.x-drag.sx,w.y-drag.sy)<0.3)return;drag.moved=true;s.holder=null;s.lastPass=null;
     s.ball={x:Math.max(-1.2,Math.min(29.2,w.x+drag.dx)),y:Math.max(-1.2,Math.min(16.2,w.y+drag.dy))};}
-  else{const p=s.pos[drag.id],nx=w.x+drag.dx,ny=w.y+drag.dy;if(Math.hypot(nx-p.x,ny-p.y)>6)return;p.x=Math.max(Math.max(-1,X0+1.1),Math.min(Math.min(29,X1-0.6),nx));p.y=Math.max(Math.max(-1,Y0+1.1),Math.min(Math.min(16,Y1-0.4),ny));
+  else{const p=s.pos[drag.id],nx=w.x+drag.dx,ny=w.y+drag.dy;if(Math.hypot(nx-p.x,ny-p.y)>6)return;p.x=Math.max(X0+0.8,Math.min(X1-0.8,nx));p.y=Math.max(Math.max(-1,Y0+1.1),Math.min(Math.min(16,Y1-0.4),ny));
     const T=TRAIL[drag.id]||(TRAIL[drag.id]=[{x:p.x,y:p.y}]),L=T[T.length-1];if(Math.hypot(p.x-L.x,p.y-L.y)>=0.12)T.push({x:+p.x.toFixed(2),y:+p.y.toFixed(2)});}
   s.dirty=true;need=true;});
 const end=()=>{if(drag&&drag.mode==='move')traceArm();if(drag){const s=S_();if(drag.mode==='ball'){if(drag.moved)autoHold(s,1.0);else s.ballSel=true;need=true;}drag=null;cv.classList.remove('dragging');ui();}};
@@ -1566,6 +1576,9 @@ document.querySelectorAll('.langSel').forEach(x=>x.onchange=()=>setLang(x.value)
 i18nApply();accUI();anaUI();gateUI();if(ACC){qFlush();adminCheck();}
 
 /* ---------- 루프 ---------- */
+/* 12-18: 캔버스가 화면 전체라, 보는 범위 밖(코트선·글씨 삐져나옴)은 배경색으로 덮음 */
+{const d0=draw;draw=function(){d0();if(!FULL)return;g.setTransform(1,0,0,1,0,0);g.fillStyle='#0c1016';const x=Math.round(OX),y=Math.round(OY),w=Math.round(WW*SC),h=Math.round(WH*SC);
+  g.fillRect(0,0,cv.width,y);g.fillRect(0,y+h,cv.width,cv.height-y-h);g.fillRect(0,y,x,h);g.fillRect(x+w,y,cv.width-x-w,h);view();};}
 function loop(){step();recStep();flyStep(S_());if(need){need=false;draw();if(tab==='dir')ui();if(tab==='line'&&(drag||S_().fly))ui();}requestAnimationFrame(loop);}
 window.addEventListener('resize',()=>{if(drag){drag=null;cv.classList.remove('dragging');}fit();});
 /* 아이폰 홈 화면 앱은 돌린 직후 옛 높이를 알려줘서 코트가 화면보다 커짐(위 버튼에 벤치 가림, 아래 잘림) → 잠깐 뒤 다시 맞춤 (12-18) */
@@ -1590,16 +1603,34 @@ setFull(true);   /* 한 가지 모드: 늘 화면 가득 (대표 결정 12-08) *
 fit();
 
 draw();ui();recUI();playsUI();spdOut();loop();
+/* ---------- 링크로 보내기 (12-18 대표 결정): 기록한 단계를 링크 안에 압축해 넣음. 서버에 아무것도 안 남음 → 로그인·동의 필요 없음 ---------- */
+const b64u=u=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');};
+const ub64=t=>{const s=atob(t.replace(/-/g,'+').replace(/_/g,'/'));const u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u;};
+const rnd=o=>JSON.parse(JSON.stringify(o,(k,v)=>typeof v==='number'?Math.round(v*100)/100:v));
+async function packPlay(o){const u=new TextEncoder().encode(JSON.stringify(rnd(o)));
+  if(window.CompressionStream){try{const z=new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());return 'z'+b64u(z);}catch(e){}}
+  return 'j'+b64u(u);}
+async function unpackPlay(c){let u=ub64(c.slice(1));if(c[0]==='z')u=new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+  return JSON.parse(new TextDecoder().decode(u));}
+$('rLink').onclick=async()=>{const m=$('rLinkMsg');if(!REC.steps.length){m.textContent=t('먼저 「＋ 단계」로 기록해 주세요','Record steps with ＋ first');return;}
+  const nm=($('rName').value.trim()||(VIEWING&&VIEWING.title)||'').slice(0,30);
+  const url=location.origin+location.pathname+'#p='+await packPlay({v:1,n:nm,s:REC.steps.map(st=>({pos:st.pos,holder:st.holder,ball:st.ball,paths:st.paths}))});
+  try{if(navigator.share){await navigator.share({title:t('작전보드','Tactics Board'),text:nm||t('작전','Play'),url});m.textContent='';return;}}catch(e){if(e&&e.name==='AbortError')return;}
+  try{await navigator.clipboard.writeText(url);m.textContent=t('링크를 복사했어요. 카톡에 붙여 넣으세요','Link copied — paste it in a chat');}catch(e){window.prompt(t('이 링크를 복사하세요','Copy this link'),url);}};
+(async()=>{const h=location.hash;if(!/^#p=/.test(h))return;try{const o=await unpackPlay(h.slice(3));if(!o||!Array.isArray(o.s)||!o.s.length)throw 0;
+  TACTON=null;REC.steps=o.s.slice(0,60);recId=null;VIEWING={name:t('받은 작전','Shared play'),title:o.n||t('링크','link')};popClose();recGo(0);viewUI();}
+  catch(e){alert(t('링크가 잘렸거나 잘못됐어요','This link is broken'));}
+  try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}})();
 /* 사용법: 깃허브 사이트에서만 (board/guide/). 처음 한 번 자동으로 열고, 그 뒤엔 ? 버튼 */
 function helpOpen(){const f=$('helpFr'),u='guide/?lang='+LANG;if(f.dataset.u!==u){f.src=u;f.dataset.u=u;}popOpen('helpPop');}
 if(NEED()){$('bHelp').hidden=false;$('bHelp').onclick=()=>$('helpPop').hidden?helpOpen():popClose();
   let seen=null;try{seen=localStorage.getItem('wr-board-help-seen');}catch(e){}
-  if(!seen)helpOpen();}
+  if(!seen&&!/^#p=/.test(location.hash))helpOpen();}
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{need=true;});
 </script>
 
 <script>
-/* 오프라인 실행: 한 번 열면 체육관에서 인터넷 없이도 열림 (v20) */
+/* 오프라인 실행: 한 번 열면 체육관에서 인터넷 없이도 열림 (v21) */
 if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;
   window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(rg=>{
     /* 앱을 다시 볼 때마다 새 버전 확인 */
