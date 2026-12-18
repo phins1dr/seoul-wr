@@ -101,7 +101,8 @@ canvas.dragging{cursor:grabbing}
 /* 위쪽 띠: 보기 스위치·전체화면·기록 버튼이 코트(선수)를 가리지 않게 코트 위에 따로 */
 .court{padding-top:54px}
 .court.full{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px));padding-top:calc(64px + env(safe-area-inset-top,0px))}
-.court.full .tbar{position:absolute;left:0;right:0;bottom:0;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px));border-top:0;background:rgba(12,16,22,.92)}
+.court.full .tbar{position:absolute;left:0;right:0;bottom:0;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px));border-top:0;background:none;pointer-events:none}
+.court.full .tbar button{pointer-events:auto}.court.full .tbar button:not([aria-pressed="true"]){background:rgba(16,21,28,.82)}.court.full .tbar .grp{color:#fff;text-shadow:0 1px 3px #000,0 0 2px #000}
 .recbar{position:absolute;z-index:3;display:flex;gap:6px;align-items:center;top:calc(10px + env(safe-area-inset-top,0px));left:calc(10px + env(safe-area-inset-left,0px))}
 .recbar .gap{width:6px}
 .recbar button,.topr>button{appearance:none;border:1px solid rgba(255,255,255,.35);background:rgba(12,16,22,.72);color:#fff;font:800 15px var(--f-body);padding:9px 13px;border-radius:10px;min-height:44px;cursor:pointer;white-space:nowrap}
@@ -984,7 +985,7 @@ const S_=()=>ST[tab];
 const cv=$('cv'),g=cv.getContext('2d');let SC=20,DPR=1,need=true;
 const TOUCH=(navigator.maxTouchPoints||0)>0||('ontouchstart' in window);
 let FULL=false;
-function fit(){const box=cv.parentElement;let w=box.clientWidth,h;box.style.paddingBottom=FULL?$('tbar').offsetHeight+'px':'';   /* 버튼줄이 두 줄로 접혀도 코트를 안 가리게 */
+function fit(){const box=cv.parentElement;let w=box.clientWidth,h;box.style.paddingBottom=FULL?'0px':'';BOTPX=FULL?$('tbar').offsetHeight:0;   /* 버튼줄이 두 줄로 접혀도 코트를 안 가리게 */
   if(FULL){box.style.paddingTop='0px';   /* 12-18: 코트 밖 위 여백은 버튼 줄 밑으로 들어가도 됨 → 캔버스는 화면 전체, 코트만 버튼 아래로 */
     const cs=getComputedStyle(box),pw=box.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),ph=box.clientHeight-parseFloat(cs.paddingBottom),br=box.getBoundingClientRect();
     TOPPX=Math.max(0,...['recbar','viewTag'].map(i=>$(i)).filter(Boolean).concat([...box.querySelectorAll('.topr')]).filter(e=>e.offsetParent&&!e.classList.contains('viewtag')).map(e=>e.getBoundingClientRect().bottom-br.top))+4;
@@ -992,10 +993,11 @@ function fit(){const box=cv.parentElement;let w=box.clientWidth,h;box.style.padd
   else{TOPPX=0;cv.style.width='';const maxH=Math.max(260,window.innerHeight-(window.innerWidth>=980?175:250));h=w*WH/WW;if(h>maxH)h=maxH;}
   cv.style.height=h+'px';
   DPR=Math.min(TOUCH?1.5:2.5,window.devicePixelRatio||1);   /* 아이패드·폰은 1.5배까지만 (선명함 거의 같고 그리는 양 절반) */cv.width=Math.round(w*DPR);cv.height=Math.round(h*DPR);
-  SC=Math.min(cv.width/WW,cv.height/WH);if(FULL&&TOPPX)SC=Math.min(SC,(cv.height-TOPPX*DPR)/(Y1-YTOP[VIEW]));need=true;}
+  SC=Math.min(cv.width/WW,cv.height/WH);if(FULL&&TOPPX)SC=Math.min(SC,(cv.height-(TOPPX+BOTPX)*DPR)/(Y1-YTOP[VIEW]));need=true;}
 let OX=0,OY=0;
-let TOPPX=0;
-function view(){OX=(cv.width-WW*SC)/2;OY=(cv.height-WH*SC)/2;if(FULL&&TOPPX){const nd=TOPPX*DPR-(YTOP[VIEW]-Y0)*SC;OY=Math.min(Math.max(OY,nd),cv.height-WH*SC);}g.setTransform(SC,0,0,SC,OX-X0*SC,OY-Y0*SC);}
+let TOPPX=0,BOTPX=0;   /* 위·아래 버튼 줄 높이: 바닥은 그 밑까지, 코트는 그 사이에 */
+function view(){OX=(cv.width-WW*SC)/2;OY=(cv.height-WH*SC)/2;if(FULL&&TOPPX){const top=TOPPX*DPR,free=Math.max(0,cv.height-top-BOTPX*DPR-(Y1-YTOP[VIEW])*SC);OY=top+free/2-(YTOP[VIEW]-Y0)*SC;   /* 12-19: 버튼 아래 남는 공간의 가운데 */
+  }g.setTransform(SC,0,0,SC,OX-X0*SC,OY-Y0*SC);}
 function world(e){const r=cv.getBoundingClientRect();const px=(e.clientX-r.left)*DPR,py=(e.clientY-r.top)*DPR;return {x:X0+(px-OX)/SC,y:Y0+(py-OY)/SC};}
 
 /* ---------- 라인 찾기: 같은 높이(x 차이 ≤ tol)에 선 빨강 2명 이상 ---------- */
@@ -1147,7 +1149,9 @@ function drawGaps(s,pos){const G=gaps(s,pos);if(!G)return;g.save();
 /* ---------- 그리기 ---------- */
 const ROLL={};
 function draw(){const s=S_();if(!s.anim&&!drag&&!(typeof REC!=='undefined'&&REC.anim))benchFit(s);g.setTransform(1,0,0,1,0,0);g.fillStyle='#0c1016';g.fillRect(0,0,cv.width,cv.height);view();
-  const F=RugbyChairs.floor({x0:X0,y0:Y0,x1:X1,y1:Y1,px:Math.min(110,SC)});g.drawImage(F.canvas,F.x0,F.y0,F.w,F.h);
+  /* 12-19 대표: 아래가 잘려 보임 → 나무 바닥을 화면 끝까지 (키존 확대는 위아래만) */
+  const fy0=FULL?Math.floor(Math.min(Y0,Y0-OY/SC)):Y0,fy1=FULL?Math.ceil(Math.max(Y1,Y0+(cv.height-OY)/SC)):Y1,fw=FULL&&VIEW==='full',fx0=fw?Math.floor(Math.min(X0,X0-OX/SC)):X0,fx1=fw?Math.ceil(Math.max(X1,X0+(cv.width-OX)/SC)):X1;   /* 1m 단위로 맞춰 바닥 그림을 다시 쓰게 */
+  const F=RugbyChairs.floor({x0:fx0,y0:fy0,x1:fx1,y1:fy1,px:Math.min(110,SC)});g.drawImage(F.canvas,F.x0,F.y0,F.w,F.h);
   RugbyCourt.shade2d(g);
   const pos=s.pos;
   if(tab==='line'){
@@ -1577,8 +1581,8 @@ i18nApply();accUI();anaUI();gateUI();if(ACC){qFlush();adminCheck();}
 
 /* ---------- 루프 ---------- */
 /* 12-18: 캔버스가 화면 전체라, 보는 범위 밖(코트선·글씨 삐져나옴)은 배경색으로 덮음 */
-{const d0=draw;draw=function(){d0();if(!FULL)return;g.setTransform(1,0,0,1,0,0);g.fillStyle='#0c1016';const x=Math.round(OX),y=Math.round(OY),w=Math.round(WW*SC),h=Math.round(WH*SC);
-  g.fillRect(0,0,cv.width,y);g.fillRect(0,y+h,cv.width,cv.height-y-h);g.fillRect(0,y,x,h);g.fillRect(x+w,y,cv.width-x-w,h);view();};}
+{const d0=draw;draw=function(){d0();if(!FULL||VIEW==='full')return;g.setTransform(1,0,0,1,0,0);g.fillStyle='#0c1016';const x=Math.round(OX),w=Math.round(WW*SC);
+  g.fillRect(0,0,x,cv.height);g.fillRect(x+w,0,cv.width-x-w,cv.height);view();};}
 function loop(){step();recStep();flyStep(S_());if(need){need=false;draw();if(tab==='dir')ui();if(tab==='line'&&(drag||S_().fly))ui();}requestAnimationFrame(loop);}
 window.addEventListener('resize',()=>{if(drag){drag=null;cv.classList.remove('dragging');}fit();});
 /* 아이폰 홈 화면 앱은 돌린 직후 옛 높이를 알려줘서 코트가 화면보다 커짐(위 버튼에 벤치 가림, 아래 잘림) → 잠깐 뒤 다시 맞춤 (12-18) */
@@ -1630,7 +1634,7 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{need=true
 </script>
 
 <script>
-/* 오프라인 실행: 한 번 열면 체육관에서 인터넷 없이도 열림 (v21) */
+/* 오프라인 실행: 한 번 열면 체육관에서 인터넷 없이도 열림 (v22) */
 if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;
   window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(rg=>{
     /* 앱을 다시 볼 때마다 새 버전 확인 */
