@@ -108,13 +108,22 @@ canvas.dragging{cursor:grabbing}
 .recbar button,.topr>button{appearance:none;border:1px solid rgba(255,255,255,.35);background:rgba(12,16,22,.72);color:#fff;font:800 15px var(--f-body);padding:9px 13px;border-radius:10px;min-height:44px;cursor:pointer;white-space:nowrap}
 .recbar button.on{background:var(--green);color:#06120b;border-color:var(--green)}
 .recbar button:disabled{opacity:.45}
+#fSpd{min-width:54px;padding-left:4px;padding-right:4px;text-align:center}
 .recbar b{color:#fff;font:700 14px var(--f-mono);padding:0 4px;min-width:40px;text-align:center}
 .topr{position:absolute;z-index:3;display:flex;gap:8px;align-items:center;top:calc(10px + env(safe-area-inset-top,0px));right:calc(10px + env(safe-area-inset-right,0px))}
 .topr .viewsw{position:static;transform:none}
 #bSet[aria-expanded="true"]{background:#fff;color:#10151c}
 @media (max-width:1000px){.recbar button,.topr>button{font-size:13px;padding:7px 9px;min-height:38px}.recbar{gap:4px}.recbar .gap{width:2px}.court.full .topr .viewsw button{font-size:13px;padding:6px 10px;min-height:34px}}
-.court.sideb .recbar,.court.sideb .topr{flex-wrap:wrap;max-width:290px}.court.sideb .topr{justify-content:flex-end}.court.sideb .gap{display:none}
-@media (max-height:500px){.court.sideb .recbar,.court.sideb .topr{max-width:146px}}
+/* 키존 확대(폰·넓은 PC): 버튼을 전부 오른쪽 코트 밖 바닥에 한 덩어리 조작판으로 (대표 12-19) */
+.court.sideb{--pw:220px}@media (max-height:500px){.court.sideb{--pw:164px}}@media (min-height:501px){.court.sideb .topr>#bAcc{flex:2.2}}
+.court.sideb .lbl,.court.sideb .gap{display:none}
+.court.sideb .topr,.court.sideb .recbar{width:var(--pw);gap:6px}
+.court.sideb .topr{flex-wrap:wrap}.court.sideb .topr .viewsw{width:100%;box-sizing:border-box}
+.court.sideb .topr .viewsw button{flex:1;padding-left:2px;padding-right:2px;white-space:nowrap}.court.sideb .topr>button{flex:1;padding-left:0;padding-right:0;min-width:0}
+.court.sideb .recbar{left:auto;right:calc(10px + env(safe-area-inset-right,0px));display:grid;grid-template-columns:repeat(6,1fr)}
+.court.sideb .recbar button{padding-left:2px;padding-right:2px;min-width:0;grid-column:span 3}
+.court.sideb #fAdd{order:1}.court.sideb #fUndo{order:2}.court.sideb #fPlay{order:3}.court.sideb #fSpd{order:4}
+.court.sideb #fReset{order:5;grid-column:span 2}.court.sideb #fCnt{order:6;grid-column:span 2;min-width:0;padding:0;text-shadow:0 1px 3px #000}.court.sideb #fMore{order:7;grid-column:span 2}
 .tbar button.on{background:var(--green);color:#06120b;border-color:var(--green)}
 .tbar button:disabled{opacity:.45}
 
@@ -178,7 +187,7 @@ select.nm{padding:0 8px}
 /* 폰 (12-08 대표 지적: 버튼 겹침): 글자를 줄이고 아이콘 위주로 */
 #bAcc .lbl{display:inline-block;max-width:6.5em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
 @media (max-width:1400px){#bFs .lbl{display:none}}
-@media (max-width:1100px){.topr{gap:4px}.recbar .gap{width:0}}
+@media (max-width:1100px){.topr{gap:4px}.recbar .gap{width:0}#fReset .lbl{display:none}#fSpd{min-width:42px}}
 @media (max-width:1180px){#bAcc .lbl{display:none}}  /* 아이패드 가로: 이름이 길면 위 버튼이 겹쳐서 👤만 */
 @media (max-width:900px),(max-height:520px){
   .lbl{display:none}
@@ -212,7 +221,7 @@ select.nm{padding:0 8px}
 
 <div class="wrap" id="wrap">
   <div class="court" id="court"><canvas id="cv" aria-label="휠체어럭비 코트"></canvas><button id="bFull" hidden></button>
-    <div class="recbar" id="recbar"><button id="fReset" aria-label="처음 배치로">↺<span class="lbl"> 처음 배치</span></button><span class="gap"></span><button id="fAdd" aria-label="지금 배치를 단계로 저장">＋ 단계</button><button id="fPlay" aria-label="움직임 재생">▶</button><button id="fUndo" aria-label="마지막 단계 빼기">－ 단계</button><b id="fCnt">0단계</b><span class="gap"></span><button id="fMore" aria-haspopup="dialog" aria-label="작전 목록">☰<span class="lbl"> 작전 목록</span></button></div>
+    <div class="recbar" id="recbar"><button id="fReset" aria-label="처음 배치로">↺<span class="lbl"> 처음 배치</span></button><span class="gap"></span><button id="fAdd" aria-label="지금 배치를 단계로 저장">＋ 단계</button><button id="fPlay" aria-label="움직임 재생">▶</button><button id="fSpd">1×</button><button id="fUndo" aria-label="마지막 단계 빼기">－ 단계</button><b id="fCnt">0단계</b><span class="gap"></span><button id="fMore" aria-haspopup="dialog" aria-label="작전 목록">☰<span class="lbl"> 작전 목록</span></button></div>
     <div class="topr"><div class="viewsw" id="viewsw" role="group" aria-label="보기"><button data-v="full">전체 코트</button><button data-v="wide">키존 확대</button></div><button id="bAcc" aria-haspopup="dialog" hidden>👤 로그인</button><button id="bHelp" aria-haspopup="dialog" aria-label="사용법" hidden>?<span class="lbl"> 사용법</span></button><button id="bSet" aria-haspopup="dialog" aria-expanded="false" aria-label="설정">⚙<span class="lbl"> 설정</span></button><button id="bFs" aria-pressed="false" hidden>⛶<span class="lbl" id="bFsL"></span></button></div>
     <div class="rotate" id="rotTip">폰을 가로로 돌리면 코트가 커져요</div>
     <div class="tactcap" id="tactCap" hidden><b id="tactT"></b><span id="tactN"></span></div>
@@ -1004,25 +1013,25 @@ let FULL=false;
 /* 아이패드 홈 화면 앱: 화면 높이가 상태 줄만큼 짧게 잡혀 맨 아래 까만 띠가 남음 → 그만큼 늘림 (버튼·코트는 띠 위에 그대로) */
 function stripH(h){if(!navigator.standalone)return 0;const a=Math.min(screen.width,screen.height),b=Math.max(screen.width,screen.height),land=window.innerWidth>h;
   if(Math.abs(window.innerWidth-(land?b:a))>1)return 0;const d=(land?a:b)-h;return d>0&&d<=60?d:0;}
-let SIDEB=false,SIDEPX=0;
-function fit(){const box=cv.parentElement;box.classList.remove('sideb');box.style.height=box.style.bottom='';const xs=FULL?stripH(box.offsetHeight):0;if(xs){box.style.height=box.offsetHeight+xs+'px';box.style.bottom='auto';}$('tbar').style.bottom=xs?xs+'px':'';
+let SIDEB=false,SIDEPX=0,SIDESAFE=0;
+function fit(){const box=cv.parentElement;box.classList.remove('sideb');$('recbar').style.top='';box.style.height=box.style.bottom='';const xs=FULL?stripH(box.offsetHeight):0;if(xs){box.style.height=box.offsetHeight+xs+'px';box.style.bottom='auto';}$('tbar').style.bottom=xs?xs+'px':'';
   let w=box.clientWidth,h;box.style.paddingBottom=FULL?'0px':'';BOTPX=FULL?$('tbar').offsetHeight+xs:0;   /* 버튼줄이 두 줄로 접혀도 코트를 안 가리게 */
   if(FULL){box.style.paddingTop=box.style.paddingLeft=box.style.paddingRight='0px';   /* 12-19: 폰 카메라 쪽 빈 곳도 바닥으로 씀 (버튼은 그대로 피해 있음) */   /* 12-18: 코트 밖 위 여백은 버튼 줄 밑으로 들어가도 됨 → 캔버스는 화면 전체, 코트만 버튼 아래로 */
     const cs=getComputedStyle(box),pw=box.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),ph=box.clientHeight-parseFloat(cs.paddingBottom),br=box.getBoundingClientRect();
     TOPPX=Math.max(0,...['recbar','viewTag'].map(i=>$(i)).filter(Boolean).concat([...box.querySelectorAll('.topr')]).filter(e=>e.offsetParent&&!e.classList.contains('viewtag')).map(e=>e.getBoundingClientRect().bottom-br.top))+2;
     w=pw;h=ph;pickBench(w,h-TOPPX-BOTPX);
-    /* 키존 확대 + 옆으로 넓은 화면(폰·PC): 버튼을 빈 양옆으로 내리고 코트가 화면 높이를 다 씀 (대표 12-19) */
-    SIDEB=false;if(VIEW==='wide'){const k=Y1-YTOP.wide,s0=Math.min(w/WW,(h-TOPPX-BOTPX)/k);box.classList.add('sideb');
-      const need=Math.max($('recbar').getBoundingClientRect().right-br.left,br.right-box.querySelector('.topr').getBoundingClientRect().left),s1=Math.min((w-2*need)/WW,(h-4-BOTPX)/k);
-      if(s1>s0*1.03){SIDEB=true;SIDEPX=need;TOPPX=3;}else box.classList.remove('sideb');}
+    /* 키존 확대 + 옆으로 넓은 화면(폰·PC): 버튼을 오른쪽 빈 바닥으로 모으고 코트가 화면 높이를 다 씀 (대표 12-19) */
+    SIDEB=false;$('recbar').style.top='';if(VIEW==='wide'&&w/h>1.7){const k=Y1-YTOP.wide,s0=Math.min(w/WW,(h-TOPPX-BOTPX)/k);box.classList.add('sideb');
+      const tr=box.querySelector('.topr').getBoundingClientRect(),safe=Math.max(0,br.right-tr.right-10),need=br.right-tr.left+4,s1=Math.min((w-need-safe)/WW,(h-4-BOTPX)/k);
+      if(s1>s0*1.03){SIDEB=true;SIDEPX=need;SIDESAFE=safe;TOPPX=3;$('recbar').style.top=tr.bottom-br.top+10+'px';}else box.classList.remove('sideb');}
     cv.style.width=w+'px';}
   else{TOPPX=0;cv.style.width='';const maxH=Math.max(260,window.innerHeight-(window.innerWidth>=980?175:250));h=w*WH/WW;if(h>maxH)h=maxH;}
   cv.style.height=h+'px';
   DPR=Math.min(TOUCH?1.5:2.5,window.devicePixelRatio||1);   /* 아이패드·폰은 1.5배까지만 (선명함 거의 같고 그리는 양 절반) */cv.width=Math.round(w*DPR);cv.height=Math.round(h*DPR);
-  SC=Math.min(cv.width/WW,cv.height/WH);if(FULL&&TOPPX)SC=Math.min(SC,(cv.height-(TOPPX+BOTPX)*DPR)/(Y1-YTOP[VIEW]));if(SIDEB&&FULL)SC=Math.min(SC,(cv.width-2*SIDEPX*DPR)/WW);need=true;}
+  SC=Math.min(cv.width/WW,cv.height/WH);if(FULL&&TOPPX)SC=Math.min(SC,(cv.height-(TOPPX+BOTPX)*DPR)/(Y1-YTOP[VIEW]));if(SIDEB&&FULL)SC=Math.min(SC,(cv.width-(SIDEPX+SIDESAFE)*DPR)/WW);need=true;}
 let OX=0,OY=0;
 let TOPPX=0,BOTPX=0;   /* 위·아래 버튼 줄 높이: 바닥은 그 밑까지, 코트는 그 사이에 */
-function view(){const ex=cv.width-WW*SC;OX=ex/2;if(FULL&&VIEW==='wide'&&!SIDEB)OX=Math.max(ex/2,Math.min(ex,5*SC));   /* 남는 폭은 센터라인 뒤를 보여줌 */
+function view(){const ex=cv.width-WW*SC;OX=ex/2;if(FULL&&VIEW==='wide'&&!SIDEB)OX=Math.max(ex/2,Math.min(ex,5*SC));else if(FULL&&SIDEB)OX=ex-SIDEPX*DPR-Math.max(0,Math.min(ex-(SIDEPX+SIDESAFE)*DPR-1.2*SC,3.5*SC));   /* 12-19 대표: 백코트는 안 쓰니 왼쪽으로 밀어 선수와 버튼 사이를 벌림 (센터서클은 보이게, 최대 3.5m) */   /* 남는 폭은 센터라인 뒤를 보여줌 */
   OY=(cv.height-WH*SC)/2;if(FULL&&TOPPX){const top=TOPPX*DPR,free=Math.max(0,cv.height-top-BOTPX*DPR-(Y1-YTOP[VIEW])*SC);OY=top+free/2-(YTOP[VIEW]-Y0)*SC;   /* 12-19: 버튼 아래 남는 공간의 가운데 */
   }g.setTransform(SC,0,0,SC,OX-X0*SC,OY-Y0*SC);}
 function world(e){const r=cv.getBoundingClientRect();const px=(e.clientX-r.left)*DPR,py=(e.clientY-r.top)*DPR;return {x:X0+(px-OX)/SC,y:Y0+(py-OY)/SC};}
@@ -1402,7 +1411,12 @@ $('fReset').onclick=()=>{$('bReset').click();if(VIEW==='wide'){const s=S_();for(
 $('rFirst').onclick=()=>recGo(0);
 $('rUndo').onclick=()=>{recStop();REC.steps.pop();REC.i=Math.min(REC.i,REC.steps.length-1);recUI();if(REC.steps.length)cloudRec(false);};
 const spdTxt=v=>(LANG==='en'?{0.5:'Very slow',0.75:'Slow',1:'Normal',1.25:'A bit fast',1.5:'Fast',1.75:'Fast',2:'Very fast'}:{0.5:'아주 느리게',0.75:'느리게',1:'보통',1.25:'조금 빠르게',1.5:'빠르게',1.75:'빠르게',2:'아주 빠르게'})[+v]||v+'x';
-bind('oSpd','vSpd',spdTxt);function spdOut(){$('vSpd').textContent=spdTxt($('oSpd').value);}
+bind('oSpd','vSpd',spdTxt);function spdOut(){const v=+$('oSpd').value;$('vSpd').textContent=spdTxt(v);$('fSpd').textContent=v+'×';$('fSpd').setAttribute('aria-label',t('재생 속도 ','Playback speed ')+spdTxt(v));}
+/* 12-19 대표: 재생 속도를 ▶ 옆에서 바로. 누를 때마다 1 → 1.5 → 2 → 0.5 → 1, 재생 중이면 그 자리에서 바로 바뀜 */
+let SPD=+$('oSpd').value;
+function spdSet(){const v=+$('oSpd').value,A=REC.anim;if(A&&v!==SPD){const now=performance.now(),k=(now-A.t0)/A.dur;A.dur*=SPD/v;A.t0=now-k*A.dur;}SPD=v;spdOut();}
+$('oSpd').addEventListener('input',spdSet);
+$('fSpd').onclick=()=>{const v=+$('oSpd').value;$('oSpd').value=[0.5,1,1.5,2].find(x=>x>v+0.01)||0.5;spdSet();};
 /* 이름 붙여 저장: 이 기기 브라우저에만 (안 되면 버튼에 알림) */
 /* 전술 자료: 대표님이 먼저 보고 강의에 쓰는 장면 묶음 (12-08). 관리자(대표)·아티팩트·로컬에서만 보임.
    파랑 = 공격(오른쪽으로), 레드 = 수비. 장면마다 note(설명), zones(초록 공간). 선수 실명 안 씀 (번호만). */
@@ -1668,7 +1682,7 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{need=true
 </script>
 
 <script>
-/* 오프라인 실행: 한 번 열면 체육관에서 인터넷 없이도 열림 (v25) */
+/* 오프라인 실행: 한 번 열면 체육관에서 인터넷 없이도 열림 (v26) */
 if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;
   window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(rg=>{
     /* 앱을 다시 볼 때마다 새 버전 확인 */
