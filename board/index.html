@@ -225,6 +225,8 @@ select.nm{padding:0 8px}
   .rotate{display:block;position:absolute;z-index:4;left:50%;transform:translateX(-50%);bottom:calc(64px + env(safe-area-inset-bottom,0px));background:rgba(255,216,74,.95);color:#10151c;font:800 13px var(--f-body);padding:6px 12px;border-radius:999px;white-space:nowrap;pointer-events:none}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+/* 오른쪽 버튼 판일 때 「보는 중」 표시는 판 아래로 (코트를 안 가리게) */
+.court.sideb .viewtag{left:auto;right:calc(8px + env(safe-area-inset-right,0px));top:auto;bottom:calc(8px + env(safe-area-inset-bottom,0px));transform:none;max-width:170px;font-size:11.5px;padding:4px 4px 4px 11px}.court.sideb .viewtag span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.court.sideb .viewtag button{flex:none}
 </style>
 
 <div class="top">
@@ -236,7 +238,7 @@ select.nm{padding:0 8px}
 <div class="wrap" id="wrap">
   <div class="court" id="court"><canvas id="cv" aria-label="휠체어럭비 코트"></canvas><button id="bFull" hidden></button>
     <div class="recbar" id="recbar"><button id="fReset" aria-label="처음 배치로">↺<span class="lbl"> 처음 배치</span></button><span class="gap"></span><button id="fAdd" aria-label="지금 배치를 단계로 저장">＋ 단계</button><button id="fPlay" aria-label="움직임 재생">▶</button><button id="fSpd">1×</button><button id="fUndo" aria-label="마지막 단계 빼기">－ 단계</button><b id="fCnt">0단계</b><span class="gap"></span><button id="fMore" aria-haspopup="dialog" aria-label="작전 목록">☰<span class="lbl"> 작전 목록</span></button></div>
-    <div class="topr"><div class="viewsw" id="viewsw" role="group" aria-label="보기"><button data-v="full">전체 코트</button><button data-v="wide">키존 확대</button></div><button id="bAcc" aria-haspopup="dialog" hidden>👤 로그인</button><button id="bHelp" aria-haspopup="dialog" aria-label="사용법" hidden>?<span class="lbl"> 사용법</span></button><button id="bSet" aria-haspopup="dialog" aria-expanded="false" aria-label="설정">⚙<span class="lbl"> 설정</span></button><button id="bFs" aria-pressed="false" hidden>⛶<span class="lbl" id="bFsL"></span></button></div>
+    <div class="topr"><div class="viewsw" id="viewsw" role="group" aria-label="보기"><button data-v="full">전체</button><button data-v="wide">반코트</button><button data-v="key">키존</button></div><button id="bAcc" aria-haspopup="dialog" hidden>👤 로그인</button><button id="bHelp" aria-haspopup="dialog" aria-label="사용법" hidden>?<span class="lbl"> 사용법</span></button><button id="bSet" aria-haspopup="dialog" aria-expanded="false" aria-label="설정">⚙<span class="lbl"> 설정</span></button><button id="bFs" aria-pressed="false" hidden>⛶<span class="lbl" id="bFsL"></span></button></div>
     <div class="rotate" id="rotTip">폰을 가로로 돌리면 코트가 커져요</div>
     <div class="tactcap" id="tactCap" hidden><b id="tactT"></b><span id="tactN"></span></div>
     <div class="viewtag" id="viewTag" hidden><span id="viewTxt"></span><button id="viewX" aria-label="선수 작전 보기 끝내기">✕</button></div>
@@ -349,7 +351,7 @@ select.nm{padding:0 8px}
       <div class="list" id="openList"></div>
       <p class="note" data-en="Turn on <b>Pass space</b> to always show green circles, recalculated as players move. Areas behind red (blocked from the ball) are removed; tapping the ball shows them even when off. <b>Open gap</b> splits the space in front of the blue ball carrier (toward the try line) by the leading teammates: gaps with no defender are blue, gaps with a defender are grey. Circles are at least 2 m across, biggest first, up to 8. Bumper angles are cut behind red chairs. 2 m · 45° · pass 8 m are unconfirmed values."><b>패스 공간</b> 버튼을 켜면 초록 원이 늘 보이고 선수가 움직일 때마다 다시 계산돼요. 공에서 봤을 때 빨강 뒤쪽(패스가 막히는 곳)은 빼요(꺼도 공을 누르면 떠요). <b>오픈 갭</b>은 공 가진 파랑 앞(트라이라인 쪽)을 앞선 우리 편 사이로 나눠, 수비가 없는 갭은 파랑 음영·있는 갭은 회색으로 보여줘요. 공을 누르면 수비 음영·빨강이 없는 빈 공간에 그 크기만큼 초록 원이 떠요(지름 2m 이상, 큰 것부터 최대 8개). 공격 각도는 빨강 휠체어에 막히면 그 뒤가 지워져요. 2m·45°·패스 8m는 확인 전 값이에요.</p>
     </div>
-    <p class="mk"><span data-en="Tactics Board">작전보드</span> v28 · <span data-en="Made by Taepyeong Company">만든 곳 태평컴퍼니</span><br><span data-en="Contact">문의</span> phins1dr@gmail.com</p>
+    <p class="mk"><span data-en="Tactics Board">작전보드</span> v29 · <span data-en="Made by Taepyeong Company">만든 곳 태평컴퍼니</span><br><span data-en="Contact">문의</span> phins1dr@gmail.com</p>
     </div></div>
   </div>
   </div>
@@ -924,7 +926,7 @@ const t=(ko,en)=>LANG==='en'?en:ko;
 let ANA=true;   /* 분석 표시(공격·수비 버튼) 허용 여부: 관리자·권한 받은 선수만 (12-08 대표 결정) */
 const DICT={'🔗 링크로 보내기':'🔗 Send as link','작전보드':'Tactics Board','서울 휠체어럭비 · 수업용 (번호만 표시)':'Seoul Wheelchair Rugby · Lesson','휠체어럭비 코트':'Wheelchair rugby court','처음 배치로':'Reset positions',
 '처음 배치':'Reset','지금 배치를 단계로 저장':'Save positions as a step','＋ 단계':'＋ Step','움직임 재생':'Play moves','마지막 단계 빼기':'Remove last step','－ 단계':'－ Step','0단계':'0 steps',
-'작전 목록':'Plays','보기':'View','전체 코트':'Full court','키존 확대':'Key zone','👤 로그인':'👤 Log in','설정':'Settings','⚙ 설정':'⚙ Settings','사용법':'Guide','📖 사용법':'📖 Guide','언제든 위의 ? 버튼으로 다시 볼 수 있어요':'Tap ? at the top any time to see this again','닫기 ✕':'Close ✕','선수 작전 보기 끝내기':'Stop viewing',
+'작전 목록':'Plays','보기':'View','전체':'Full','반코트':'Half','키존':'Key','👤 로그인':'👤 Log in','설정':'Settings','⚙ 설정':'⚙ Settings','사용법':'Guide','📖 사용법':'📖 Guide','언제든 위의 ? 버튼으로 다시 볼 수 있어요':'Tap ? at the top any time to see this again','닫기 ✕':'Close ✕','선수 작전 보기 끝내기':'Stop viewing',
 '표시':'Overlays','공격':'ATTACK','오픈 갭':'Open gap','패스 공간':'Pass space','범퍼 각도':'Bumper angle','패스 거리':'Pass distance','수비':'DEFENSE','수비 라인':'Defense line',
 '닫기':'Close','저장한 작전':'Saved plays','작전 이름 (예: 라인수비 기본)':'Play name (e.g. Line defense basic)','저장':'Save','지금 기록 (단계)':'Current recording (steps)',
 '＋ 지금 배치 저장':'＋ Save positions','▶ 재생':'▶ Play','1단계로':'Go to step 1','마지막 빼기':'Remove last','재생 속도':'Speed','보통':'Normal',
@@ -954,8 +956,8 @@ function setLang(p){LANGP=p;try{localStorage.setItem(LK,p);}catch(e){}LANG=p==='
   for(const f of [ui,recUI,playsUI,accUI,spdOut,()=>fsUI()])try{f();}catch(e){}if(typeof CO!=='undefined'&&CO)try{coachUI();}catch(e){}need=true;}
 const BUMP=0.62;            // 휠체어 중심→범퍼 (엔진 SPACE_R 0.62)
 /* 보기 범위 (m). 확대해도 1칸=1m 그대로라 휠체어·코트 비율은 같이 커짐 */
-const VIEWS={full:[-2.75,30.75,-1.5,15.08],wide:[13.2,30.75,-0.3,15.08]};   /* 12-18: 벤치를 코트 양옆으로 → 위쪽 벤치 줄 몫만큼 코트가 커짐 */
-const YTOP={full:-0.06,wide:-0.06};   /* 이 선 위(코트 밖 여백)는 버튼 줄이 덮어도 됨 (경기 중엔 안 씀, 대표 12-18) */
+const VIEWS={full:[-2.75,30.75,-1.5,15.08],wide:[13.2,30.75,-0.3,15.08],key:[16.2,29.1,2.4,12.6]};   /* key = 키에어리어와 그 바로 앞만 크게 (대표·동료 의견 12-19) */   /* 12-18: 벤치를 코트 양옆으로 → 위쪽 벤치 줄 몫만큼 코트가 커짐 */
+const YTOP={full:-0.06,wide:-0.06,key:2.4};   /* 이 선 위(코트 밖 여백)는 버튼 줄이 덮어도 됨 (경기 중엔 안 씀, 대표 12-18) */
 let X0=-2.75,X1=30.75,Y0=-1.5,Y1=15.08,WW=X1-X0,WH=Y1-Y0,VIEW='full';
 let LS=1;
 /* 12-19 대표: 아이패드에서 작아짐 → 전체 코트는 화면 모양을 보고 더 크게 나오는 쪽으로. side = 벤치 코트 양옆(폰·넓은 PC), top = 벤치 코트 위(아이패드) */
@@ -965,10 +967,13 @@ let BL='side';
 function pickBench(w,h){const k=o=>Math.min(w/(o.v[1]-o.v[0]),h/(o.v[3]-o.top)),n=k(BENCH.top)>k(BENCH.side)?'top':'side';
   BL=n;VIEWS.full=BENCH[n].v;YTOP.full=BENCH[n].top;
   if(VIEW==='full'){[X0,X1,Y0,Y1]=VIEWS.full;WW=X1-X0;WH=Y1-Y0;LS=WW/31.2;}}
+const BALL0=v=>v==='key'?{x:19.2,y:7.5}:{x:14,y:7.5};
 function setView(v){
   /* 키존에서 손 안 댄 파랑(센터라인 앞)은 전체 코트로 돌아오면 다시 대기 자리로. 기록 중이면 그대로 */
-  if(v==='full'&&VIEW==='wide'&&typeof REC!=='undefined'&&!REC.steps.length){const s=S_();for(const id in s.pos){const p=s.pos[id],q=benchXY(id);if(id[0]==='B'&&p.x===q.x&&p.y===q.y&&p.a===q.a&&s.holder!==id)p.y=-1;}}
-  VIEW=v;[X0,X1,Y0,Y1]=VIEWS[v];WW=X1-X0;WH=Y1-Y0;LS=WW/31.2;if(typeof fit==='function'){fit();}if(v==='wide'){const s=S_();if(s&&!s.anim&&!(typeof REC!=='undefined'&&REC.anim))benchFit(s);}
+  if(v!==VIEW&&typeof REC!=='undefined'&&!REC.steps.length){const s=S_(),b0=BALL0(VIEW);
+    if(VIEW!=='full')for(const id in s.pos){const p=s.pos[id],q=benchXY(id);if(p.x===q.x&&p.y===q.y&&p.a===q.a&&s.holder!==id)p.y=-1;}
+    if(!s.holder&&!s.fly&&s.ball&&s.ball.x===b0.x&&s.ball.y===b0.y)s.ball=BALL0(v);}   /* 손 안 댄 공도 키존에서는 보이는 자리로 */
+  VIEW=v;[X0,X1,Y0,Y1]=VIEWS[v];WW=X1-X0;WH=Y1-Y0;LS=WW/31.2;if(typeof fit==='function'){fit();}if(v!=='full'){const s=S_();if(s&&!s.anim&&!(typeof REC!=='undefined'&&REC.anim))benchFit(s);}
   document.querySelectorAll('#viewsw [data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));}
 const TEAMC={R:'#e23b3b',B:'#3b7fd0'};
 const clone=o=>JSON.parse(JSON.stringify(o));
@@ -978,7 +983,8 @@ const parked=p=>p.y<-0.2||p.y>15.6||p.x<-1.6||p.x>29.3;   // 벤치(코트 양�
 /* 벤치 자리: 지금 보는 화면 안에 보이게. 전체 코트 = 파랑 왼쪽·빨강 오른쪽, 키존 확대 = 파랑은 센터라인 바로 앞 코트 안, 빨강은 오른쪽 엔드라인 밖 (대표 12-19: 아래 대기 줄을 없애 코트를 크게) */
 const REC_ON=()=>typeof REC!=='undefined'&&REC.steps.length>0;
 function benchXY(id,fresh){const i=+id.slice(1)-1,b=id[0]==='B',y=3.6+i*2.6;
-  if(VIEW==='wide'&&b&&!fresh&&REC_ON())return {x:-1.75,y,a:0};   /* 이미 만든 작전에서 안 쓰는 파랑은 코트에 끌어들이지 않음 */
+  if(VIEW!=='full'&&b&&!fresh&&REC_ON())return {x:-1.75,y,a:0};   /* 이미 만든 작전에서 안 쓰는 파랑은 코트에 끌어들이지 않음 */
+  if(VIEW==='key')return b?{x:17.4,y,a:0}:REC_ON()&&!fresh?{x:29.7,y,a:Math.PI}:{x:25.2,y,a:Math.PI};   /* 빨강도 키에어리어 바로 앞 코트 안에 → 옆 여백 없이 크게 */
   return VIEW==='wide'?(b?{x:15.4,y,a:0}:{x:29.7,y,a:Math.PI}):BL==='top'?{x:(b?2.6:17)+i*2.8,y:-1.35,a:Math.PI/2}:{x:b?-1.75:29.75,y,a:b?0:Math.PI};}
 function benchFit(s){if(!s||!s.pos)return;for(const id in s.pos){const p=s.pos[id];if(!parked(p))continue;const q=benchXY(id);if(p.x!==q.x||p.y!==q.y){p.x=q.x;p.y=q.y;p.a=q.a;}}}
 
@@ -1038,9 +1044,10 @@ function fit(){const box=cv.parentElement;box.classList.remove('sideb');$('recba
     TOPPX=Math.max(0,...['recbar','viewTag'].map(i=>$(i)).filter(Boolean).concat([...box.querySelectorAll('.topr')]).filter(e=>e.offsetParent&&!e.classList.contains('viewtag')).map(e=>e.getBoundingClientRect().bottom-br.top))+2;
     w=pw;h=ph;pickBench(w,h-TOPPX-BOTPX);
     /* 키존 확대 + 옆으로 넓은 화면(폰·PC): 버튼을 오른쪽 빈 바닥으로 모으고 코트가 화면 높이를 다 씀 (대표 12-19) */
-    SIDEB=false;$('recbar').style.top='';if(VIEW==='wide'&&w/h>1.7){const k=Y1-YTOP.wide,s0=Math.min(w/WW,(h-TOPPX-BOTPX)/k);box.classList.add('sideb');
+    SIDEB=false;$('recbar').style.top='';if(VIEW!=='full'&&w/h>1.7){const k=Y1-YTOP[VIEW],s0=Math.min(w/WW,(h-TOPPX-BOTPX)/k);box.classList.add('sideb');
       const tr=box.querySelector('.topr').getBoundingClientRect(),safe=Math.max(0,br.right-tr.right-10),need=br.right-tr.left+4,s1=Math.min((w-need-safe)/WW,(h-4-BOTPX)/k);
       if(s1>s0*1.03){SIDEB=true;SIDEPX=need;SIDESAFE=safe;TOPPX=3;$('recbar').style.top=tr.bottom-br.top+10+'px';}else box.classList.remove('sideb');}
+    {const vt=$('viewTag');if(vt&&!vt.hidden&&!SIDEB&&VIEW==='key')TOPPX=Math.max(TOPPX,vt.getBoundingClientRect().bottom-br.top+4);}
     cv.style.width=w+'px';}
   else{TOPPX=0;cv.style.width='';const maxH=Math.max(260,window.innerHeight-(window.innerWidth>=980?175:250));h=w*WH/WW;if(h>maxH)h=maxH;}
   cv.style.height=h+'px';
@@ -1048,7 +1055,7 @@ function fit(){const box=cv.parentElement;box.classList.remove('sideb');$('recba
   SC=Math.min(cv.width/WW,cv.height/WH);if(FULL&&TOPPX)SC=Math.min(SC,(cv.height-(TOPPX+BOTPX)*DPR)/(Y1-YTOP[VIEW]));if(SIDEB&&FULL)SC=Math.min(SC,(cv.width-(SIDEPX+SIDESAFE)*DPR)/WW);need=true;}
 let OX=0,OY=0;
 let TOPPX=0,BOTPX=0;   /* 위·아래 버튼 줄 높이: 바닥은 그 밑까지, 코트는 그 사이에 */
-function view(){const ex=cv.width-WW*SC;OX=ex/2;if(FULL&&VIEW==='wide'&&!SIDEB)OX=Math.max(ex/2,Math.min(ex,5*SC));else if(FULL&&SIDEB)OX=ex-SIDEPX*DPR-Math.max(0,Math.min(ex-(SIDEPX+SIDESAFE)*DPR-1.2*SC,3.5*SC));   /* 12-19 대표: 백코트는 안 쓰니 왼쪽으로 밀어 선수와 버튼 사이를 벌림 (센터서클은 보이게, 최대 3.5m) */   /* 남는 폭은 센터라인 뒤를 보여줌 */
+function view(){const ex=cv.width-WW*SC;OX=ex/2;if(FULL&&VIEW!=='full'&&!SIDEB)OX=Math.max(ex/2,Math.min(ex,5*SC));else if(FULL&&SIDEB)OX=ex-SIDEPX*DPR-Math.max(0,Math.min(ex-(SIDEPX+SIDESAFE)*DPR-1.2*SC,3.5*SC));   /* 12-19 대표: 백코트는 안 쓰니 왼쪽으로 밀어 선수와 버튼 사이를 벌림 (센터서클은 보이게, 최대 3.5m) */   /* 남는 폭은 센터라인 뒤를 보여줌 */
   OY=(cv.height-WH*SC)/2;if(FULL&&TOPPX){const top=TOPPX*DPR,free=Math.max(0,cv.height-top-BOTPX*DPR-(Y1-YTOP[VIEW])*SC);OY=top+free/2-(YTOP[VIEW]-Y0)*SC;   /* 12-19: 버튼 아래 남는 공간의 가운데 */
   }g.setTransform(SC,0,0,SC,OX-X0*SC,OY-Y0*SC);}
 function world(e){const r=cv.getBoundingClientRect();const px=(e.clientX-r.left)*DPR,py=(e.clientY-r.top)*DPR;return {x:X0+(px-OX)/SC,y:Y0+(py-OY)/SC};}
@@ -1236,7 +1243,7 @@ function draw(){const s=S_();if(!s.anim&&!drag&&!(typeof REC!=='undefined'&&REC.
   }
   // 글씨
   g.fillStyle='rgba(255,255,255,.88)';g.font='800 0.6px "Gothic A1",sans-serif';g.textBaseline='middle';g.textAlign='left';
-  g.save();g.globalAlpha=0.6;g.font='800 0.5px "Gothic A1",sans-serif';g.fillText(t('▶ 공격팀 파랑 · 수비팀 레드','▶ Attack: Blue · Defense: Red'),VIEW==='wide'?14.3:0.35,14.62);g.restore();   /* 12-18: 코트 밖 여백이 줄어 코트 안 왼쪽 아래 구석으로 */
+  g.save();if(VIEW!=='key'||visY(1)>14.9){g.globalAlpha=0.6;g.font='800 0.5px "Gothic A1",sans-serif';g.fillText(t('▶ 공격팀 파랑 · 수비팀 레드','▶ Attack: Blue · Defense: Red'),VIEW==='full'?0.35:Math.max(14.3,vis(0)+0.4),14.62);}g.restore();   /* 12-18: 코트 밖 여백이 줄어 코트 안 왼쪽 아래 구석으로 */
   g.textAlign='right';g.fillStyle='rgba(255,255,255,.65)';g.fillText(tab==='line'?'':t('공격방향 · 슬라이드 ','Attack · slide ')+(s.cur+1)+(s.dirty?t(' (옮김)',' (moved)'):''),28,-0.75);
   // 날아간 패스 거리 (체크박스)
   {const cs=TACTON&&!REC.anim&&REC.steps[REC.i];if(cs&&cs.zones)for(const z of cs.zones){g.save();g.fillStyle='rgba(120,220,140,.30)';g.strokeStyle='rgba(120,220,140,.85)';g.lineWidth=0.06;g.beginPath();g.arc(z.x,z.y,z.r,0,Math.PI*2);g.fill();g.stroke();g.restore();}}
@@ -1249,22 +1256,22 @@ function draw(){const s=S_();if(!s.anim&&!drag&&!(typeof REC!=='undefined'&&REC.
   const ids=Object.keys(pos).sort((a,b)=>(a===s.sel)-(b===s.sel));
   for(const id of ids){const p=pos[id],t=id[0],isSel=id===s.sel;g.save();if(parked(p))g.globalAlpha=0.45;
     if(isSel){g.strokeStyle='#ffd84a';g.lineWidth=0.09;g.beginPath();g.arc(p.x,p.y,1.2,0,7);g.stroke();}
-    const bx=parked(p)?p.x-0.62:Math.min(Math.max(p.x-0.62,vis(0)+0.42),vis(1)-0.42),by=p.y-0.72;
+    const {x:bx,y:by,k:BK}=badgeXY(p);
     const L=RugbyChairs.look({type:(+id.slice(1)<=2)?'A':'D',color:TEAMC[t],num:id.slice(1)});   /* 팀마다 1·2번 공격형, 3·4번 수비형 */
     RugbyChairs.draw(g,L,p.x,p.y,p.a,RugbyChairs.roll(ROLL[tab+id]||(ROLL[tab+id]={}),p.x,p.y,p.a));
     g.strokeStyle=TEAMC[t];g.lineWidth=0.1;g.beginPath();g.moveTo(p.x+Math.cos(p.a)*0.95,p.y+Math.sin(p.a)*0.95);g.lineTo(p.x+Math.cos(p.a)*1.32,p.y+Math.sin(p.a)*1.32);g.stroke();
     // 큰 번호 (수업 중 멀리서도 보이게)
-    g.fillStyle=TEAMC[t];g.beginPath();g.arc(bx,by,0.36,0,7);g.fill();g.strokeStyle='#fff';g.lineWidth=0.05;g.stroke();
+    g.fillStyle=TEAMC[t];g.beginPath();g.arc(bx,by,0.36*BK,0,7);g.fill();g.strokeStyle='#fff';g.lineWidth=0.05;g.stroke();
     g.fillStyle='#fff';g.font='800 0.46px "Gothic A1",sans-serif';g.textAlign='center';
-    {g.save();g.translate(bx,by);g.scale(0.01,0.01);g.font='800 46px "Gothic A1",sans-serif';g.textBaseline='alphabetic';
+    {g.save();g.translate(bx,by);g.scale(0.01*BK,0.01*BK);g.font='800 46px "Gothic A1",sans-serif';g.textBaseline='alphabetic';
      const t=id.slice(1),nm=g.measureText(t),as=nm.actualBoundingBoxAscent||33,ds=nm.actualBoundingBoxDescent||0;g.fillText(t,0,(as-ds)/2);g.restore();}   /* 실제 글자 높이로 원 한가운데 (PC·아이패드 같게) */
-    if(isSel){const h=handle(p);g.strokeStyle='rgba(255,216,74,.85)';g.lineWidth=0.05;g.beginPath();g.moveTo(p.x,p.y);g.lineTo(h.x,h.y);g.stroke();
+    if(isSel&&!offScr(p)){const h=handle(p);g.strokeStyle='rgba(255,216,74,.85)';g.lineWidth=0.05;g.beginPath();g.moveTo(p.x,p.y);g.lineTo(h.x,h.y);g.stroke();
       g.fillStyle='#ffd84a';g.beginPath();g.arc(h.x,h.y,0.4,0,7);g.fill();/* ↻ 글자 대신 직접 그린 화살표 (글꼴 따라 위치가 어긋나지 않게, 12-18) */
       {const r=0.19,a0=-Math.PI/2+0.55,a1=-Math.PI/2+2*Math.PI-0.45;g.strokeStyle='#10151c';g.lineWidth=0.065;g.lineCap='round';g.beginPath();g.arc(h.x,h.y,r,a0,a1);g.stroke();
        const ex=h.x+r*Math.cos(a1),ey=h.y+r*Math.sin(a1),tx=-Math.sin(a1),ty=Math.cos(a1),nx=Math.cos(a1),ny=Math.sin(a1),L=0.13,W=0.09;
        g.fillStyle='#10151c';g.beginPath();g.moveTo(ex+tx*L*0.75,ey+ty*L*0.75);g.lineTo(ex-tx*L*0.35+nx*W,ey-ty*L*0.35+ny*W);g.lineTo(ex-tx*L*0.35-nx*W,ey-ty*L*0.35-ny*W);g.closePath();g.fill();}}
     g.restore();}
-  const B=ballXY(s);
+  const B=ballShow(s,ballXY(s));
   if(B){if(s.ballSel){const pu=0.55+0.12*Math.sin(performance.now()/160);g.strokeStyle='#ffd84a';g.lineWidth=0.09;g.beginPath();g.arc(B.x,B.y,pu,0,7);g.stroke();need=true;
       g.save();g.font=`800 ${0.6*LS}px "Gothic A1",sans-serif`;g.textAlign='center';g.textBaseline='middle';const PRm=+$('oP').value,oc=openCircles(s.pos).filter(c=>Math.hypot(c.x-B.x,c.y-B.y)-c.r<=PRm),msg=ANA?t(`패스 거리 안 패스 공간 ${oc.length}곳 · 받을 선수나 빈 곳을 누르세요`,`${oc.length} pass spaces in range · tap a teammate or an empty spot`):t('받을 선수나 빈 곳을 누르세요','Tap a teammate or an empty spot');const tw=g.measureText(msg).width+0.8;
       const mx=(X0+X1)/2,bh=0.8*LS,my=Y1-bh-0.08;g.fillStyle='rgba(255,216,74,.95)';g.fillRect(mx-tw/2,my,tw,bh);g.fillStyle='#10151c';
@@ -1273,7 +1280,18 @@ function draw(){const s=S_();if(!s.anim&&!drag&&!(typeof REC!=='undefined'&&REC.
     g.fillStyle='#fff';g.beginPath();g.arc(B.x,B.y,0.27,0,7);g.fill();g.strokeStyle='#ff6a1a';g.lineWidth=0.09;g.stroke();}
 }
 /* 지금 화면에 실제로 보이는 왼쪽·오른쪽 끝 (m) */
+const visY=k=>!FULL?(k?Y1:Y0):(k?Y0+(cv.height-BOTPX*DPR-OY)/SC:Y0-(OY-TOPPX*DPR)/SC);   /* 위는 버튼 줄 밑부터가 보이는 곳 */
 const vis=k=>!FULL?(k?X1:X0):(k?X0+(cv.width-OX)/SC:X0-OX/SC);
+/* 키존에서 선수를 끌 수 있는 오른쪽 끝: 화면 밖이나 버튼 밑으로 안 들어가게 (12-19 오검수) */
+const keyRight=()=>Math.min(28.6,(SIDEB?X0+(cv.width-SIDEPX*DPR-OX)/SC:vis(1))-0.6);
+/* 번호표 자리·크기: 작은 화면에서도 읽히게 최소 크기(12-19), 화면 밖 선수는 번호만 가장자리에 */
+function badgeXY(p){const k=Math.max(1,Math.min(2,(FULL?(VIEW==='full'?10:11.5):9)*DPR/(0.36*SC))),e=0.42*k,x=p.x-0.62-(k-1)*0.2,y=p.y-0.72-(k-1)*0.2;
+  return parked(p)?{x,y,k}:{x:Math.min(Math.max(x,vis(0)+e),vis(1)-e),y:Math.min(Math.max(y,visY(0)+e),visY(1)-e),k};}
+/* 반코트·키존에서 화면 밖에 있는 선수·공: 가장자리 표시를 잡으면 그 자리로 데려옴 (12-19) */
+const offScr=p=>VIEW!=='full'&&(p.x<vis(0)||p.x>vis(1)||p.y<visY(0)||p.y>visY(1));
+function edgeHit(s,w,skip){let best=null,bd=0.8;for(const id in s.pos){const p=s.pos[id];if(id===skip||parked(p)||!offScr(p))continue;const b=badgeXY(p),d=Math.hypot(b.x-w.x,b.y-w.y);if(d<bd){bd=d;best=id;}}return best;}
+function ballShow(s,B){if(!B||s.fly||REC.anim||!offScr(B))return B;const o={x:Math.min(Math.max(B.x,vis(0)+0.5),vis(1)-0.5),y:Math.min(Math.max(B.y,visY(0)+0.5),visY(1)-0.5),off:true};
+  for(const id in s.pos){const p=s.pos[id];if(parked(p)||!offScr(p))continue;const b=badgeXY(p);if(Math.hypot(b.x-o.x,b.y-o.y)<0.75)o.x=b.x+0.85;}return o;}
 /* 회전 손잡이: 화면 밖으로 나가면 선수 쪽으로 당김 (최소 1.2m) */
 const handle=p=>{const c=Math.cos(p.a),n=Math.sin(p.a);let d=2;if(c>0.01)d=Math.min(d,(vis(1)-0.42-p.x)/c);else if(c<-0.01)d=Math.min(d,(vis(0)+0.42-p.x)/c);d=Math.max(1.2,d);return {x:p.x+c*d,y:p.y+n*d};};
 
@@ -1336,22 +1354,23 @@ bind('oGhost');bind('oCone');bind('oPass');bind('oP','vP',v=>(+v).toFixed(1)+'m'
 let drag=null;
 cv.addEventListener('pointerdown',e=>{clearTimeout(traceT);if(REC.play||REC.anim)recStop();const s=S_(),w=world(e);
   if(s.anim){const a=s.anim;step();s.anim=null;s.cur=a.to;}stopPlay();
-  if(s.sel&&s.pos[s.sel]){const h=handle(s.pos[s.sel]);if(Math.hypot(w.x-h.x,w.y-h.y)<0.75){drag={mode:'rot',id:s.sel};cv.setPointerCapture(e.pointerId);cv.classList.add('dragging');return;}}
-  const B=s.fly?null:ballXY(s);
+  if(s.sel&&s.pos[s.sel]&&!offScr(s.pos[s.sel])){const h=handle(s.pos[s.sel]);if(Math.hypot(w.x-h.x,w.y-h.y)<0.75){drag={mode:'rot',id:s.sel};cv.setPointerCapture(e.pointerId);cv.classList.add('dragging');return;}}
+  const B=s.fly?null:ballShow(s,ballXY(s));
   if(s.ballSel){ // 패스 대기 중: 선수를 누르면 그 선수에게, 공을 다시 누르면 취소, 빈 곳이면 그 자리로
     if(B&&Math.hypot(w.x-B.x,w.y-B.y)<0.6){s.ballSel=false;need=true;return;}
-    let t=null,td=1.1;for(const id in s.pos){if(id===s.holder)continue;const q=s.pos[id],d=Math.hypot(q.x-w.x,q.y-w.y);if(d<td){td=d;t=id;}}
+    let t=null,td=1.1;for(const id in s.pos){if(id===s.holder)continue;const q=s.pos[id],d=Math.hypot(q.x-w.x,q.y-w.y);if(d<td){td=d;t=id;}}if(!t)t=edgeHit(s,w,s.holder);
     if(t)passTo(s,t);else passTo(s,null,{x:Math.max(-1.2,Math.min(29.2,w.x)),y:Math.max(-1.2,Math.min(16.2,w.y))});s.dirty=true;return;}
   let np=99;for(const id in s.pos)np=Math.min(np,Math.hypot(s.pos[id].x-w.x,s.pos[id].y-w.y));
   if(B&&Math.hypot(w.x-B.x,w.y-B.y)<0.6&&Math.hypot(w.x-B.x,w.y-B.y)<np){drag={mode:'ball',sx:w.x,sy:w.y,moved:false,dx:B.x-w.x,dy:B.y-w.y};cv.setPointerCapture(e.pointerId);cv.classList.add('dragging');return;}
   let best=null,bd=1.0;for(const id in s.pos){const p=s.pos[id],d=Math.hypot(p.x-w.x,p.y-w.y);if(d<bd){bd=d;best=id;}}
-  if(best){s.sel=best;const p=s.pos[best];if(!TRAIL[best])TRAIL[best]=[{x:p.x,y:p.y}];drag={mode:'move',id:best,dx:p.x-w.x,dy:p.y-w.y};cv.setPointerCapture(e.pointerId);cv.classList.add('dragging');}
+  const eg=best?null:edgeHit(s,w);if(eg)best=eg;
+  if(best){s.sel=best;const p=s.pos[best];if(!TRAIL[best])TRAIL[best]=[{x:p.x,y:p.y}];drag=eg?{mode:'move',id:best,dx:0,dy:0,edge:true,sx:w.x,sy:w.y}:{mode:'move',id:best,dx:p.x-w.x,dy:p.y-w.y};cv.setPointerCapture(e.pointerId);cv.classList.add('dragging');}
   else s.sel=null;need=true;ui();});
 cv.addEventListener('pointermove',e=>{if(!drag)return;const s=S_(),w=world(e);
   if(drag.mode==='rot'){const p=s.pos[drag.id];p.a=Math.atan2(w.y-p.y,w.x-p.x);}
   else if(drag.mode==='ball'){if(!drag.moved&&Math.hypot(w.x-drag.sx,w.y-drag.sy)<0.3)return;drag.moved=true;s.holder=null;s.lastPass=null;
     s.ball={x:Math.max(-1.2,Math.min(29.2,w.x+drag.dx)),y:Math.max(-1.2,Math.min(16.2,w.y+drag.dy))};}
-  else{const p=s.pos[drag.id],nx=w.x+drag.dx,ny=w.y+drag.dy;if(Math.hypot(nx-p.x,ny-p.y)>6)return;const wasP=parked(p);p.x=Math.max(VIEW==='wide'?Math.max(vis(0)+0.4,-0.6):Math.min(X0+0.4,-0.6),Math.min(Math.max(X1-0.4,28.6),nx));p.y=Math.max(Math.max(-1,Y0+1.1),Math.min(Math.min(16,Y1-0.4),ny));if(wasP&&!parked(p))p.a=drag.id[0]==='B'?0:Math.PI;   /* 벤치에서 코트로 들어오면 자기 공격 방향을 봄 */
+  else{const p=s.pos[drag.id],nx=w.x+drag.dx,ny=w.y+drag.dy;if(drag.edge){if(Math.hypot(w.x-drag.sx,w.y-drag.sy)<0.4)return;drag.edge=false;}else if(Math.hypot(nx-p.x,ny-p.y)>6)return;const wasP=parked(p);p.x=Math.max(VIEW!=='full'?Math.max(vis(0)+0.4,-0.6):Math.min(X0+0.4,-0.6),Math.min(VIEW==='key'?keyRight():Math.max(X1-0.4,28.6),nx));p.y=VIEW==='key'?Math.max(Math.max(-1,visY(0)+0.5),Math.min(Math.min(14.7,visY(1)-0.5),ny)):Math.max(Math.max(-1,Y0+1.1),Math.min(Math.min(16,Y1-0.4),ny));if(wasP&&!parked(p))p.a=drag.id[0]==='B'?0:Math.PI;   /* 벤치에서 코트로 들어오면 자기 공격 방향을 봄 */
     const T=TRAIL[drag.id]||(TRAIL[drag.id]=[{x:p.x,y:p.y}]),L=T[T.length-1];if(Math.hypot(p.x-L.x,p.y-L.y)>=0.12)T.push({x:+p.x.toFixed(2),y:+p.y.toFixed(2)});}
   s.dirty=true;need=true;});
 const end=()=>{if(drag&&drag.mode==='move')traceArm();if(drag){const s=S_();if(drag.mode==='ball'){if(drag.moved)autoHold(s,1.0);else s.ballSel=true;need=true;}drag=null;cv.classList.remove('dragging');ui();}};
@@ -1424,7 +1443,7 @@ function recAdd(){recStop();const s=S_();REC.steps.splice(REC.i+1);REC.steps.pus
   for(const [b,tx] of [[$('rAdd'),t('＋ 지금 배치 저장','＋ Save positions')],[$('fAdd'),t('＋ 단계','＋ Step')]]){b.textContent='✓ '+REC.steps.length+t('단계',' steps');clearTimeout(b._t);b._t=setTimeout(()=>{b.textContent=tx;},700);}}
 function recPlay(){if(REC.play){recStop();return;}if(REC.steps.length<2)return;
   REC.play=true;if(REC.i<0||REC.i>=REC.steps.length-1)REC.i=0;applyStep(REC.steps[REC.i],null);ui();recUI();REC.wait=setTimeout(recNext,500);}
-$('fReset').onclick=()=>{$('bReset').click();if(VIEW==='wide'){const s=S_();for(const id in s.pos)if(id[0]==='B')Object.assign(s.pos[id],benchXY(id,1));need=true;}};$('fUndo').onclick=()=>$('rUndo').click();$('rAdd').onclick=recAdd;$('fAdd').onclick=recAdd;$('rPlay').onclick=recPlay;$('fPlay').onclick=recPlay;
+$('fReset').onclick=()=>{$('bReset').click();if(VIEW!=='full'){const s=S_();for(const id in s.pos)if(id[0]==='B'||VIEW==='key')Object.assign(s.pos[id],benchXY(id,1));if(VIEW==='key'&&!s.holder)s.ball=BALL0('key');need=true;}};$('fUndo').onclick=()=>$('rUndo').click();$('rAdd').onclick=recAdd;$('fAdd').onclick=recAdd;$('rPlay').onclick=recPlay;$('fPlay').onclick=recPlay;
 $('rFirst').onclick=()=>recGo(0);
 $('rUndo').onclick=()=>{recStop();REC.steps.pop();REC.i=Math.min(REC.i,REC.steps.length-1);recUI();if(REC.steps.length)cloudRec(false);};
 const spdTxt=v=>(LANG==='en'?{0.5:'Very slow',0.75:'Slow',1:'Normal',1.25:'A bit fast',1.5:'Fast',1.75:'Fast',2:'Very fast'}:{0.5:'아주 느리게',0.75:'느리게',1:'보통',1.25:'조금 빠르게',1.5:'빠르게',1.75:'빠르게',2:'아주 빠르게'})[+v]||v+'x';
@@ -1630,7 +1649,7 @@ $('sDel').onclick=async()=>{if(!confirm(t('계정과 서버에 저장된 내 기
   catch(e){sMsg(failTxt(e.message)+t(' (일부만 지워졌을 수 있어요. 다시 누르거나 코치에게 알려 주세요.)',' (Some data may remain. Try again or tell the coach.)'));}};
 function coachLoad(p){let st;try{st=JSON.parse(p.steps);}catch(e){return;}if(!Array.isArray(st)||!st.length)return;
   VIEWING={name:p.name,title:p.kind==='play'?p.title:p.kind==='trace'?t('그리던 흔적','Draft'):t('정리한 작전','Finished play')};REC.steps=st;recId=null;popClose();recGo(0);viewUI();}
-function viewUI(){$('viewTag').hidden=!VIEWING;if(VIEWING)$('viewTxt').textContent=t(`${VIEWING.name} · ${VIEWING.title} 보는 중`,`Viewing ${VIEWING.name} · ${VIEWING.title}`);}
+function viewUI(){$('viewTag').hidden=!VIEWING;if(VIEWING)$('viewTxt').textContent=t(`${VIEWING.name} · ${VIEWING.title} 보는 중`,`Viewing ${VIEWING.name} · ${VIEWING.title}`);fit();}
 function viewEnd(){if(!VIEWING)return;VIEWING=null;viewUI();}
 $('viewX').onclick=viewEnd;
 $('bAcc').onclick=()=>{accUI();popOpen('accPop');};
@@ -1698,7 +1717,7 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{need=true
 </script>
 
 <script>
-/* 오프라인 실행: 한 번 열면 체육관에서 인터넷 없이도 열림 (v28) */
+/* 오프라인 실행: 한 번 열면 체육관에서 인터넷 없이도 열림 (v29) */
 if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;
   window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(rg=>{
     /* 앱을 다시 볼 때마다 새 버전 확인 */
