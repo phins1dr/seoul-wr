@@ -1,7 +1,7 @@
 {
   "name": "작전보드 · 휠체어럭비",
   "short_name": "작전보드",
-  "description": "휠체어럭비 수업용 작전보드",
+  "description": "휠체어럭비 작전을 만들어 재생하고, 링크로 보내는 작전보드",
   "lang": "ko",
   "start_url": "./",
   "scope": "./",

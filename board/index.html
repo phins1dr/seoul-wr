@@ -8,7 +8,18 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="작전보드">
-<meta name="description" content="휠체어럭비 수업용 작전보드 (선수는 번호만)">
+<meta name="description" content="휠체어럭비 작전을 만들어 재생하고, 링크로 보내요. 로그인 없이 바로 쓸 수 있어요.">
+<link rel="canonical" href="https://phins1dr.github.io/seoul-wr/board/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="태평컴퍼니">
+<meta property="og:title" content="휠체어럭비 작전보드">
+<meta property="og:description" content="휠체어럭비 작전을 만들어 재생하고, 링크로 보내요. 로그인 없이 바로 쓸 수 있어요.">
+<meta property="og:url" content="https://phins1dr.github.io/seoul-wr/board/">
+<meta property="og:image" content="https://phins1dr.github.io/seoul-wr/board/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="휠체어럭비 작전보드 화면">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
@@ -62,6 +73,9 @@ canvas.dragging{cursor:grabbing}
 .steps{display:flex;gap:6px;flex-wrap:wrap}
 .steps .dot.on{background:var(--gold);border-color:var(--gold);color:#111}
 .plays{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+.priv summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--mute);min-height:32px;display:flex;align-items:center;text-decoration:underline}
+.priv .note{line-height:1.6}
+.mk{margin:2px 0 0;text-align:center;font-size:12px;color:var(--mute)}
 .plays div{display:flex;gap:6px;align-items:center}
 .plays span{flex:1;min-width:0;font-weight:700;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nm{flex:1;min-width:0;min-height:42px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--fg);font:600 16px var(--f-body);padding:0 10px}
@@ -270,6 +284,7 @@ select.nm{padding:0 8px}
       <label class="fl">비밀번호 (숫자 4~12자리)<input class="nm" id="aPin" type="password" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="여기에 숫자 4~12자리"></label>
       <p class="note" data-en="Under 14? Please use the board without logging in.">만 14세 미만은 로그인 없이 써 주세요.</p>
       <label class="ck"><input type="checkbox" id="aOk"><span data-en="I agree to let the board save my name, team code and usage records (plays I draw, visit dates). <b>Only the coach</b> can see them, and they are erased as soon as I delete my account.">작전보드 이용을 위해 이름·팀 코드와 이용 기록(그린 작전, 접속 날짜)을 저장하는 데 동의해요. <b>코치만</b> 볼 수 있고, 탈퇴하면 바로 지워져요.</span></label>
+      <details class="priv"><summary><span data-en="How we handle your information">개인정보 안내</span></summary><p class="note" data-en="<b>Why</b>: to log you in, keep your plays, and let the coach review them.<br><b>What</b>: name (a nickname is fine), team code, plays you draw, join and visit dates. Your password is kept by the login service and even the coach cannot see it.<br><b>How long</b>: until you delete your account. Deleting erases the server records right away.<br><b>Where</b>: Google Firebase. We do not give it to anyone else.<br><b>Your choice</b>: you can refuse. The board works without logging in.<br><b>Change or delete</b>: 👤 → Account settings<br><b>Contact</b>: Taepyeong Company · phins1dr@gmail.com"><b>왜</b>: 로그인, 내 작전 보관, 코치가 작전을 보고 지도하기 위해<br><b>무엇을</b>: 이름(별명 가능), 팀 코드, 그린 작전, 가입·접속 날짜. 비밀번호는 로그인 서비스가 보관하고 코치도 볼 수 없어요.<br><b>언제까지</b>: 탈퇴할 때까지. 탈퇴하면 서버 기록을 바로 지워요.<br><b>어디에</b>: 구글 Firebase에 맡겨 저장해요. 다른 곳에는 주지 않아요.<br><b>거부할 수 있어요</b>: 동의하지 않아도 로그인 없이 보드를 쓸 수 있어요.<br><b>고치기·지우기</b>: 👤 → 계정 설정<br><b>문의</b>: 태평컴퍼니 · phins1dr@gmail.com</p></details>
       <div class="row"><button class="btn" id="aIn">들어가기</button><button class="btn" id="aReg">처음 등록</button></div>
       <p class="amsg" id="aMsg"></p>
       <p class="note" data-en="Forgot your password? Register again with a <b>different name</b> and tell the coach. The coach can move your old records to the new account.">비밀번호를 잊었다면: <b>다른 이름으로</b> 새로 등록한 뒤 코치에게 말하면, 예전 기록을 새 계정으로 옮겨 줘요.</p>
@@ -334,6 +349,7 @@ select.nm{padding:0 8px}
       <div class="list" id="openList"></div>
       <p class="note" data-en="Turn on <b>Pass space</b> to always show green circles, recalculated as players move. Areas behind red (blocked from the ball) are removed; tapping the ball shows them even when off. <b>Open gap</b> splits the space in front of the blue ball carrier (toward the try line) by the leading teammates: gaps with no defender are blue, gaps with a defender are grey. Circles are at least 2 m across, biggest first, up to 8. Bumper angles are cut behind red chairs. 2 m · 45° · pass 8 m are unconfirmed values."><b>패스 공간</b> 버튼을 켜면 초록 원이 늘 보이고 선수가 움직일 때마다 다시 계산돼요. 공에서 봤을 때 빨강 뒤쪽(패스가 막히는 곳)은 빼요(꺼도 공을 누르면 떠요). <b>오픈 갭</b>은 공 가진 파랑 앞(트라이라인 쪽)을 앞선 우리 편 사이로 나눠, 수비가 없는 갭은 파랑 음영·있는 갭은 회색으로 보여줘요. 공을 누르면 수비 음영·빨강이 없는 빈 공간에 그 크기만큼 초록 원이 떠요(지름 2m 이상, 큰 것부터 최대 8개). 공격 각도는 빨강 휠체어에 막히면 그 뒤가 지워져요. 2m·45°·패스 8m는 확인 전 값이에요.</p>
     </div>
+    <p class="mk"><span data-en="Tactics Board">작전보드</span> v28 · <span data-en="Made by Taepyeong Company">만든 곳 태평컴퍼니</span><br><span data-en="Contact">문의</span> phins1dr@gmail.com</p>
     </div></div>
   </div>
   </div>
@@ -1682,7 +1698,7 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{need=true
 </script>
 
 <script>
-/* 오프라인 실행: 한 번 열면 체육관에서 인터넷 없이도 열림 (v27) */
+/* 오프라인 실행: 한 번 열면 체육관에서 인터넷 없이도 열림 (v28) */
 if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;
   window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(rg=>{
     /* 앱을 다시 볼 때마다 새 버전 확인 */
