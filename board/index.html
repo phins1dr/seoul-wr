@@ -351,7 +351,7 @@ select.nm{padding:0 8px}
       <div class="list" id="openList"></div>
       <p class="note" data-en="Turn on <b>Pass space</b> to always show green circles, recalculated as players move. Areas behind red (blocked from the ball) are removed; tapping the ball shows them even when off. <b>Open gap</b> splits the space in front of the blue ball carrier (toward the try line) by the leading teammates: gaps with no defender are blue, gaps with a defender are grey. Circles are at least 2 m across, biggest first, up to 8. Bumper angles are cut behind red chairs. 2 m · 45° · pass 8 m are unconfirmed values."><b>패스 공간</b> 버튼을 켜면 초록 원이 늘 보이고 선수가 움직일 때마다 다시 계산돼요. 공에서 봤을 때 빨강 뒤쪽(패스가 막히는 곳)은 빼요(꺼도 공을 누르면 떠요). <b>오픈 갭</b>은 공 가진 파랑 앞(트라이라인 쪽)을 앞선 우리 편 사이로 나눠, 수비가 없는 갭은 파랑 음영·있는 갭은 회색으로 보여줘요. 공을 누르면 수비 음영·빨강이 없는 빈 공간에 그 크기만큼 초록 원이 떠요(지름 2m 이상, 큰 것부터 최대 8개). 공격 각도는 빨강 휠체어에 막히면 그 뒤가 지워져요. 2m·45°·패스 8m는 확인 전 값이에요.</p>
     </div>
-    <p class="mk"><span data-en="Tactics Board">작전보드</span> v29 · <span data-en="Made by Taepyeong Company">만든 곳 태평컴퍼니</span><br><span data-en="Contact">문의</span> phins1dr@gmail.com</p>
+    <p class="mk"><span data-en="Tactics Board">작전보드</span> v30 · <span data-en="Made by Taepyeong Company">만든 곳 태평컴퍼니</span><br><span data-en="Contact">문의</span> phins1dr@gmail.com</p>
     </div></div>
   </div>
   </div>
@@ -1704,9 +1704,42 @@ $('rLink').onclick=async()=>{const m=$('rLinkMsg');if(!REC.steps.length){m.textC
   const url=location.origin+location.pathname+'#p='+await packPlay({v:1,n:nm,s:REC.steps.map(st=>({pos:st.pos,holder:st.holder,ball:st.ball,paths:st.paths}))});
   try{if(navigator.share){await navigator.share({title:t('작전보드','Tactics Board'),text:nm||t('작전','Play'),url});m.textContent='';return;}}catch(e){if(e&&e.name==='AbortError')return;}
   try{await navigator.clipboard.writeText(url);m.textContent=t('링크를 복사했어요. 카톡에 붙여 넣으세요','Link copied — paste it in a chat');}catch(e){window.prompt(t('이 링크를 복사하세요','Copy this link'),url);}};
+/* ---------- 그리던 작전 자동 보관 (12-28 대표 OK) ----------
+   이 기기 안(localStorage)에만. 서버로 안 보냄. 이름 붙여 저장한 목록(PK)과 따로.
+   받은 링크·남의 작전을 보는 중(VIEWING)에는 쓰지 않아서 내 것이 덮이지 않음. 비운 상태면 지워서 옛 작전이 안 살아남. */
+const DK='wr-board-draft-v1';let draftLast=null;   /* 막 켜진 빈 판은 '비움'으로 치지 않음 (오검수 12-28). 불러온 뒤엔 0 */
+let draftHold=/^#p=/.test(location.hash);   /* 받은 링크를 여는 중엔 안 씀 → 열리거나 실패한 뒤 풀림 */
+function draftNow(){if(draftHold||tab!=='line'||VIEWING)return undefined;const s=S_();
+  if(REC.play||REC.anim||s.anim)return undefined;                       /* 재생·움직이는 중엔 안 씀 */
+  let holder=s.holder,ball=ballXY(s);if(s.fly){holder=s.fly.to||null;ball=s.fly.to?holdXY(s.pos[s.fly.to]):s.fly.pt;}
+  const b0=BALL0(VIEW),empty=!REC.steps.length&&!holder&&Object.keys(s.pos).every(id=>{const p=s.pos[id],q=benchXY(id,1);return parked(p)||Math.hypot(p.x-q.x,p.y-q.y)<0.05;})&&(!ball||Math.hypot(ball.x-b0.x,ball.y-b0.y)<0.05);
+  if(empty)return null;
+  return JSON.stringify({v:1,at:Date.now(),view:VIEW,i:REC.i,steps:REC.steps,cur:{pos:s.pos,holder:holder||null,ball:ball||null}});}
+function draftSave(){let d;try{d=draftNow();}catch(e){return;}if(d===undefined)return;
+  const key=d&&d.replace(/"at":\d+,/,'');if(key===draftLast)return;draftLast=key;
+  try{d?localStorage.setItem(DK,d):localStorage.removeItem(DK);}catch(e){}}
+function draftOK(o){const okPt=q=>q&&Number.isFinite(q.x)&&Number.isFinite(q.y),okBall=b=>b==null||okPt(b),
+    okPos=p=>p&&typeof p==='object'&&Object.keys(p).length&&Object.values(p).every(okPt),
+    okPaths=P=>P==null||(typeof P==='object'&&Object.values(P).every(a=>Array.isArray(a)&&a.every(okPt)));
+  return o&&o.v===1&&Array.isArray(o.steps)&&o.steps.every(st=>st&&okPos(st.pos)&&okBall(st.ball)&&okPaths(st.paths))&&o.cur&&okPos(o.cur.pos)&&okBall(o.cur.ball);}
+function draftLoad(){let o=null;try{o=JSON.parse(localStorage.getItem(DK)||'null');}catch(e){o=null;}
+  if(!o)return false;if(!draftOK(o)){try{localStorage.removeItem(DK);}catch(e){}return false;}
+  try{if(tab!=='line')setTab('line');recStop();TACTON=null;recId=null;
+    if(VIEWS[o.view]&&o.view!==VIEW)setView(o.view);
+    REC.steps=o.steps.slice(0,300);REC.i=Math.max(-1,Math.min(REC.steps.length-1,+o.i|0));
+    const s=S_(),P=clone(o.cur.pos);for(const id in s.pos)if(!P[id])P[id]=clone(s.pos[id]);   /* 빠진 선수는 지금 자리 그대로 */
+    applyStep({pos:P,holder:o.cur.holder,ball:o.cur.ball},null);s.sel=null;if(VIEW!=='full')benchFit(s);ui();recUI();
+    draftLast=0;return true;}
+  catch(e){try{localStorage.removeItem(DK);}catch(_){}return false;}}
+setInterval(draftSave,1000);
+addEventListener('pagehide',draftSave);document.addEventListener('visibilitychange',()=>{if(document.hidden)draftSave();});
+document.addEventListener('pointerup',()=>setTimeout(draftSave,60),true);document.addEventListener('click',()=>setTimeout(draftSave,60),true);
+if(!/^#p=/.test(location.hash))draftLoad();
+/* 보는 중 ✕ = 보기 끝 → 내가 그리던 작전으로 돌아감 (링크는 카톡에 남아 있고, 내 작전은 여기밖에 없음). 그리던 게 없으면 보던 작전 그대로 */
+$('viewX').onclick=()=>{viewEnd();draftLoad();};
 (async()=>{const h=location.hash;if(!/^#p=/.test(h))return;try{const o=await unpackPlay(h.slice(3));if(!o||!Array.isArray(o.s)||!o.s.length)throw 0;
-  TACTON=null;REC.steps=o.s.slice(0,300);recId=null;VIEWING={name:t('받은 작전','Shared play'),title:o.n||t('링크','link')};popClose();recGo(0);viewUI();}
-  catch(e){alert(t('링크가 잘렸거나 잘못됐어요','This link is broken'));}
+  TACTON=null;REC.steps=o.s.slice(0,300);recId=null;VIEWING={name:t('받은 작전','Shared play'),title:o.n||t('링크','link')};draftHold=false;popClose();recGo(0);viewUI();}
+  catch(e){draftHold=false;if(VIEWING){VIEWING=null;viewUI();}draftLoad();alert(t('링크가 잘렸거나 잘못됐어요','This link is broken'));}   /* 깨진 링크면 내 작전을 다시 보여 줌 */
   try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}})();
 /* 사용법: 깃허브 사이트에서만 (board/guide/). 처음 한 번 자동으로 열고, 그 뒤엔 ? 버튼 */
 function helpOpen(){const f=$('helpFr'),u='guide/?lang='+LANG;if(f.dataset.u!==u){f.src=u;f.dataset.u=u;}popOpen('helpPop');}
@@ -1717,7 +1750,7 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{need=true
 </script>
 
 <script>
-/* 오프라인 실행: 한 번 열면 체육관에서 인터넷 없이도 열림 (v29) */
+/* 오프라인 실행: 한 번 열면 체육관에서 인터넷 없이도 열림 (v30) */
 if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;
   window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(rg=>{
     /* 앱을 다시 볼 때마다 새 버전 확인 */
