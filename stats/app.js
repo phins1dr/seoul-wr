@@ -15,7 +15,7 @@ const KINDS = {
   err: ['패스 미스(던진 사람)', '패스 미스(받은 사람)', '볼커버 미스(볼 뺏김)', '기타'],
   to: ['10초(백코트)', '12초(프론트코트 진입)', '40초(공격시간)', '트래블링', '키 에어리어', '아웃오브바운즈', '백코트', '공격파울', '헬드볼', '기타'],
 };
-const RES = { score: '득점', to: '턴오버', err: '실책', dfoul: '수비파울', poss: '공격 수정', sub: '교체', held: '헬드볼', arrow: '화살표 변경', tout: '타임아웃' };
+const RES = { score: '득점', to: '턴오버', err: '실책', dfoul: '수비파울', poss: '공격 수정', sub: '교체', held: '헬드볼', arrow: '화살표 변경', tout: '타임아웃', tip: '쳐내기' };   // tip = 수비가 쳐서 아웃, 공격 유지 (2027-01-01 대표님). 패스컷·볼스틸은 실책 줄의 by:{i,k}
 /* 자리 키 = 숫자패드 모양 그대로: 카드 2×2 화면 위치 기준 (위 왼쪽 4 · 위 오른쪽 5 · 아래 왼쪽 1 · 아래 오른쪽 2). 데이터의 자리(slot 0~3)는 그대로 */
 const SLOTKEY = ['4', '5', '1', '2'];
 const KEY2SLOT = { 4: 0, 5: 1, 1: 2, 2: 3 };
@@ -27,7 +27,7 @@ const FIX = { poss: 1, held: 1, arrow: 1 };
 const NOTE = { tout: 1 };                                  // 기록엔 남지만 공격·통계엔 안 들어가는 줄 (타임아웃)                 // 통계·내보내기에서 빠지는 보조 줄
 const SWITCH = { score: 1, to: 1, err: 1, poss: 1 };
 const RESULTS = ['score', 'to', 'err', 'dfoul'];          // 진짜 결과 (시간이 붙는 줄)
-const TIMED = RESULTS.concat('tout', 'held');               // 경기 시간을 넣는 줄: 결과 + 타임아웃·헬드볼 (12-19, 타임아웃에 시간이 안 붙어 앞뒤 기록에 붙던 것 고침)
+const TIMED = RESULTS.concat('tout', 'held', 'tip');               // 경기 시간을 넣는 줄: 결과 + 타임아웃·헬드볼 (12-19, 타임아웃에 시간이 안 붙어 앞뒤 기록에 붙던 것 고침)
 const ENDS = ['score', 'to', 'err'];                       // 공격이 끝나는 결과 = 공격 1회
 const SHEET_RES = ['score', 'to', 'err', 'dfoul'];
 const CLASSES = [0.5, 1, 1.5, 2, 2.5, 3, 3.5];
@@ -127,6 +127,7 @@ function usedIdx(g, t) {         // 기록에 쓰인 명단 칸 번호
   const u = new Set();
   g.events.forEach(e => {
     if (e.pteam === t) [e.pidx, e.subOut, e.subIn].forEach(i => { if (i != null) u.add(i); });
+    if (e.by && e.by.i != null && e.team !== t) u.add(e.by.i);
     if (e.team === t && e.pass) e.pass.forEach(i => u.add(i));
   });
   return u;
@@ -134,6 +135,7 @@ function usedIdx(g, t) {         // 기록에 쓰인 명단 칸 번호
 function remapEvents(g, t, map) { // 명단 칸 번호가 바뀌면 기록도 같이 (map[옛 칸] = 새 칸)
   const f = i => (i == null ? i : map[i]);
   g.events.forEach(e => {
+    if (e.by && e.by.i != null && e.team !== t) e.by.i = f(e.by.i);
     if (e.pteam === t) { if (e.pidx != null) e.pidx = f(e.pidx); if (e.subOut != null) e.subOut = f(e.subOut); if (e.subIn != null) e.subIn = f(e.subIn); }
     if (e.team === t && e.pass) e.pass = e.pass.map(f);
   });
@@ -503,6 +505,7 @@ function possCuts(i, team) {
 function cutName(e) {
   if (e.res === 'dfoul') return G.teams[e.pteam].name + ' ' + (e.pidx != null ? '#' + no(e.pteam, e.pidx) + ' ' : '') + '수비파울';
   if (e.res === 'tout') return (isBenchTO(e) ? G.teams[e.pteam].name + ' 벤치' : e.kind) + ' 타임아웃';
+  if (e.res === 'tip') return G.teams[e.pteam].name + ' ' + (e.pidx != null ? '#' + no(e.pteam, e.pidx) + ' ' : '') + '쳐내기';
   return e.res === 'held' ? '헬드볼' : '교체';
 }
 const cutHtml = cs => cs.map(c => (c.pass && c.pass.length ? '<span class="sg">' + passTxt(c.team, c.pass) + '</span>' : '') + '<span class="cutm ' + c.res + '">' + esc(cutName(c)) + '</span>').join('');
@@ -1062,7 +1065,7 @@ function fixRow(e, t) {
 function rowHtml(e, t, cuts) {
   let kind, kcls = '';
   if (e.res === 'sub') kind = '#' + no(e.pteam, e.subOut) + ' → #' + no(e.pteam, e.subIn);
-  else if (KINDS[e.res]) { kind = e.kind || '종류 ▾'; kcls = e.kind ? '' : 'need'; }
+  else if (KINDS[e.res]) { kind = (e.kind || '종류 ▾') + (e.by ? ' · 상대 ' + (e.by.i != null ? '#' + no(other(e.team), e.by.i) + ' ' : '') + e.by.k : ''); kcls = e.kind ? '' : 'need'; }
   else { kind = '—'; kcls = 'none'; }
   const player = e.pidx != null ? esc(who(e.pteam, e.pidx)) : '—';
   let h = '<div class="row' + (e.res === 'sub' ? ' minor' : '') + (ui.newId === e.id ? ' new' : '') + '" data-ev="' + e.id + '">' +
@@ -2630,6 +2633,7 @@ function liveData(g) {          // 올리는 내용: 이름·등급 없음
     const o = { id: e.id, period: e.period, time: e.time, res: e.res, team: e.team, pteam: e.pteam, pidx: e.pidx, kind: e.kind || '', pass: e.pass || [], pm: !!e.pm };
     if (e.held) o.held = true;
     if (e.subOut != null) { o.subOut = e.subOut; o.subIn = e.subIn; }
+    if (e.by) o.by = { i: e.by.i, k: e.by.k };
     return o;
   });
   const ros = t => g.roster[t].map(p => ({ no: p.no, f: !!p.f, r: !!p.r }));
