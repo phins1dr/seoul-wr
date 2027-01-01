@@ -74,7 +74,10 @@ const on=()=>!!(G&&G.vid);
 
 /* ── 앱 함수에 붙이기 ── */
 const o={annotate,cur,insIndex,record,save,render,backspace,result,selTools,loadGame,enterTime,autoTimeOk};
-insIndex=()=>{if(!on())return o.insIndex();let i=0;for(;i<G.events.length;i++){const e=G.events[i];if(e.period>G.period||(e.period===G.period&&e.cut!=null&&e.cut>V.i))break}return i};
+insIndex=()=>{if(!on())return o.insIndex();let i=0;const fr=ui.modal&&ui.modal.type==="sub"&&isDone(V.i); // 이미 적은 컷에 나중에 넣는 교체는 그 컷 기록 앞에 (컷 앞 멈춘 시간에 한 교체)
+  for(;i<G.events.length;i++){const e=G.events[i];if(e.period>G.period||(e.period===G.period&&e.cut!=null&&(e.cut>V.i||(fr&&e.cut===V.i&&e.res!=="sub"))))break}return i};
+/* 교체를 뒤늦게 넣어서, 코트에 없는 선수로 남은 기록 */
+const ghosts=()=>{const L=[];seats(G.events.length,(i,c)=>{const e=G.events[i];if(e.cut==null||!TX0.includes(e.res))return;if((e.pidx!=null&&!c[e.pteam].includes(e.pidx))||(e.pass||[]).some(p=>!c[e.team].includes(p)))L.push(e.cut)});return [...new Set(L)]};
 /* 코트 자리: 끌어서 바꾼 순서를 나온 4명(라인업)마다 기억. 자리만 바뀌고 기록의 선수는 그대로 */
 const lkey=(t,c)=>c.map(i=>(G.roster[t][i]||{}).pid).sort().join(","),fit=(t,c)=>{const p=((G.vid.pos||{})[t]||{})[lkey(t,c)];if(!p)return c;const n=p.map(x=>c.find(i=>G.roster[t][i].pid===x));return n.includes(undefined)?c:n};
 function seats(stop,cb){const c={A:fit("A",G.starters.A.slice()),B:fit("B",G.starters.B.slice())};
@@ -102,6 +105,8 @@ record=ev=>{
   if(ENDS.includes(ev.res)&&nEnd(V.i)>=CUT().steps.length&&evs(V.i).some(e=>e.res===ev.res&&e.pteam===ev.pteam&&e.pidx===ev.pidx)){ui.touches=[];V.unk=false;render();setTimeout(()=>toast("이 컷에 이미 같은 기록이 있어서 안 넣었어요",true),0);return evs(V.i).pop()} // 다시 보다가 두 번 누른 것
   const c=CUT();ui.pendingTime=ev.res==="sub"?null:ev.res==="err"&&c.cs!=null&&nEnd(V.i)===0?c.cs:c.c1;
   V.sk=null;V.undo=[];const ask=V.unk||ev.res==="to"||ev.res==="err",e=o.record({...ev,src:"영상",cut:V.i});V.last=e.id;V.unk=false;if(e.pidx!=null&&TX0.includes(e.res)&&(e.pass||[]).length)setTimeout(()=>toast(line(e,true)),0); // 턴오버·실책은 선수 다음에 종류를 고름
+  if(V.saw===V.i&&TX0.includes(e.res)&&need(V.i))CUT().ns=1; // 앞 장면을 보고 그대로 기록 = 교체 없음
+  if(e.res==="sub"){const g=ghosts();if(g.length)setTimeout(()=>toast(`교체를 넣었어요. 컷 ${g.slice(0,5).map(k=>k+1).join(", ")}${g.length>5?" 등 "+g.length+"개":""} 기록에 코트에 없는 선수가 있어요`,true),0)}
   if(ask&&KINDS[e.res]&&!e.kind)V.wait=e.id;else if(e.res!=="sub")next();
   render();return e};
 result=r=>{if(on()&&V.wait&&r!=="back"){V.wait=null;ui.sel=null;if(isDone(V.i)){next();return}}
@@ -121,9 +126,12 @@ loadGame=id=>{const r=o.loadGame(id);if(r){box.hidden=!on();if(on()&&G.vid.job!=
 /* 재생은 컷보다 앞 2.5초, 뒤 2초 넉넉히 (옆 컷과 가까우면 최소 1초). 컷 고치는 중에는 컷 그대로 */
 /* 컷 사이 = 잘려 나간 멈춘 시간. 교체가 거의 여기서 나와서 「앞 장면」으로 봄 (2027-01-01 대표님). 90초 넘으면 마지막 60초만 */
 const GAP=20,gapOf=i=>{const L=G.vid.cuts;return i>0?Math.max(0,L[i].s-L[i-1].e):0},gapS=i=>gapOf(i)>90?G.vid.cuts[i].s-60:G.vid.cuts[i-1].e,rate=()=>V.P.setPlaybackRate(V.slow?.5:1);
-/* 점수판 아래 큰 경고: 앞이 오래 멈췄고 아직 안 적은 컷에서만. 앞 장면을 보면 「교체」 단추로 바뀌고, 교체를 넣거나 컷을 적으면 사라짐 */
-const warn=i=>{if(!G.vid.st||V.ed||gapOf(i)<GAP||isDone(i)||evs(i).some(e=>e.res==="sub"))return "";const q=G.vid.cuts[i].p!==G.vid.cuts[i-1].p,saw=V.saw===i;
-  return `<div class="vwarn" role="status"><p><b>${saw?"교체가 보였나요?":"⚠ 교체했을 수 있어요"}</b><small>${saw?"없었으면 그대로 기록하세요":q?"쿼터가 바뀌었어요":`이 컷 앞에 ${Math.round(gapOf(i))}초 멈췄어요`}</small></p>${saw?`<button class="vb" data-v="sub">교체 넣기 ${K("6")}</button>`:`<button class="vb" data-v="gap">앞 장면 보기 ${K("A")}</button>`}</div>`};
+/* 점수판 아래 큰 경고: 앞이 오래 멈췄고 교체 기록이 없는 컷. 이미 적은 컷에도 뜸 (2027-01-01 대표님). 교체를 넣거나 「교체 없음」(cut.ns)이면 사라짐 */
+const need=i=>gapOf(i)>=GAP&&!G.vid.cuts[i].ns&&!evs(i).some(e=>e.res==="sub");
+const warn=i=>{if(!G.vid.st||V.ed)return "";const C=G.vid.cuts,L=C.map((c,k)=>k).filter(k=>k!==i&&isDone(k)&&need(k)),
+    more=L.length?`<button class="vmore" data-vwarn="${L.find(k=>k>i)??L[0]}">지나간 컷 중 교체 확인할 곳 <b>${L.length}</b> ▶</button>`:"";
+  if(!need(i))return more;const saw=V.saw===i;
+  return `<div class="vwarn" role="status"><p><b>${saw?"교체가 보였나요?":"⚠ 교체했을 수 있어요"}</b><small>${C[i].p!==C[i-1].p?"쿼터가 바뀌었어요":`이 컷 앞에 ${Math.round(gapOf(i))}초 멈췄어요`}</small></p><div>${saw?`<button class="vb" data-v="sub">교체 ${K("6")}</button><button class="vb" data-v="nosub">없음 ${K("N")}</button>`:`<button class="vb" data-v="gap">앞 장면 보기 ${K("A")}</button>`}</div></div>`+more};
 const PRE=2.5,POST=2,pS=(i=V.i)=>{const L=G.vid.cuts,c=L[i],p=L[i-1];return V.ed?c.s:Math.max(0,c.s-PRE,p?Math.min(p.e,c.s-1):0)},pE=(i=V.i)=>{const L=G.vid.cuts,c=L[i],n=L[i+1];return V.ed?c.e:Math.min(c.e+POST,n?Math.max(n.s,c.e+1):1e9)};
 /* 지금 볼 가진 팀: 끝난 컷이면 마지막 기록 다음 팀 */
 const poss=()=>{const e=evs(V.i).filter(e=>e.res!=="sub"&&e.res!=="arrow").pop();return e&&isDone(V.i)&&!G.vid.skip[V.i]?(SWITCH[e.res]?other(e.team):e.team):step().t};
@@ -233,6 +241,7 @@ document.addEventListener("click",e=>{if(V.drop){V.drop=false;e.preventDefault()
 
 document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||!on())return;const d=b.dataset;
   if(d.vcut!=null)return go(+d.vcut,true);
+  if(d.vwarn!=null){const i=+d.vwarn;if(G.vid.back==null)G.vid.back=V.i;return go(i,false)}
   if(d.fix)return fix(d.fix);
   if(d.vt){if(V.team!==d.vt){V.team=d.vt;ui.touches=[];render()}return}
   if(d.vdel){const ix=G.events.findIndex(x=>x.id===d.vdel),ev=G.events[ix];if(!ev)return;V.wait=null;V.undo=[];
@@ -244,14 +253,15 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||
   if(d.kind&&V.wait&&!G.events.find(x=>x.id===V.wait&&!x.kind)){V.wait=null;return next()} // 오른쪽 기록에서 종류를 골랐을 때
   switch(d.v){case"prev":return go(V.i-1,true);case"fwd":return go(V.i+1,true);case"ed":V.ed=!V.ed;V.free=false;return draw();case"b5":case"f5":if(!V.rdy)return;V.free=true;return at(V.P.getCurrentTime()+(d.v==="b5"?-5:5));case"again":V.free=false;at(pS());V.moved=Date.now();return play();
     case"play":if(!V.rdy)return;if(V.P.getPlayerState()===1)return stop();if(V.ed&&V.P.getCurrentTime()>=CUT().e-.3)V.free=true;else if(V.P.getCurrentTime()>=pE()-.3){at(pS());V.moved=Date.now()}return play();
-    case"slow":V.slow=!V.slow;if(V.rdy){V.gap=null;rate()}return draw();case"gap":if(!V.rdy||!V.i)return;V.free=false;V.gap=V.i;V.moved=Date.now();at(gapS(V.i));V.P.setPlaybackRate(2);V.saw=V.i;play();return draw();case"sub":return openSub();case"more":V.more=!V.more;return draw();case"unk":V.unk=!V.unk;ui.touches=[];return render();
+    case"slow":V.slow=!V.slow;if(V.rdy){V.gap=null;rate()}return draw();case"gap":if(!V.rdy||!V.i)return;V.free=false;V.gap=V.i;V.moved=Date.now();at(gapS(V.i));V.P.setPlaybackRate(2);V.saw=V.i;play();return draw();case"sub":return openSub();case"nosub":CUT().ns=1;save();return draw();case"more":V.more=!V.more;return draw();case"unk":V.unk=!V.unk;ui.touches=[];return render();
     case"skip":return skip();case"nokind":V.wait=null;ui.sel=null;return next();case"set":return openSettings();
     case"give":location.href="http://localhost:8778/cut.html#give="+encodeURIComponent(JOB)+"&A="+encodeURIComponent(G.teams.A.name)+"&B="+encodeURIComponent(G.teams.B.name);return;
     case"four":["A","B"].forEach(t=>G.starters[t]=V.pick[t].slice());G.vid.st=true;save();return go(V.i,true)}});
-document.addEventListener("keydown",e=>{if(!on()||ui.modal||ui.tab!=="input"||isTextField(e.target)||e.ctrlKey||e.altKey||e.metaKey)return;const k=({KeyZ:"z",KeyX:"x",KeyC:"c",KeyV:"v",KeyB:"b",KeyE:"e",KeyA:"a",Space:" "})[e.code]||keyOf(e);
+document.addEventListener("keydown",e=>{if(!on()||ui.modal||ui.tab!=="input"||isTextField(e.target)||e.ctrlKey||e.altKey||e.metaKey)return;const k=({KeyZ:"z",KeyX:"x",KeyC:"c",KeyV:"v",KeyB:"b",KeyE:"e",KeyA:"a",KeyN:"n",Space:" "})[e.code]||keyOf(e);
   const hit_=q=>{e.preventDefault();e.stopImmediatePropagation();if(e.repeat)return;const b=box.querySelector(q);if(b&&!b.disabled)b.click()};
   if(k==="e"||(V.ed&&k==="Escape"))return hit_("[data-v=ed]");
   if(V.ed&&!["z","x","c"," ","[","]","Tab"].includes(k)&&!NAVKEYS[k]&&!(k==="Enter"&&e.target.tagName==="BUTTON"))return hit_(EK[k]?`[data-fix="${EK[k]}"]`:k==="ArrowLeft"?"[data-v=b5]":k==="ArrowRight"?"[data-v=f5]":"none"); // 고치는 중엔 숫자가 고치기 버튼
+  if(k==="n"&&!V.ed)return hit_("[data-v=nosub]");
   if(k==="a"&&!V.ed)return hit_("[data-v=gap]");
   if(k==="v"&&G.vid.st)return hit_("[data-v=more]");
   if(k==="b"&&G.vid.st)return hit_("[data-v=skip]");
