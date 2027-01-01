@@ -204,7 +204,7 @@ function drawFour(){
   `<div class="vdraft q"><b>${V.pick.A.length+V.pick.B.length===8?"처음 코트에 나온 4명이 맞는지 봐 주세요":"처음 코트에 나온 4명을 골라 주세요"}</b><small>재생해서 보고 고르면 돼요. 나중에 「교체」로 바꿀 수 있어요.</small></div>`+["A","B"].map(t=>{const s=V.pick[t].reduce((a,i)=>a+G.roster[t][i].cls,0),b=V.pick[t].reduce((a,i)=>a+(G.roster[t][i].f?(G.roster[t][i].cls<=1.5?.5:1):0)+(G.roster[t][i].o?.5:0),0);
     return `<div class="vfour"><h4>${esc(G.teams[t].name)} ${V.pick[t].length}/4 · 등급 ${f1(s)}${s>8+b?` <span style="color:var(--red)">한도 ${f1(8+b)} 넘음</span>`:""}</h4><div class="vps">${G.roster[t].map((p,i)=>`<button class="vp ${t}${V.pick[t].includes(i)?" on":""}" data-v4="${t}${i}" aria-pressed="${V.pick[t].includes(i)}">${n2(t,i)}</button>`).join("")}</div></div>`}).join("")+
   `<button class="vb pri" data-v="four" ${V.pick.A.length===4&&V.pick.B.length===4?"":"disabled"}>이대로 기록 시작</button>`}
-/* 수비 묶음(「선수 모름」이 있던 단추) (2027-01-01 대표님): 패스컷·볼스틸 = 공격팀 실책 + 막은 선수(by), 쳐내기 = 공격 유지(tip) */
+/* 수비행동 묶음(「선수 모름」이 있던 단추) (2027-01-01 대표님): 패스컷·볼스틸 = 공격팀 실책 + 막은 선수(by), 쳐내기 = 공격 유지(tip) */
 const DF=[["패스컷","날아가는 패스를 잡음","공격이 바뀜","패스 미스(던진 사람)"],["볼스틸","들고 있는 공을 뺏음","공격이 바뀜","볼커버 미스(볼 뺏김)"],["쳐내기","손으로 쳐서 밖으로 나감","상대 공격 그대로"]];
 const defBox=(t,court)=>{const d=other(t),k=V.df.k;return k?`<b>${k}: ${esc(G.teams[d].name)} 누가 했나요?</b><div class="vps">${court[d].map((ix,n)=>`<button class="vp ${d}" data-dp="${n}"><i>${SLOTKEY[n]}</i>${n2(d,ix)}</button>`).join("")}</div><div class="vtwo"><button class="vb" data-dp="x">누군지 모름 ${K("0")}</button><button class="vb" data-v="dfback">뒤로 ${K("⌫")}</button></div>`:
   `<b>${esc(G.teams[d].name)} 수비가 막았나요?</b><div class="vdf">${DF.map((x,n)=>`<button class="vb" data-dk="${n}">${K(n+1)}<b>${x[0]}</b><small>${x[1]}<br>${x[2]}</small></button>`).join("")}</div><div class="vtwo"><button class="vb" data-v="unk">공격 선수 모름 ${K("4")}</button><button class="vb" data-v="dfback">닫기 ${K("Esc")}</button></div>`};
@@ -234,7 +234,7 @@ function draw(){
     <div class="vtl">${V.unk||P.length?"":"인바운더부터 볼 만진 순서대로 · 자리는 끌어서 바꿔요"}</div>
     <div class="vres">${["score","to","err"].map(x=>`<button class="btn res${!dn&&r.includes(x)?" dr":""}" data-res="${x}">${RES[x]} ${K({score:"+",to:"7",err:"8"}[x])}</button>`).join("")}</div>
     <div class="vsub"><button class="vb" data-res="dfoul">수비파울 ${K("9")}</button><button class="vb" data-res="held">헬드볼 ${K("0")}</button><button class="vb" data-res="tout">타임아웃 ${K("3")}</button><button class="vb" data-sub="${t}">교체 ${K("6")}</button></div>
-    <div class="vthree">${V.unk?`<button class="vb" data-v="unk" aria-pressed="true">선수 고르기</button>`:`<button class="vb" data-v="df" title="패스컷, 볼스틸, 쳐내기, 선수 모름">수비 ▸</button>`}<button class="vb" data-v="more" aria-pressed="${!!V.more}" title="다음 기록을 넣어도 이 컷에 남아요">하나 더 ${K("V")}</button><button class="vb${s.r==="k"||s.r==="x"?" pri":""}" data-v="skip">${lastP(i)?"시간 종료":"기록 없음"} ${K("B")}</button><button class="vb" data-res="back">지우기 ${K("⌫")}</button></div>`)}
+    <div class="vthree">${V.unk?`<button class="vb" data-v="unk" aria-pressed="true">선수 고르기</button>`:`<button class="vb" data-v="df" title="패스컷, 볼스틸, 쳐내기, 선수 모름">수비행동 ${K("D")}</button>`}<button class="vb" data-v="more" aria-pressed="${!!V.more}" title="다음 기록을 넣어도 이 컷에 남아요">하나 더 ${K("V")}</button><button class="vb${s.r==="k"||s.r==="x"?" pri":""}" data-v="skip">${lastP(i)?"시간 종료":"기록 없음"} ${K("B")}</button><button class="vb" data-res="back">지우기 ${K("⌫")}</button></div>`)}
   const N=G.vid.cuts.filter((x,k)=>isDone(k)).length;let h="";
   const TX={score:["득","g"],to:["턴","t"],err:["실","e"],dfoul:["파","f"],held:["·","n"],tout:["·","n"],tip:["막","d"]};
   const cell=k=>{const m=evs(k).filter(e=>TX[e.res]),x=G.vid.cuts[k];if(m.length)return m.map(e=>`<i class="${TX[e.res][1]} ${e.pteam}">${m.length>1?"":TX[e.res][0]}</i>`).join("");
@@ -275,10 +275,11 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||
     case"skip":return skip();case"nokind":V.wait=null;ui.sel=null;return next();case"set":return openSettings();
     case"give":location.href="http://localhost:8778/cut.html#give="+encodeURIComponent(JOB)+"&A="+encodeURIComponent(G.teams.A.name)+"&B="+encodeURIComponent(G.teams.B.name);return;
     case"four":["A","B"].forEach(t=>G.starters[t]=V.pick[t].slice());G.vid.st=true;save();return go(V.i,true)}});
-document.addEventListener("keydown",e=>{if(!on()||ui.modal||ui.tab!=="input"||isTextField(e.target)||e.ctrlKey||e.altKey||e.metaKey)return;const k=({KeyZ:"z",KeyX:"x",KeyC:"c",KeyV:"v",KeyB:"b",KeyE:"e",KeyA:"a",KeyN:"n",Space:" "})[e.code]||keyOf(e);
+document.addEventListener("keydown",e=>{if(!on()||ui.modal||ui.tab!=="input"||isTextField(e.target)||e.ctrlKey||e.altKey||e.metaKey)return;const k=({KeyZ:"z",KeyX:"x",KeyC:"c",KeyV:"v",KeyB:"b",KeyE:"e",KeyA:"a",KeyN:"n",KeyD:"d",Space:" "})[e.code]||keyOf(e);
   const hit_=q=>{e.preventDefault();e.stopImmediatePropagation();if(e.repeat)return;const b=box.querySelector(q);if(b&&!b.disabled)b.click()};
   if(k==="e"||(V.ed&&k==="Escape"))return hit_("[data-v=ed]");
   if(V.ed&&!["z","x","c"," ","[","]","Tab"].includes(k)&&!NAVKEYS[k]&&!(k==="Enter"&&e.target.tagName==="BUTTON"))return hit_(EK[k]?`[data-fix="${EK[k]}"]`:k==="ArrowLeft"?"[data-v=b5]":k==="ArrowRight"?"[data-v=f5]":"none"); // 고치는 중엔 숫자가 고치기 버튼
+  if(k==="d"&&G.vid.st&&!V.ed){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat&&!V.wait&&!V.unk){V.df=V.df?null:{};draw()}return} // 수비행동 열고 닫기
   if(V.df&&!V.wait&&!["z","x","c"," ","a","n","b","Tab"].includes(k)&&!NAVKEYS[k]){if(k==="Enter"&&e.target.tagName==="BUTTON")return;if(k==="Escape"){e.preventDefault();e.stopImmediatePropagation();V.df=null;return draw()}
     return hit_(k==="Backspace"?"[data-v=dfback]":V.df.k?(KEY2SLOT[k]!=null?`[data-dp="${KEY2SLOT[k]}"]`:k==="0"?'[data-dp="x"]':"none"):"123".includes(k)?`[data-dk="${k-1}"]`:k==="4"?"[data-v=unk]":"none")}
   if(k==="n"&&!V.ed)return hit_("[data-v=nosub]");
