@@ -149,7 +149,7 @@ button{font-family:inherit;color:inherit;white-space:nowrap}
 .cls s{opacity:.55;margin-right:3px}
 .bdgs{position:absolute;top:7px;right:7px;display:flex;gap:3px}
 .bdg{font-size:10px;font-weight:600;padding:1px 5px;border-radius:4px}
-.bdg.f{background:var(--f);color:var(--fd)}.bdg.r{background:var(--r);color:var(--rd)}
+.bdg.f{background:var(--f);color:var(--fd)}.bdg.r{background:var(--r);color:var(--rd)}.bdg.o{background:#E6E1D6;color:#4A4438}
 .card .ord{position:absolute;bottom:3px;left:50%;transform:translateX(-50%);font:700 11px/1.35 var(--mono);color:var(--ink);background:var(--kbd);border-radius:99px;padding:1px 7px;white-space:nowrap}
 .card.sel{opacity:1!important;box-shadow:0 0 0 3px rgba(29,27,23,.18)}
 .card.last{opacity:1!important;border-color:var(--ink)!important;border-width:3px;box-shadow:0 6px 16px rgba(29,27,23,.22),0 0 0 4px rgba(29,27,23,.12);transform:translateY(-3px)}
@@ -636,10 +636,10 @@ button{font-family:inherit;color:inherit;white-space:nowrap}
 .rTable h4 select{margin-left:auto;height:30px;border:1px solid #CFC7B8;border-radius:7px;font:600 13px var(--sans);background:#fff;max-width:60%;min-width:0}
 .cntRow{display:flex;gap:10px;font-size:12px;color:var(--muted);margin:0 0 6px}
 .cntRow .bad{color:var(--red);font-weight:600}
-.rr.ent{grid-template-columns:38px 48px minmax(0,1fr) 62px 30px 30px 30px}
+.rr.ent{grid-template-columns:38px 48px minmax(0,1fr) 62px 30px 30px 30px 30px}
 .rr.ent.hd span:first-child{font-family:var(--sans);color:var(--muted)}
 .rr.ent.off input[type=text],.rr.ent.off select{opacity:.45}
-.rr.tm{grid-template-columns:48px minmax(0,1fr) 62px 30px 30px 58px}
+.rr.tm{grid-template-columns:48px minmax(0,1fr) 62px 30px 30px 30px 58px}
 .rr.tm.hid input,.rr.tm.hid select{opacity:.45}
 .rr .mbtn.sm{height:26px;padding:0 6px;font-size:12px}
 .addP{margin-top:8px}
@@ -780,8 +780,8 @@ body.viewer #top{display:none!important}
 .lvgraph .f2{max-height:330px}
 
 /* ── 명단 입력 고침 (2026-12-19) ── */
-.rr.ent{grid-template-columns:38px 48px minmax(0,1fr) 52px 30px 30px 30px 24px}
-.rr.tm{grid-template-columns:48px minmax(0,1fr) 52px 30px 30px 58px}
+.rr.ent{grid-template-columns:38px 48px minmax(0,1fr) 52px 30px 30px 30px 30px 24px}
+.rr.tm{grid-template-columns:48px minmax(0,1fr) 52px 30px 30px 30px 58px}
 .rr.ent.bad input[type=text]{border-color:#CFC7B8;background:#fff}
 .rr.ent.bad input[data-pf=no]{border-color:var(--red);background:#FDF0EE}
 .rr input:focus-visible,.rr select:focus-visible{outline:2px solid var(--A);outline-offset:0}
@@ -796,7 +796,7 @@ body.viewer #top{display:none!important}
 .mbtn:disabled{opacity:.6;cursor:default}
 .gItem.hid .gi,.gItem.hid .tdot{opacity:.5}
 [hidden].rmsg,[hidden].sWhy{display:none}
-@media (pointer:coarse){.rr.ent{grid-template-columns:34px 44px minmax(0,1fr) 60px 26px 26px 26px 24px}.rr.tm{grid-template-columns:48px minmax(0,1fr) 62px 30px 30px 58px}}
+@media (pointer:coarse){.rr.ent{grid-template-columns:32px 40px minmax(0,1fr) 56px 24px 24px 24px 24px 22px}.rr.tm{grid-template-columns:48px minmax(0,1fr) 62px 30px 30px 30px 58px}}
 @media (max-width:767px),(orientation:portrait) and (max-width:1100px){.setGrid{grid-template-columns:minmax(0,1fr)}.rr.hd span{white-space:nowrap;overflow:hidden}.eGrid>*{min-width:0}.eGrid .fld input{width:100%;min-width:0}}
 
 /* ── 폰: 단축키 보이게 (2026-12-19) ── */

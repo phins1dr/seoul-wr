@@ -11,6 +11,7 @@ const SITE=/\/video\.html$/.test(location.pathname);
 const okJob=j=>{const n=(x,a,b)=>typeof x==="number"&&isFinite(x)&&x>=a&&x<=b,hex=x=>/^#[0-9a-f]{6}$/i.test(x),z=x=>x==null||n(x,-9,9999);
   return !!(j&&/^[\w-]{11}_\d+_\d+$/.test(j.id)&&j.v===j.id.slice(0,11)&&Array.isArray(j.cuts)&&j.cuts.length&&j.cuts.length<400&&Array.isArray(j.chips)&&j.chips.length===2&&j.chips.every(hex)
     &&j.cuts.every(c=>Array.isArray(c)&&c.length===10&&n(c[0],0,4e4)&&n(c[1],0,4e4)&&["a","b"].includes(c[2])&&typeof c[3]==="boolean"&&/^(g|to|err|o|k|x|\?)$/.test(c[4])&&typeof c[5]==="boolean"&&n(c[6],1,9)&&z(c[7])&&z(c[8])&&(c[9]===null||JSON.stringify(c[9]).length<99&&!/[<>"'&]/.test(JSON.stringify(c[9]))))
+    &&(j.ros==null||["A","B"].every(t=>Array.isArray(j.ros[t])&&j.ros[t].length<=20&&j.ros[t].every(p=>p&&/^\d{1,2}$/.test(p.no)&&typeof p.name==="string"&&p.name.length<25&&!/[<>"'&]/.test(p.name)&&n(p.cls,.5,3.5)&&p.cls*2%1===0)))
     &&["nNA","nNB"].every(k=>!j[k]||typeof j[k]==="string"&&j[k].length<13))};
 const siteJob=async()=>{
   const m=location.hash.match(/^#job=([\w-]+)$/);
@@ -36,6 +37,13 @@ if(!g){
   g.vid={job:JOB,v:J.v,i:0,skip:{},st:false,cuts:mk(T),ver:J.ver||0,sw};
   g.jump=g.vid.cuts[0].steps[0].t;saveTeams();saveGameObj(g);
 }
+
+/* 노트북이 명단을 같이 보냈으면: 그 팀 명단이 비어 있을 때만 채움. 직접 넣은 명단과 기록은 안 건드림 (2027-01-01) */
+if(J.ros){let ch=0;["A","B"].forEach(t=>{const L=J.ros[t],m=TEAMS.find(x=>x.id===g.teams[t].id);if(!L.length||!m||g.events.length||g.roster[t].length)return;
+    if(!m.players.some(p=>!p.hidden&&p.no!==""))m.players=L.map(p=>mkPlayer({no:p.no,name:p.name,cls:p.cls,f:!!p.f,o:!!p.o}));
+    const P=m.players.filter(p=>!p.hidden&&p.no!=="").slice(0,12),st=L.filter(p=>p.st).map(p=>p.no),I=P.map((p,i)=>i);
+    g.roster[t]=P.map(slotOf);g.starters[t]=[...I.filter(i=>st.includes(P[i].no)),...I.filter(i=>!st.includes(P[i].no))].slice(0,4);ch=1});
+  if(ch){saveTeams();saveGameObj(g)}}
 
 /* 컷을 더 정확히 다시 읽었으면 바꿔 넣음. 이미 한 기록은 시간이 겹치는 컷으로 옮기고, 직접 고친 컷이 있으면 그대로 둠 */
 if((g.vid.ver||0)<(J.ver||0)&&!g.vid.cuts.some(c=>c.o)&&!g.vid.ed){
@@ -166,11 +174,11 @@ const TX0=["score","to","err","dfoul"],K=k=>`<span class="kbd">${k}</span>`;
 const line=(e,name)=>{const P=e.pass||[],j=P.length&&e.team===e.pteam&&P[P.length-1]===e.pidx,h=ix=>"#"+no(e.team,ix),me=e.pidx!=null?(name?who(e.pteam,e.pidx):"#"+no(e.pteam,e.pidx))+" ":"",T=t=>G.teams[t].name;
   if(!TX0.includes(e.res))return name?describe(e).replace(/^\S+ /,""):T(e.pteam)+" "+me+RES[e.res];
   return j||!P.length?`${T(e.pteam)} ${P.slice(0,-1).map(x=>h(x)+" → ").join("")}${me}${RES[e.res]}`:`${T(e.team)} ${P.map(h).join(" → ")} · ${e.pteam===e.team?"":T(e.pteam)+" "}${me}${RES[e.res]}`};
-const n2=(t,ix)=>{const p=pl(t,ix);return p?`<b>${esc(p.no)}</b><small>${esc(p.name)}</small><em>${f1(p.cls)}</em>`:"<b>?</b>"};
+const n2=(t,ix)=>{const p=pl(t,ix);return p?`<b>${esc(p.no)}</b><small>${esc(p.name)}</small><em>${f1(p.cls)}${p.o?"+":""}</em>`:"<b>?</b>"};
 function drawFour(){
   const need=["A","B"].filter(t=>G.roster[t].length<4);
   $("#vB").innerHTML=need.length?`<div class="vdraft q"><b>${need.map(t=>esc(G.teams[t].name)).join(", ")} 명단이 없어요</b><small>⚙ 명단 설정에서 선수를 넣고 4명을 골라 주세요.</small></div><button class="vb pri" data-v="set">명단 넣기</button>`:
-  `<div class="vdraft q"><b>처음 코트에 나온 4명을 골라 주세요</b><small>재생해서 보고 고르면 돼요. 나중에 「교체」로 바꿀 수 있어요.</small></div>`+["A","B"].map(t=>{const s=V.pick[t].reduce((a,i)=>a+G.roster[t][i].cls,0),b=V.pick[t].reduce((a,i)=>a+(G.roster[t][i].f?(G.roster[t][i].cls<=1.5?.5:1):0),0);
+  `<div class="vdraft q"><b>${V.pick.A.length+V.pick.B.length===8?"처음 코트에 나온 4명이 맞는지 봐 주세요":"처음 코트에 나온 4명을 골라 주세요"}</b><small>재생해서 보고 고르면 돼요. 나중에 「교체」로 바꿀 수 있어요.</small></div>`+["A","B"].map(t=>{const s=V.pick[t].reduce((a,i)=>a+G.roster[t][i].cls,0),b=V.pick[t].reduce((a,i)=>a+(G.roster[t][i].f?(G.roster[t][i].cls<=1.5?.5:1):0)+(G.roster[t][i].o?.5:0),0);
     return `<div class="vfour"><h4>${esc(G.teams[t].name)} ${V.pick[t].length}/4 · 등급 ${f1(s)}${s>8+b?` <span style="color:var(--red)">한도 ${f1(8+b)} 넘음</span>`:""}</h4><div class="vps">${G.roster[t].map((p,i)=>`<button class="vp ${t}${V.pick[t].includes(i)?" on":""}" data-v4="${t}${i}" aria-pressed="${V.pick[t].includes(i)}">${n2(t,i)}</button>`).join("")}</div></div>`}).join("")+
   `<button class="vb pri" data-v="four" ${V.pick.A.length===4&&V.pick.B.length===4?"":"disabled"}>이대로 기록 시작</button>`}
 function draw(){
@@ -317,7 +325,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-sc],#scn [
 addEventListener("keydown",e=>{if(!Q||e.ctrlKey||e.altKey||e.metaKey||e.key==="Tab")return;e.stopImmediatePropagation();const a={KeyZ:"p",ArrowLeft:"p",Space:"t",KeyX:"r",KeyC:"n",ArrowRight:"n",Escape:"x"}[e.code];if(e.code==="Enter")return;e.preventDefault();if(a&&!e.repeat)sDo(a)},true);
 addEventListener("keyup",e=>{if(Q&&e.code==="Space")e.preventDefault()},true);
 
-o.loadGame(g.id);ui.rmode="post";V.i=G.vid.i||0;V.team=step().t;G.period=CUT().p;render();
+o.loadGame(g.id);ui.rmode="post";if(J.ros&&!G.vid.st)["A","B"].forEach(t=>{const n=J.ros[t].filter(p=>p.st).map(p=>p.no),k=G.roster[t].map((p,i)=>n.includes(p.no)?i:-1).filter(i=>i>=0);if(k.length===4)V.pick[t]=k}); /* 영상에서 확인한 선발은 미리 눌러 둠 */V.i=G.vid.i||0;V.team=step().t;G.period=CUT().p;render();
 window.WRV=V;
 window.onYouTubeIframeAPIReady=()=>{V.P=new YT.Player("yt",{videoId:J.v,playerVars:{start:Math.floor(pS()),playsinline:1,rel:0,disablekb:1,origin:location.origin},events:{onReady:()=>{V.rdy=true;
   if(!G.date){const m=/(\d{1,2})\.\s*(\d{1,2})\.\s*\((.)\)/.exec((V.P.getVideoData()||{}).title||"");if(m){const y=new Date().getFullYear(),d=[y,y-1,y-2,y-3].map(y=>new Date(y,m[1]-1,+m[2])).find(d=>"일월화수목금토"[d.getDay()]===m[3]);if(d){G.date=`${d.getFullYear()}-${m[1].padStart(2,"0")}-${m[2].padStart(2,"0")}`;save()}}}},

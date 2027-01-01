@@ -103,7 +103,7 @@ function saveTeams() { Store.set(K_TEAMS, TEAMS); }
 function saveTours() { Store.set(K_TOURS, TOURS); }
 const teamById = id => TEAMS.find(t => t.id === id) || null;
 const tourById = id => TOURS.find(t => t.id === id) || null;
-function mkPlayer(o) { return Object.assign({ id: 'P' + uid(), no: '', name: '', cls: 1, f: false, r: false, hidden: false }, o || {}); }
+function mkPlayer(o) { return Object.assign({ id: 'P' + uid(), no: '', name: '', cls: 1, f: false, o: false, r: false, hidden: false }, o || {}); }
 function mkTeam(name, players) { const t = { id: 'T' + uid(), name, color: TCOLORS[TEAMS.length % TCOLORS.length], players: players || [] }; TEAMS.push(t); return t; }
 function ensureTeams() {        // 처음 쓰는 기기: 「서울」 팀 1개 (예전 기본 명단: 번호·등급만, 이름 없음)
   if (TEAMS.length) return;
@@ -113,7 +113,7 @@ function ensureTeams() {        // 처음 쓰는 기기: 「서울」 팀 1개 (
 }
 function shortTour(t) { if (!t) return ''; if (t.short) return t.short; const s = String(t.name || '').replace(/^\s*제\s*\d+\s*회\s*/, '').trim(); return s.split(/\s+/)[0] || ''; }
 function gameLabel(g) { return [g.tour ? shortTour(tourById(g.tour)) : '', g.gno, g.div].filter(Boolean).join(' · '); }
-function slotOf(p) { return { pid: p.id, no: p.no, name: p.name, cls: p.cls, f: !!p.f, r: !!p.r }; }
+function slotOf(p) { return { pid: p.id, no: p.no, name: p.name, cls: p.cls, f: !!p.f, o: !!p.o, r: !!p.r }; }
 function syncGame(g) {
   ['A', 'B'].forEach(t => {
     const tm = teamById(g.teams[t].id); if (!tm) return;
@@ -164,11 +164,11 @@ function linkTeam(g, t, avoidId) {
   g.roster[t].forEach((s, i) => {
     if (s.no === '' && !used.has(i) && !g.starters[t].includes(i)) return;          // 빈 칸은 버림
     const nm0 = s.name || '';
-    let p = tm.players.find(x => !taken.has(x.id) && x.no === s.no && x.cls === s.cls && !!x.f === !!s.f && !!x.r === !!s.r && (!x.name || !nm0 || x.name === nm0));
+    let p = tm.players.find(x => !taken.has(x.id) && x.no === s.no && x.cls === s.cls && !!x.f === !!s.f && !!x.o === !!s.o && !!x.r === !!s.r && (!x.name || !nm0 || x.name === nm0));
     if (p) { if (!p.name && nm0) p.name = nm0; }
     else {                                                   // 같은 번호가 이미 있으면 새 선수는 숨김으로 (팀 명단이 겹치지 않게)
       const clash = tm.players.some(x => !x.hidden && x.no === s.no);
-      p = mkPlayer({ no: s.no, name: nm0, cls: s.cls, f: !!s.f, r: !!s.r, hidden: clash });
+      p = mkPlayer({ no: s.no, name: nm0, cls: s.cls, f: !!s.f, o: !!s.o, r: !!s.r, hidden: clash });
       tm.players.push(p);
     }
     taken.add(p.id); s.pid = p.id; map[i] = keep.length; keep.push(s);
@@ -314,7 +314,7 @@ function who(t, idx) { const p = pl(t, idx); if (!p) return '—'; return '#' + 
 function effCls(p) { return Math.max(0, p.cls - (G.rookie && p.r ? 0.5 : 0)); }
 function grade(t, court) {
   let sum = 0, bonus = 0;
-  court[t].forEach(i => { const p = pl(t, i); if (!p) return; sum += effCls(p); if (p.f) bonus += p.cls <= 1.5 ? 0.5 : 1.0; });
+  court[t].forEach(i => { const p = pl(t, i); if (!p) return; sum += effCls(p); if (p.f) bonus += p.cls <= 1.5 ? 0.5 : 1.0; if (p.o) bonus += 0.5; });   // o = 45세 이상 (일본 연맹 경기규정 제20조: 1명마다 +0.5)
   const limit = 8 + bonus;
   return { sum, limit, over: sum > limit + 1e-9 };
 }
@@ -708,7 +708,7 @@ function drawSub() {
   const pcard = (idx, attr, key, on) => {
     const p = pl(t, idx) || { no: '?', name: '', cls: 0 };
     return '<button class="sbP ' + t + (on ? ' on' : '') + '" ' + attr + '><span class="kc">' + key + '</span><b class="mono">#' + esc(p.no) + '</b>' +
-      '<small>' + (p.name ? esc(p.name) : '&nbsp;') + '</small><span class="g mono">' + f1(effCls(p)) + (p.f ? ' 여' : '') + '</span></button>';
+      '<small>' + (p.name ? esc(p.name) : '&nbsp;') + '</small><span class="g mono">' + f1(effCls(p)) + (p.f ? ' 여' : '') + (p.o ? ' 45+' : '') + '</span></button>';
   };
   const teams = [L, other(L)].map((x, k) => '<button class="stBtn ' + x + (x === t ? ' on' : '') + '" data-subt="' + x + '"><span class="kbd">' + (k ? '→' : '←') + '</span>' + esc(G.teams[x].name) + '</button>').join('');
   const outs = st.court[t].map((idx, slot) => pcard(idx, 'data-sout="' + slot + '"', SLOTKEY[slot], m.out === slot)).join('');
@@ -927,7 +927,7 @@ function renderCourt(st) {
       const clsTxt = G.rookie && p.r ? '<s>' + f1(p.cls) + '</s>' + f1(effCls(p)) : f1(p.cls);
       h += '<button class="' + cls + '" data-card="' + t + slot + '" aria-label="' + esc(G.teams[t].name) + ' 자리 키 ' + SLOTKEY[slot] + ' · 등번호 ' + esc(p.no) + '번">' +
         '<span class="keycap" title="자리 키">' + SLOTKEY[slot] + '</span>' +
-        '<span class="bdgs">' + (p.f ? '<span class="bdg f">여</span>' : '') + (p.r ? '<span class="bdg r">신인</span>' : '') + '</span>' +
+        '<span class="bdgs">' + (p.f ? '<span class="bdg f">여</span>' : '') + (p.o ? '<span class="bdg o">45+</span>' : '') + (p.r ? '<span class="bdg r">신인</span>' : '') + '</span>' +
         '<span class="no mono">' + esc(p.no) + '</span>' +
         (p.name ? '<span class="pname">' + esc(p.name) + '</span>' : '') + '<span class="cls">' + clsTxt + '</span>' +
         (G.passMode && ords.length ? '<span class="ord">' + ords.join('·') + '번째</span>' : '') + '</button>';
@@ -970,7 +970,7 @@ function renderBench(t, st, pos) {
     const p = G.roster[t][idx];
     const chosen = picking && ui.sub.bench === idx;
     chips += '<button class="chip' + (chosen ? ' chosen' : '') + '" data-bench="' + t + idx + '" aria-label="벤치 ' + esc(p.no) + '번" title="' + esc(p.name) + '">' +
-      (p.f ? '<i class="f"></i>' : '') + (p.r ? '<i class="r"></i>' : '') + '#' + esc(p.no) + '<span class="g">' + f1(p.cls) + '</span></button>';
+      (p.f ? '<i class="f"></i>' : '') + (p.r ? '<i class="r"></i>' : '') + '#' + esc(p.no) + '<span class="g">' + f1(p.cls) + (p.o ? '+' : '') + '</span></button>';
   }
   const g = grade(t, st.court);
   const el = $('#bench' + pos);
@@ -1650,7 +1650,7 @@ function sideDraft(g, t, tid) {
   if (g && g.teams[t].id === tid && g.roster[t].length) {
     entry = g.roster[t].map(s => s.pid).filter(Boolean);
     st = g.starters[t].map(i => g.roster[t][i] && g.roster[t][i].pid).filter(Boolean);
-    g.roster[t].forEach(s => { const p = s.pid && players.find(x => x.id === s.pid); if (p) Object.assign(p, { cls: s.cls, f: !!s.f, r: !!s.r }); });
+    g.roster[t].forEach(s => { const p = s.pid && players.find(x => x.id === s.pid); if (p) Object.assign(p, { cls: s.cls, f: !!s.f, o: !!s.o, r: !!s.r }); });
   } else {
     entry = players.filter(p => !p.hidden && p.no !== '').slice(0, 12).map(p => p.id);
     st = entry.slice(0, 4);
@@ -1705,8 +1705,8 @@ function drawEdit(keep) {
   const html = '<div class="mHead"><b>' + (isNew ? '새 경기' : '경기 정보·명단') + '</b><button class="xbtn" data-m="no" aria-label="닫기">×</button></div><div class="mBody">' +
     info + '<div class="togGrid">' + toggles + '</div>' +
     '<div class="setGrid">' + sideTable('A') + sideTable('B') + '</div>' +
-    '<p class="hint">번호·이름은 팀 명단에 저장돼 다른 경기에도 이어져요. 등급·여자·신인은 <b>이 경기에만</b> 고정돼요 (재등급돼도 지난 경기 등급 합은 그대로). 이름은 이 기기에만 저장돼요.</p>' +
-    '<p class="hint">엔트리 = 이 경기 명단(최대 12명), 그중 선발 4명. 한도 = 8.0 + 코트 위 여자 보정(여자 선수 등급 0.5~1.5 → +0.5, 2.0~3.5 → +1.0).</p>' +
+    '<p class="hint">번호·이름은 팀 명단에 저장돼 다른 경기에도 이어져요. 등급·여자·45+·신인은 <b>이 경기에만</b> 고정돼요 (재등급돼도 지난 경기 등급 합은 그대로). 이름은 이 기기에만 저장돼요.</p>' +
+    '<p class="hint">엔트리 = 이 경기 명단(최대 12명), 그중 선발 4명. 한도 = 8.0 + 코트 위 여자 보정(여자 선수 등급 0.5~1.5 → +0.5, 2.0~3.5 → +1.0). 일본 대회는 45세 이상(45+)도 한 명마다 +0.5.</p>' +
     (d.hasEv ? '<p class="hint">이미 기록이 있어서 팀은 바꿀 수 없어요. 선발을 바꾸면 그 뒤 코트 명단이 다시 계산돼요.</p>' : '') +
     '</div><div class="mFoot"><span class="note" id="setNote"></span><button class="mbtn" data-m="no">취소</button><button class="mbtn pri" data-m="saveEdit">' + (isNew ? '경기 시작' : '저장') + '</button></div>';
   openModal(html, true, 'full', keep);
@@ -1721,7 +1721,7 @@ function sideTable(t) {
   if (!sd.tid) return h + '<p class="hint">팀을 고르세요.</p></div>';
   const show = sd.players.filter(p => !p.hidden || sd.entry.includes(p.id));
   h += '<div class="cntRow" data-cnt="' + t + '"></div><div class="sWhy" data-why="' + t + '" hidden></div>';
-  h += '<div class="rr ent hd"><span>엔트리</span><span>번호</span><span>이름(선택)</span><span>등급</span><span>여자</span><span>신인</span><span>선발</span><span></span></div>';
+  h += '<div class="rr ent hd"><span>엔트리</span><span>번호</span><span>이름(선택)</span><span>등급</span><span>여자</span><span>45+</span><span>신인</span><span>선발</span><span></span></div>';
   show.forEach(p => {
     const a = ' data-t="' + t + '" data-pid="' + p.id + '"';
     h += '<div class="rr ent" data-row="' + t + p.id + '">' +
@@ -1730,6 +1730,7 @@ function sideTable(t) {
       '<input type="text" class="nmIn" maxlength="10" autocomplete="off" value="' + esc(p.name) + '"' + a + ' data-pf="name" aria-label="이름" placeholder="이름">' +
       clsField(p, a) +
       '<input type="checkbox" ' + (p.f ? 'checked' : '') + a + ' data-pf="f" aria-label="여자">' +
+      '<input type="checkbox" ' + (p.o ? 'checked' : '') + a + ' data-pf="o" aria-label="45세 이상">' +
       '<input type="checkbox" ' + (p.r ? 'checked' : '') + a + ' data-pf="r" aria-label="신인">' +
       '<input type="checkbox" ' + (sd.st.includes(p.id) ? 'checked' : '') + a + ' data-pf="s" aria-label="선발">' +
       '<button class="rdel" tabindex="-1" data-m="delP"' + a + ' aria-label="선수 삭제" title="선수 삭제">×</button></div><div class="rmsg" data-msg="' + t + p.id + '" hidden></div>';
@@ -1820,6 +1821,7 @@ function editChange(el) {
   let warn = '';
   if (pf === 'cls') warn = commitCls(el, p);
   if (pf === 'f') p.f = el.checked;
+  if (pf === 'o') p.o = el.checked;
   if (pf === 'r') p.r = el.checked;
   if (pf === 'e') {
     const k = sd.entry.indexOf(p.id);
@@ -1913,14 +1915,14 @@ function saveEdit() {
     }
     const err = applyEntry(work, t, sd.entry, sd.st, sd.players);
     if (err) return editNote(err);
-    work.roster[t].forEach(s => { const p = sd.players.find(x => x.id === s.pid); if (p) Object.assign(s, { cls: p.cls, f: !!p.f, r: !!p.r }); });   // 이 경기 등급 고정
+    work.roster[t].forEach(s => { const p = sd.players.find(x => x.id === s.pid); if (p) Object.assign(s, { cls: p.cls, f: !!p.f, o: !!p.o, r: !!p.r }); });   // 이 경기 등급 고정
   }
   ['A', 'B'].forEach(t => {        // 팀 명단 저장 (번호·이름 다 빈 새 줄은 버림). 지난 경기 수정이면 팀의 지금 등급은 그대로
     const sd = d.side[t], tm = teamById(sd.tid);
     const keepCls = !isNew && !d.cur;
     tm.players = sd.players.filter(p => p.no || p.name || sd.entry.includes(p.id)).map(p => {
       const o = keepCls && tm.players.find(x => x.id === p.id);
-      return o ? Object.assign({}, p, { cls: o.cls, f: !!o.f, r: !!o.r }) : p;
+      return o ? Object.assign({}, p, { cls: o.cls, f: !!o.f, o: !!o.o, r: !!o.r }) : p;
     });
   });
   saveTeams();
@@ -2101,7 +2103,7 @@ function libTeams() {
   let h = '<div class="libBar"><button class="mbtn sm" data-tmback="1">← 팀 목록</button></div>' +
     '<div class="eGrid"><label class="fld span2">팀 이름<input type="text" data-tmf="name" value="' + esc(tm.name) + '" maxlength="12"></label>' +
     '<div class="fld">팀색<div class="swatches">' + TCOLORS.map(c => '<button class="swatch' + (tm.color === c ? ' on' : '') + '" data-tcol="' + c + '" style="background:' + c + '" aria-label="팀색"></button>').join('') + '</div></div></div>';
-  h += '<div class="rTable"><div class="rr tm hd"><span>번호</span><span>이름(선택)</span><span>등급</span><span>여자</span><span>신인</span><span></span></div>';
+  h += '<div class="rTable"><div class="rr tm hd"><span>번호</span><span>이름(선택)</span><span>등급</span><span>여자</span><span>45+</span><span>신인</span><span></span></div>';
   tm.players.forEach(p => {
     const a = ' data-lp="' + p.id + '"';
     h += '<div class="rr tm' + (p.hidden ? ' hid' : '') + '" data-row="' + p.id + '">' +
@@ -2109,6 +2111,7 @@ function libTeams() {
       '<input type="text" class="nmIn" maxlength="10" value="' + esc(p.name) + '"' + a + ' data-pf="name" aria-label="이름" placeholder="이름">' +
       clsField(p, a) +
       '<input type="checkbox" ' + (p.f ? 'checked' : '') + a + ' data-pf="f" aria-label="여자">' +
+      '<input type="checkbox" ' + (p.o ? 'checked' : '') + a + ' data-pf="o" aria-label="45세 이상">' +
       '<input type="checkbox" ' + (p.r ? 'checked' : '') + a + ' data-pf="r" aria-label="신인">' +
       (p.hidden ? '<button class="mbtn sm" data-punhide="' + p.id + '">보이기</button>' : '<button class="mbtn sm" data-pdel="' + p.id + '" style="color:var(--red)">' + (used.has(p.id) ? '숨김' : '삭제') + '</button>') + '</div><div class="rmsg soft" data-msg="' + p.id + '" hidden></div>';
   });
@@ -2147,6 +2150,7 @@ function libChange(el) {
     if (f === 'cls') { const w = commitCls(el, p); if (w) { toast(w, true); return; } }
     if (f === 'f') p.f = el.checked;
     if (f === 'r') p.r = el.checked;
+    if (f === 'o') p.o = el.checked;
     teamChanged(false); return;
   }
   if (LIB.td && el.dataset.tf) LIB.td[el.dataset.tf] = el.value;
@@ -2725,7 +2729,7 @@ function viewGame(d) {
   ['A', 'B'].forEach(t => {
     const tm = local(d.teams[t].name);
     g.teams[t] = { id: null, name: d.teams[t].name };
-    g.roster[t] = d.roster[t].map(p => { const ms = tm ? tm.players.filter(x => !x.hidden && x.no === p.no) : [], m = ms.length === 1 ? ms[0] : null; return { pid: m ? m.id : null, no: p.no, name: '', cls: m ? m.cls : null, f: p.f, r: p.r }; });
+    g.roster[t] = d.roster[t].map(p => { const ms = tm ? tm.players.filter(x => !x.hidden && x.no === p.no) : [], m = ms.length === 1 ? ms[0] : null; return { pid: m ? m.id : null, no: p.no, name: '', cls: m ? m.cls : null, f: p.f, o: !!(m && m.o), r: p.r }; });
   });
   Object.assign(g, { id: 'LIVE-' + VIEW, starters: d.starters, jump: d.jump, period: d.period, plen: d.plen, swapHalf: d.swapHalf, rookie: d.rookie, gno: d.gno, div: d.div, date: d.date, events: d.events, passMode: true });
   return g;
