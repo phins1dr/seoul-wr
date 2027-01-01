@@ -71,6 +71,7 @@ const nEnd=i=>evs(i).filter(e=>ENDS.includes(e.res)).length;
 const isDone=i=>{const l=evs(i),c=G.vid.cuts[i];const goal=c.steps[c.steps.length-1].r==="score",sc=l.filter(e=>e.res==="score").length;return !!G.vid.skip[i]||nEnd(i)>=c.steps.length||(sc&&sc>=c.steps.filter(s=>s.r==="score").length)||(!goal&&l.some(e=>["dfoul","held","tout"].includes(e.res)))};
 const step=()=>{const c=CUT();return c.steps[Math.min(nEnd(V.i),c.steps.length-1)]};
 const on=()=>!!(G&&G.vid);
+document.addEventListener("wr-lock",()=>stop()); // 다른 탭이 이어받으면 영상도 멈춤
 
 /* ── 앱 함수에 붙이기 ── */
 const o={annotate,cur,insIndex,record,save,render,backspace,result,selTools,loadGame,enterTime,autoTimeOk};

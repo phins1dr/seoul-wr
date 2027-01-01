@@ -77,11 +77,12 @@ const sgn = n => (n > 0 ? '+' : '') + (Math.round(n * 10) / 10);
 const grp = c => (c >= 3 ? '하이' : c >= 2 ? '미드' : '로우');
 
 /* ── 저장 ── */
+let LOCKED = false;      // 같은 경기를 다른 탭에서 이어 쓰는 중 → 이 탭은 저장 안 함 (2027-01-01 대표님)
 const Store = {
   ok: true,
   get(k) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { this.ok = false; return null; } },
-  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); this.ok = true; return true; } catch (e) { this.ok = false; return false; } },
-  del(k) { try { localStorage.removeItem(k); } catch (e) { /* 무시 */ } },
+  set(k, v) { if (LOCKED) return false; try { localStorage.setItem(k, JSON.stringify(v)); this.ok = true; return true; } catch (e) { this.ok = false; return false; } },
+  del(k) { if (LOCKED) return; try { localStorage.removeItem(k); } catch (e) { /* 무시 */ } },
 };
 const K_INDEX = 'wr10.index', K_LAST = 'wr10.last', K_GAME = id => 'wr10.game.' + id;
 
@@ -241,9 +242,25 @@ function saveGameObj(g, inPlace) {
   if (inPlace && k >= 0) idx[k] = idxEntry(g); else { idx = idx.filter(x => x.id !== g.id); idx.unshift(idxEntry(g)); }
   return Store.set(K_INDEX, idx) && ok1;
 }
+/* 같은 경기를 두 탭에서 열면 나중에 저장한 쪽이 통째로 덮어씀 → 다른 탭이 저장하는 순간 이 탭을 잠금 */
+const SEEN = {};
+function lockTab() {
+  if (LOCKED) return; LOCKED = true;
+  const d = document.createElement('div'); d.className = 'tabLock'; d.setAttribute('role', 'alertdialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', '다른 탭에서 기록 중');
+  d.innerHTML = '<div><b>이 경기를 다른 탭에서 쓰고 있어요</b><p>기록이 서로 덮어쓰지 않게 이 탭은 잠갔어요. 다른 탭에서 계속하거나, 여기서 하려면 아래를 누르세요. 가장 최근 기록을 불러와요.</p><button class="mbtn pri">이 탭에서 이어서 하기</button></div>';
+  d.querySelector('button').onclick = () => { if (G.vid || !/app\.html$/.test(location.pathname)) location.reload(); else location.href = location.pathname + '?g=' + encodeURIComponent(G.id); };
+  document.body.appendChild(d); d.querySelector('button').focus();
+  document.dispatchEvent(new Event('wr-lock'));
+}
+addEventListener('storage', e => { if (G && G.id && !G.blank && e.key === K_GAME(G.id)) lockTab(); });
+addEventListener('pageshow', e => { if (e.persisted && G && G.id && !G.blank) { const c = Store.get(K_GAME(G.id)); if (c && c.updated > (SEEN[G.id] || G.updated || 0)) lockTab(); } });
+addEventListener('keydown', e => { if (LOCKED) e.stopImmediatePropagation(); }, true);
 function save() {
-  if (G.blank) return;
+  if (G.blank || LOCKED) return;
+  const was = Store.get(K_GAME(G.id));
+  if (was && was.updated > Math.max(SEEN[G.id] || 0, G.updated || 0)) { lockTab(); return; }
   G.updated = Date.now();
+  SEEN[G.id] = G.updated;
   const ok = saveGameObj(G);
   Store.set(K_LAST, G.id);
   $('#saveSt').classList.toggle('bad', !ok);
@@ -2619,7 +2636,7 @@ function liveData(g) {          // 올리는 내용: 이름·등급 없음
   return { v: 1, teams: { A: { name: g.teams.A.name }, B: { name: g.teams.B.name } }, roster: { A: ros('A'), B: ros('B') }, starters: g.starters, jump: g.jump,
     period: g.period, plen: g.plen, swapHalf: !!g.swapHalf, rookie: !!g.rookie, gno: g.gno || '', div: g.div || '', date: g.date, events: ev };
 }
-function livePush() {           // save() 뒤에 부름 — 1.2초 모아서 한 번
+function livePush() { if (LOCKED) return;           // save() 뒤에 부름 — 1.2초 모아서 한 번
   if (VIEW || !G || !G.live || !G.live.on) return;
   clearTimeout(LV.t); LV.t = setTimeout(liveSend, 1200);
 }

@@ -956,3 +956,4 @@ body.viewer #top{display:none!important}
 .top .home{color:var(--ink);text-decoration:none;font-weight:700;font-size:14px;white-space:nowrap;padding:6px 0}
 .top .home:hover{text-decoration:underline}
 @media (max-width:1100px){.top .home{font-size:0;padding:4px 2px}.top .home::before{content:"⌂";font-size:22px;line-height:1}}
+.tabLock{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:20px;background:rgba(28,26,22,.62)}.tabLock>div{max-width:420px;padding:24px;border-radius:14px;background:#fff;color:#1C1A16;box-shadow:0 12px 40px rgba(0,0,0,.3)}.tabLock b{display:block;font-size:20px;line-height:1.35}.tabLock p{margin:10px 0 18px;font-size:15px;line-height:1.6}.tabLock .mbtn{width:100%;justify-content:center;text-align:center;min-height:48px;font-size:16px}
