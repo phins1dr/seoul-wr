@@ -38,6 +38,8 @@ if(!g){
   g.jump=g.vid.cuts[0].steps[0].t;saveTeams();saveGameObj(g);
 }
 
+/* 노트북 화면(/rec)은 찾아 둔 명단을 바로 읽음 */
+if(!SITE&&!J.ros&&["A","B"].some(t=>!g.roster[t].length))try{const R=(await (await fetch("/api/gamerosters")).json())[J.v],k=t=>g.teams[t].name.toLowerCase().replace(/\s/g,"");if(R&&(R[k("A")]||R[k("B")]))J.ros={A:R[k("A")]||[],B:R[k("B")]||[]}}catch(e){}
 /* 노트북이 명단을 같이 보냈으면: 그 팀 명단이 비어 있을 때만 채움. 직접 넣은 명단과 기록은 안 건드림 (2027-01-01) */
 if(J.ros){let ch=0;["A","B"].forEach(t=>{const L=J.ros[t],m=TEAMS.find(x=>x.id===g.teams[t].id);if(!L.length||!m||g.events.length||g.roster[t].length)return;
     if(!m.players.some(p=>!p.hidden&&p.no!==""))m.players=L.map(p=>mkPlayer({no:p.no,name:p.name,cls:p.cls,f:!!p.f,o:!!p.o}));
@@ -177,7 +179,7 @@ const line=(e,name)=>{const P=e.pass||[],j=P.length&&e.team===e.pteam&&P[P.lengt
 const n2=(t,ix)=>{const p=pl(t,ix);return p?`<b>${esc(p.no)}</b><small>${esc(p.name)}</small><em>${f1(p.cls)}${p.o?"+":""}</em>`:"<b>?</b>"};
 function drawFour(){
   const need=["A","B"].filter(t=>G.roster[t].length<4);
-  $("#vB").innerHTML=need.length?`<div class="vdraft q"><b>${need.map(t=>esc(G.teams[t].name)).join(", ")} 명단이 없어요</b><small>⚙ 명단 설정에서 선수를 넣고 4명을 골라 주세요.</small></div><button class="vb pri" data-v="set">명단 넣기</button>`:
+  $("#vB").innerHTML=need.length?`<div class="vdraft q"><b>${need.map(t=>esc(G.teams[t].name)).join(", ")} 명단이 없어요</b><small>${J.ros?"노트북에도 이 팀 명단은 없어요. ":""}⚙ 명단 설정에서 선수를 넣고 4명을 골라 주세요.</small></div><button class="vb pri" data-v="set">명단 넣기</button>${SITE&&innerWidth>600?`<button class="vb" data-v="give">노트북에 저장된 명단 가져오기</button>`:""}`:
   `<div class="vdraft q"><b>${V.pick.A.length+V.pick.B.length===8?"처음 코트에 나온 4명이 맞는지 봐 주세요":"처음 코트에 나온 4명을 골라 주세요"}</b><small>재생해서 보고 고르면 돼요. 나중에 「교체」로 바꿀 수 있어요.</small></div>`+["A","B"].map(t=>{const s=V.pick[t].reduce((a,i)=>a+G.roster[t][i].cls,0),b=V.pick[t].reduce((a,i)=>a+(G.roster[t][i].f?(G.roster[t][i].cls<=1.5?.5:1):0)+(G.roster[t][i].o?.5:0),0);
     return `<div class="vfour"><h4>${esc(G.teams[t].name)} ${V.pick[t].length}/4 · 등급 ${f1(s)}${s>8+b?` <span style="color:var(--red)">한도 ${f1(8+b)} 넘음</span>`:""}</h4><div class="vps">${G.roster[t].map((p,i)=>`<button class="vp ${t}${V.pick[t].includes(i)?" on":""}" data-v4="${t}${i}" aria-pressed="${V.pick[t].includes(i)}">${n2(t,i)}</button>`).join("")}</div></div>`}).join("")+
   `<button class="vb pri" data-v="four" ${V.pick.A.length===4&&V.pick.B.length===4?"":"disabled"}>이대로 기록 시작</button>`}
@@ -239,6 +241,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||
     case"play":if(!V.rdy)return;if(V.P.getPlayerState()===1)return stop();if(V.ed&&V.P.getCurrentTime()>=CUT().e-.3)V.free=true;else if(V.P.getCurrentTime()>=pE()-.3){at(pS());V.moved=Date.now()}return play();
     case"slow":V.slow=!V.slow;if(V.rdy)V.P.setPlaybackRate(V.slow?.5:1);return draw();case"more":V.more=!V.more;return draw();case"unk":V.unk=!V.unk;ui.touches=[];return render();
     case"skip":return skip();case"nokind":V.wait=null;ui.sel=null;return next();case"set":return openSettings();
+    case"give":location.href="http://localhost:8778/cut.html#give="+encodeURIComponent(JOB)+"&A="+encodeURIComponent(G.teams.A.name)+"&B="+encodeURIComponent(G.teams.B.name);return;
     case"four":["A","B"].forEach(t=>G.starters[t]=V.pick[t].slice());G.vid.st=true;save();return go(V.i,true)}});
 document.addEventListener("keydown",e=>{if(!on()||ui.modal||ui.tab!=="input"||isTextField(e.target)||e.ctrlKey||e.altKey||e.metaKey)return;const k=({KeyZ:"z",KeyX:"x",KeyC:"c",KeyV:"v",KeyB:"b",KeyE:"e",Space:" "})[e.code]||keyOf(e);
   const hit_=q=>{e.preventDefault();e.stopImmediatePropagation();if(e.repeat)return;const b=box.querySelector(q);if(b&&!b.disabled)b.click()};
