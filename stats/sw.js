@@ -1,6 +1,6 @@
 /* 오프라인용: 앱 파일은 네트워크 먼저(고친 게 바로 반영), 안 되면 저장본. 글꼴은 저장본 먼저. */
-const CACHE = 'wr10-v37';
-const ASSETS = ['./', './index.html', './app.html', './video.html', './style.css?v=29', './app.js?v=33', './rec.css', './rec.js', './manifest.webmanifest', './icon.svg', './img/icon-192.png', './img/input.webp', './img/report.webp', './img/phone.webp'];
+const CACHE = 'wr10-v38';
+const ASSETS = ['./', './index.html', './app.html', './video.html', './style.css?v=29', './app.js?v=33', './rec.css?v=fdb255dc', './rec.js?v=dfec31e0', './manifest.webmanifest', './icon.svg', './img/icon-192.png', './img/input.webp', './img/report.webp', './img/phone.webp'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
 });
@@ -12,7 +12,7 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin === location.origin) {
-    e.respondWith(fetch(req).then(res => {
+    e.respondWith(fetch(req, { cache: 'no-cache' }).then(res => {   // 새 파일이 있는지 늘 물어봄 (안 그러면 10분 동안 옛것)
       const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); return res;
     }).catch(() => caches.match(req, { ignoreSearch: true }).then(r => r || caches.match('./index.html'))));
     return;
