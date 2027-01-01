@@ -81,3 +81,4 @@
 @media (max-width:760px){.rn{min-width:40px;min-height:40px;padding:0 4px;margin:0}#reportView .seg.sm button{min-height:40px;min-width:44px}#reportView .rsec{padding:12px}.rpl th,.rpl td{padding:4px 2px}.rpl .rn{min-width:38px}.rpl th,.rpl td{padding-left:1px;padding-right:1px}.rpl td:first-child .dim{display:block}}
 /* 사이트에서 컷이 없을 때: 안내만 */
 .novid #inputView .log,.novid .tabs{display:none}.novid #vid a{color:inherit;font-weight:600}
+.vs.gp{background:#FFE9A8;border-color:#C99A1E;font-weight:600}.vst .vl button.gp{position:relative;margin-left:5px}.vst .vl button.gp::before{content:"";position:absolute;left:-6px;top:2px;bottom:2px;width:4px;border-radius:2px;background:#C99A1E}.vleg i.gp{width:4px;height:20px;border:0;border-radius:2px;background:#C99A1E}
