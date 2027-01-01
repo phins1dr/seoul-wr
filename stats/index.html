@@ -2,76 +2,120 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>경기 기록 입력</title>
-<meta name="theme-color" content="#FBF9F4">
+<script>if(/^#view=[A-Za-z0-9]{12,40}$/.test(location.hash))location.replace('app.html'+location.hash)</script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>휠체어럭비 경기 기록</title>
+<meta name="description" content="휠체어럭비 경기를 기록하면 경기 흐름, 라인업, 패스 리포트가 바로 나와요. 로그인 없이 무료입니다.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="태평컴퍼니">
+<meta property="og:title" content="휠체어럭비 경기 기록">
+<meta property="og:description" content="경기를 기록하면 리포트가 바로 나와요. 로그인 없이 무료입니다.">
+<meta property="og:url" content="https://phins1dr.github.io/seoul-wr/stats/">
+<meta name="theme-color" content="#F6F3EC">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=27">
+<style>
+*{box-sizing:border-box;min-width:0}
+:root{--ink:#1D1B17;--mut:#5F584C;--line:#DDD5C6;--paper:#FFFDF8;--bg:#F6F3EC;--A:#2457C5;--B:#C2551B;--go:#3B7A4B}
+html{scroll-behavior:smooth}
+body{margin:0;color-scheme:light;background:var(--bg);color:var(--ink);font:17px/1.6 'IBM Plex Sans KR',system-ui,'Malgun Gothic',sans-serif;word-break:keep-all;overflow-x:clip}
+.w{max-width:1160px;margin:auto;padding:0 max(20px,env(safe-area-inset-left)) 0 max(20px,env(safe-area-inset-right))}
+a{color:inherit}[hidden]{display:none!important}
+header{background:var(--bg);border-bottom:1px solid var(--line)}
+header .w{display:flex;align-items:center;gap:22px;min-height:62px}
+header nav{display:flex;gap:22px}header b{font-size:18px;margin-right:auto}header a{text-decoration:none;font-size:15px;padding:10px 0}header a:hover{text-decoration:underline}
+.hero .w{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:52px;align-items:center;padding-block:52px 60px}
+h1{font-size:46px;line-height:1.14;letter-spacing:-.025em;margin:0 0 14px}
+.hero p.lead{margin:0 0 24px;font-size:18px;max-width:31em}
+.court{border-radius:16px;overflow:hidden;box-shadow:0 10px 26px #5a482433}
+svg{display:block;width:100%;height:auto}
+button,input,.btn{font:inherit;min-height:50px;border-radius:12px}
+.btn,button{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;font-weight:600;padding:0 20px;cursor:pointer;border:1.5px solid var(--ink);background:var(--paper);color:var(--ink)}
+.btn.go{background:var(--go);border-color:var(--go);color:#fff;font-weight:700;font-size:19px;min-height:60px;padding:0 30px;box-shadow:0 4px 0 #28583a}
+.btn.go:active{transform:translateY(3px);box-shadow:0 1px 0 #28583a}
+.btn:hover,button:hover{filter:brightness(.97)}
+:focus-visible{outline:3px solid #D99A00;outline-offset:2px}
+.acts{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+#last{display:flex;gap:14px;align-items:center;margin-bottom:14px;text-decoration:none}#last span{flex:1}#last small{display:block;color:var(--mut);font-size:14px}#last i{font-style:normal;font-weight:600;white-space:nowrap}
+#lk{margin-top:18px}#lk label{font-weight:600}.in{display:flex;gap:8px;margin-top:6px}.in input{flex:1;width:10px;border:1.5px solid #9d9483;background:#fff;color:var(--ink);padding:0 14px;font-size:16px}.in button{background:var(--ink);color:#fff;white-space:nowrap}
+#msg{margin:8px 0 0;font-size:15px;color:var(--mut)}#msg.bad{color:#A32015;font-weight:500}#msg .btn{min-height:44px;margin-top:8px;font-size:15px}
+.ph{display:none}
+section h2{font-size:32px;line-height:1.2;letter-spacing:-.02em;margin:0 0 22px}
+.how{background:var(--paper);border-block:1px solid var(--line)}.how .w,.rep .w,.faq .w{padding-block:56px}
+.how ol{list-style:none;counter-reset:s;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:34px}
+.how li{counter-increment:s}.how li::before{content:counter(s);display:block;width:40px;height:40px;border-radius:10px;background:var(--ink);color:#fff;font:700 20px/40px 'JetBrains Mono',monospace;text-align:center;margin-bottom:12px}
+.how h3,.rep h3{margin:0 0 4px;font-size:20px}.how p,.rep p{margin:0;color:var(--mut)}
+.rep{background:#1d2a44;color:#fff}.rep .w{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:48px;align-items:center}
+.rep p,.rep li{color:#dfe5f2}.rep ul{padding:0;margin:0 0 24px;list-style:none}.rep li{padding:12px 0;border-top:1px solid #ffffff2e}.rep li b{color:#fff;display:block}
+.rep .note{font-size:14px;margin-top:10px}
+.faq dl{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 48px}dt{font-weight:700;margin-bottom:2px}dd{margin:0;color:var(--mut)}
+footer{border-top:1px solid var(--line);font-size:15px;color:var(--mut)}footer .w{display:flex;flex-wrap:wrap;gap:6px 24px;padding-block:24px calc(24px + env(safe-area-inset-bottom))}footer span{margin-right:auto}
+@media (max-width:860px){.hero .w{grid-template-columns:minmax(0,1fr);gap:22px;padding-block:0 36px}.court{order:-1;border-radius:0;margin:0 -20px;box-shadow:none}h1{font-size:33px}.hero p.lead{font-size:17px}
+ .how ol,.faq dl,.rep .w{grid-template-columns:minmax(0,1fr);gap:24px}.how .w,.rep .w,.faq .w{padding-block:40px}section h2{font-size:27px}
+ .how li{padding-left:56px;position:relative}.how li::before{position:absolute;left:0;top:2px}}
+@media (max-width:600px){.pc{display:none!important}.ph{display:block}header nav{display:none}.acts .btn{width:100%}#lk{margin-top:14px}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
 </head>
 <body>
-<div id="app">
+<header><div class="w"><b>휠체어럭비 경기 기록</b><nav><a href="#how">쓰는 법</a><a href="#report">리포트</a><a href="#faq">궁금한 것</a></nav></div></header>
+<main>
+<div class="hero"><div class="w">
+ <div>
+  <h1>누르기만 하면 경기 리포트가 나와요</h1>
+  <p class="lead">득점과 턴오버를 누르면 경기 흐름, 라인업, 선수별 패스가 바로 정리됩니다. 로그인 없이 무료입니다.</p>
+  <a id="last" class="card" hidden><span><b></b><small></small></span><i>이어서 보기</i></a>
+  <div class="acts pc"><a class="btn go" href="app.html?new">새 경기 기록하기</a><a class="btn" href="app.html?demo">예시 경기 보기</a></div>
+  <form id="lk" class="card" novalidate><label for="u">링크로 열기</label><div class="in"><input id="u" type="url" inputmode="url" autocomplete="off" placeholder="링크 붙여넣기"><button>열기</button></div><p id="msg" aria-live="polite"><span class="pc">유튜브 경기 영상이나, 받은 리포트 링크를 넣으세요.</span><span class="ph">받은 리포트 링크를 넣으세요.</span></p></form>
+  <div class="acts ph" style="margin-top:14px"><a class="btn go" href="app.html?demo" style="display:flex">예시 리포트 보기</a><p style="margin:14px 0 0;font-size:15px;color:var(--mut)">경기 기록은 PC에서 하세요. 폰에서는 리포트를 봐요. <a href="app.html?new">그래도 폰으로 기록하기</a></p></div>
+ </div>
+ <div class="court"><svg viewBox="0 0 560 310" role="img" aria-label="휠체어럭비 코트에 두 팀이 네 명씩 있고, 7번이 12번에게 패스하는 그림"><rect width="560" height="310" fill="#d9b98a"/><path d="M0 44h560M0 88h560M0 132h560M0 176h560M0 220h560M0 264h560" stroke="#cba877"/><g fill="none" stroke="#fff" stroke-width="4"><rect x="22" y="22" width="516" height="266"/><path d="M280 22v266"/><circle cx="280" cy="155" r="33"/><path d="M22 83h33v144H22M538 83h-33v144h33"/></g><path d="M22 83v144" stroke="#2457C5" stroke-width="10"/><path d="M538 83v144" stroke="#C2551B" stroke-width="10"/><path d="M150 96Q250 44 340 84" fill="none" stroke="#1D1B17" stroke-width="4" stroke-dasharray="10 8"/><g id="ch"></g></svg></div>
+</div></div>
 
-<header class="top" id="top">
-  <nav class="tabs" aria-label="화면">
-    <button data-tab="input" class="on">입력</button><button data-tab="report">리포트</button>
-  </nav>
-  <!-- 폰(폭<768)에서만 피리어드·경기 시간이 여기 들어옴. PC에서는 코트 가운데로 옮김 (app.js placeCtl) -->
-  <div class="period" id="period">
-    <button id="pPrev" class="plain" aria-label="이전 피리어드">◂<span class="lbl"> 이전</span></button>
-    <span class="mono pbadge" id="pLbl">1P</span>
-    <button id="pNext" class="plain" aria-label="다음 피리어드"><span class="lbl">다음 </span>▸</button>
-  </div>
-  <label class="gtime" id="gtime"><span class="gtl">경기 시간</span>
-    <input id="tIn" class="mono" type="text" inputmode="numeric" autocomplete="off" readonly placeholder="Enter">
-    <span id="tLock" class="tlock" hidden title="다음 결과를 기록하면 풀려요">잠금</span>
-  </label>
-  <label class="sw" title="자리 키를 차례로 눌러 공 만진 순서를 기록">
-    <input type="checkbox" id="passSw"><span class="track"></span><span>패스 라인</span>
-  </label>
-  <div class="tright">
-    <span class="save" id="saveSt"><span class="sdot"></span><span id="saveTxt">자동 저장됨</span></span>
-    <button class="hbtn" id="btnGames">경기</button>
-    <button class="hbtn" id="btnExport">내보내기</button>
-    <button class="hbtn icon" id="btnSet" aria-label="명단 설정" title="명단 설정">⚙</button>
-  </div>
-</header>
+<section class="how" id="how"><div class="w"><h2>쓰는 법</h2><ol>
+ <li><h3>두 팀을 만들어요</h3><p>번호와 등급만 있으면 시작합니다. 만든 팀은 다음 경기에서 골라 씁니다.</p></li>
+ <li><h3>공 만진 선수, 그다음 결과</h3><p>선수를 차례로 누르고 득점, 턴오버, 실책을 누릅니다. 숫자패드로도 됩니다.</p></li>
+ <li><h3>리포트를 보고 나눠요</h3><p>경기 중에도 바로 봅니다. 링크를 켜면 선수들이 폰으로 볼 수 있습니다.</p></li>
+</ol></div></section>
 
-<div class="body" id="inputView">
-  <main class="mainCol">
-    <div class="results">
-      <button class="btn res" data-res="score">득점 <span class="kbd">+</span></button>
-      <button class="btn res" data-res="to">턴오버 <span class="kbd">*</span></button>
-      <button class="btn res" data-res="err">실책 <span class="kbd">-</span></button>
-      <button class="btn res" data-res="dfoul">수비파울 <span class="kbd">/</span></button>
-      <button class="btn res" data-res="held">헬드볼 <span class="kbd">0</span></button>
-      <button class="btn res minorBtn" data-res="tout" title="타임아웃 (누가 불렀는지 고르기 · 통계엔 안 들어감)">타임아웃 <span class="kbd">3</span></button>
-      <button class="btn res minorBtn" data-res="poss" title="공격팀 표시가 틀렸을 때만 (기록·통계에 안 들어감)">공격 수정 <span class="kbd">.</span></button>
-      <button class="btn res del" data-res="back">지우기 <span class="kbd">⌫</span></button>
-    </div>
-    <div class="sboard" id="sboard" aria-label="점수판"></div>
-    <div class="overBanner" id="overBanner" hidden></div>
-    <div class="arena">
-      <aside class="bench" id="benchL"></aside>
-      <div class="courtWrap" id="courtWrap">
-        <div class="court" id="court"></div>
-        <div class="cTop" id="cTop"></div>
-        <div class="cBot" id="cBot"><div class="cPer" id="cPer"></div><button class="cswap" data-swap="1" title="두 팀 좌우 바꾸기 (기록은 그대로)">⇆ 코트 변경</button></div>
-      </div>
-      <aside class="bench R" id="benchR"></aside>
-    </div>
-    <div class="touchLine" id="touchLine"></div>
-  </main>
-  <section class="log" id="log"></section>
-</div>
+<section class="rep" id="report"><div class="w">
+ <div><svg id="flow" viewBox="0 0 600 320" role="img" aria-label="예시 경기에서 두 팀 점수가 4피리어드 동안 올라가는 그래프. 마지막은 42 대 43"></svg><p class="note">가상 팀의 예시 경기입니다.</p></div>
+ <div><h2>어디서 갈렸는지 보입니다</h2><ul><li><b>경기 흐름</b>점수가 벌어진 시간과 그때의 실수</li><li><b>라인업</b>잘된 네 명과 막힌 네 명</li><li><b>패스</b>첫 패스를 누가 받을 때 득점했는지</li></ul><a class="btn" href="app.html?demo">예시 경기 보기</a></div>
+</div></section>
 
-<div class="body report" id="reportView" hidden></div>
-
-<div id="modal" class="modalWrap" hidden></div>
-<div id="toast" class="toast" role="status" aria-live="polite"></div>
-</div>
-<script src="app.js?v=31"></script>
+<section class="faq" id="faq"><div class="w"><h2>궁금한 것</h2><dl>
+ <div><dt>기록은 어디에 저장되나요?</dt><dd>쓰는 기기의 브라우저에만 저장됩니다. 한 경기는 한 기기에서 끝까지 기록하세요.</dd></div>
+ <div><dt>선수 이름이 공개되나요?</dt><dd>아니요. 리포트 링크를 켰을 때만 팀 이름, 번호, 여자·신인 표시와 경기 기록이 올라가고 선수 이름은 올라가지 않습니다. 끄면 지워집니다.</dd></div>
+ <div><dt>유튜브 영상으로도 기록할 수 있나요?</dt><dd>컷이 준비된 경기는 링크를 넣으면 공격마다 나뉜 영상을 보며 기록합니다. 컷은 지금 운영자가 준비한 경기만 됩니다.</dd></div>
+ <div><dt>인터넷이 끊기면요?</dt><dd>PC에서 한 번 연 뒤에는 인터넷 없이도 기록할 수 있게 만들었습니다. 경기장에 가기 전에 한 번 열어 두세요.</dd></div>
+</dl></div></section>
+</main>
+<footer><div class="w"><span>태평컴퍼니</span><a href="../board/">작전보드</a><a href="../academy/quiz/">규정 퀴즈</a></div></footer>
+<script>{
+const $=s=>document.querySelector(s),msg=$('#msg');
+$('#ch').innerHTML=[[150,98,'7','A'],[340,86,'12','A'],[112,212,'4','A'],[232,232,'21','A'],[388,142,'9','B'],[424,228,'3','B'],[306,168,'15','B'],[482,154,'8','B']].map(([x,y,n,t])=>`<g transform="translate(${x} ${y})"><ellipse cx="3" cy="6" rx="26" ry="23" fill="#0003"/><rect x="-25" y="-22" width="9" height="44" rx="4" fill="#1D1B17"/><rect x="16" y="-22" width="9" height="44" rx="4" fill="#1D1B17"/><circle r="19" fill="${t==='A'?'#2457C5':'#C2551B'}"/><text y="7" text-anchor="middle" fill="#fff" font-weight="700" font-size="19">${n}</text></g>`).join('')+'<circle cx="361" cy="70" r="9" fill="#fff" stroke="#1D1B17" stroke-width="2"/>';
+const P=[[0,0],[13,7],[21,20],[28,34],[42,43]],X=q=>24+q*129,Y=v=>270-v*5.4,line=k=>{let d=`M${X(0)} ${Y(0)}`;for(let q=0;q<4;q++)for(let s=1;s<=6;s++)d+=`H${(X(q)+129*(s-(k?.5:.2))/6).toFixed(1)}V${Y(P[q][k]+(P[q+1][k]-P[q][k])*s/6).toFixed(1)}`;return d+`H${X(4)}`},tx=(x,y,t,c,w)=>`<text x="${x}" y="${y}" fill="${c}" font-size="${w?24:17}" ${w?'font-weight="700"':'text-anchor="middle"'}>${t}</text>`;
+$('#flow').innerHTML=[1,2,3].map(q=>`<path d="M${X(q)} 24V270" stroke="#ffffff33"/>`).join('')+[0,1,2,3].map(q=>tx(X(q)+64,298,q+1+'P','#dfe5f2')).join('')+`<path d="M24 270H540" stroke="#ffffff66"/><path d="${line(0)}" fill="none" stroke="#8fb4ff" stroke-width="5"/><path d="${line(1)}" fill="none" stroke="#ff9a5c" stroke-width="5"/>`+tx(550,62,42,'#8fb4ff',1)+tx(550,34,43,'#ff9a5c',1);
+/* 하던 경기 이어서 */
+try{const i=JSON.parse(localStorage.getItem('wr10.index')||'[]'),l=JSON.parse(localStorage.getItem('wr10.last')||'null'),r=i.filter(g=>g.name!=='예시 경기'),x=r.find(g=>g.id===l)||r[0];
+ if(x){const a=$('#last');a.querySelector('b').textContent=`${x.a} ${x.sa} : ${x.sb} ${x.b}`;a.querySelector('small').textContent=`하던 경기 · ${[x.date,`기록 ${x.n}줄`].filter(Boolean).join(' · ')}`;a.href='app.html?g='+encodeURIComponent(x.id);a.hidden=false}}catch(e){}
+/* 링크 하나로: 리포트 링크, 유튜브 */
+const say=(t,bad)=>{msg.className=bad?'bad':'';msg.textContent=t};
+const ytId=u=>{const m=u.match(/(?:youtu\.be\/|[?&]v=|youtube\.com\/(?:live|embed|shorts)\/)([\w-]{11})(?![\w-])/);return m?m[1]:''};
+$('#lk').addEventListener('submit',async e=>{e.preventDefault();const u=$('#u').value.trim(),r=u.match(/#view=([A-Za-z0-9]{12,40})$/),v=/youtu/.test(u)?ytId(u):'';
+ if(!u)return say('링크를 먼저 붙여 넣어 주세요.',true);
+ if(r){location.href='app.html#view='+r[1];return}
+ if(!v)return say('유튜브 링크나 리포트 링크만 열 수 있어요. 주소를 끝까지 복사했는지 봐 주세요.',true);
+ say('컷이 있는지 찾는 중이에요.');let id='';
+ try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('wr-job:'+v+'_'))id=k.slice(7)}}catch(x){}
+ if(!id)try{id=(await(await fetch('vid/index.json')).json()).find(x=>x.startsWith(v+'_'))||''}catch(x){}
+ if(id){location.href='video.html?j='+id;return}
+ say('아직 컷이 없는 영상이에요. 컷 나누기는 지금 운영자 노트북에서만 돼요.');
+ if(matchMedia('(min-width:601px)').matches){const a=document.createElement('a');a.className='btn';a.href='http://localhost:8778/cut.html?u='+v;a.textContent='이 노트북에서 컷 나누기';msg.append(document.createElement('br'),a)}});
+if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+}</script>
 </body>
 </html>

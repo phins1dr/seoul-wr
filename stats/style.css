@@ -951,3 +951,8 @@ body.viewer #top{display:none!important}
   .toast.show{transform:none}
 }
 @media (max-width:599px){.rsec:has(>svg.f2){overflow-x:auto}svg.f2{min-width:620px}}   /* 폰: 그래프 글자가 읽히게 옆으로 밀어 봄 */
+
+/* 첫 화면으로 가는 이름 (2027-01-01). 좁은 화면은 집 표시만 */
+.top .home{color:var(--ink);text-decoration:none;font-weight:700;font-size:14px;white-space:nowrap;padding:6px 0}
+.top .home:hover{text-decoration:underline}
+@media (max-width:1100px){.top .home{font-size:0;padding:4px 2px}.top .home::before{content:"⌂";font-size:22px;line-height:1}}

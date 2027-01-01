@@ -185,7 +185,15 @@ function newGame() {
     created: Date.now(), updated: Date.now(),
   };
 }
+const CLASSIC = /[?&]classic\b/.test(location.search);   // 자동 점검용: 예전처럼 「서울」·「상대」 임시 명단으로 시작
+const APP_PAGE = /\/app\.html$/.test(location.pathname);
+function blankGame() {           // 처음 온 사람: 임시 명단 없이. 팀을 만들 때까지 저장 안 함 (2027-01-01)
+  const g = newGame(); g.blank = true; g.teams.A.name = '우리 팀'; g.teams.B.name = '상대 팀'; return g;
+}
+const VIDEO_PAGE = location.pathname === '/app/app.html' ? '/rec?j=' : 'video.html?j=';   // 노트북 serve.py / 사이트
+const goHome = () => { location.href = './'; };
 function firstGame() {           // 저장된 경기가 하나도 없을 때
+  if (!CLASSIC) return blankGame();
   ensureTeams();
   const g = newGame();
   const a = TEAMS.find(t => t.name === '서울') || TEAMS[0];
@@ -234,6 +242,7 @@ function saveGameObj(g, inPlace) {
   return Store.set(K_INDEX, idx) && ok1;
 }
 function save() {
+  if (G.blank) return;
   G.updated = Date.now();
   const ok = saveGameObj(G);
   Store.set(K_LAST, G.id);
@@ -254,6 +263,7 @@ function allGames() { return loadIndex().map(x => getGame(x.id)).filter(Boolean)
 function loadGame(id) {
   const g = getGame(id);
   if (!g) return false;
+  if (g.vid && APP_PAGE) { location.href = VIDEO_PAGE + encodeURIComponent(g.vid.job); return true; }   // 영상 기록은 영상 화면에서
   G = g; resetUi(); render(); save(); return true;
 }
 
@@ -1231,7 +1241,8 @@ function renderReport() {
   const s = scores();
   const lb = gameLabel(G);
   const head = '<div class="rHead">' + seg +
-    '<span class="rTitle">' + (lb ? esc(lb) + ' · ' : '') + esc(G.name || (G.teams.A.name + ' vs ' + G.teams.B.name)) + ' · ' + esc(G.date) + ' · <b class="mono">' + s.A + ':' + s.B + '</b></span></div>';
+    '<span class="rTitle">' + (lb ? esc(lb) + ' · ' : '') + esc(G.name || (G.teams.A.name + ' vs ' + G.teams.B.name)) + ' · ' + esc(G.date) + ' · <b class="mono">' + s.A + ':' + s.B + '</b></span>' +
+    (ui.rmode === 'post' && !VIEW ? '<button class="mbtn sm" data-live="open">리포트 공유' + (G.live && G.live.on ? ' 중' : '') + '</button>' : '') + '</div>';
   const body = ui.rmode === 'live' ? reportLive(S, s) : reportPost(S, s);
   $('#reportView').innerHTML = '<div class="rWrap">' + head + body + '</div>';
 }
@@ -1669,8 +1680,10 @@ function openEdit(mode, g) {
     plen: src.plen || 8, rookie: !!src.rookie, swapHalf: src.swapHalf !== false, halfView: halfPref(), newTour: null,
     side: { A: sideDraft(base, 'A', src.teams.A.id), B: sideDraft(base, 'B', src.teams.B.id) },
   };
+  if (!base) ['A', 'B'].forEach(t => { if (!d.side[t].tid && !TEAMS.some(x => !x.hidden)) d.side[t].newTeam = ''; });
   ui.modal = { type: 'edit', d };
   drawEdit();
+  const i = $('#modal [data-e=newTeam]'); if (i) i.focus();
 }
 function drawEdit(keep) {
   const d = ui.modal.d, isNew = d.mode === 'new';
@@ -1775,7 +1788,7 @@ function editText(el, done) {
   if (done) editNote('');          // 글자 칸: 다시 그리지 않고 값만
   const d = ui.modal.d, e = el.dataset.e;
   if (e === 'gno' || e === 'name' || e === 'newTour') { d[e] = el.value; return; }
-  if (e === 'newTeam') { d.side[el.dataset.t].newTeam = el.value; return; }
+  if (e === 'newTeam') { const sd = d.side[el.dataset.t]; if (sd.newTeam != null) sd.newTeam = el.value; return; }   // 팀을 만든 뒤 늦게 온 change가 칸을 되살리지 않게
   if (el.dataset.pf === 'no' || el.dataset.pf === 'name') {
     const p = d.side[el.dataset.t].players.find(x => x.id === el.dataset.pid); if (!p) return;
     if (el.dataset.pf === 'no') { const v = el.value.replace(/\D/g, '').slice(0, 3); p.no = v; if (v !== el.value) el.value = v; const r = el.closest('.rr'); if (done || (r && r.classList.contains('bad'))) refreshSide(el.dataset.t); } else p.name = el.value;
@@ -1836,13 +1849,15 @@ function editClick(d0) {
     const name = (d.side[t].newTeam || '').trim(); if (!name) return editNote('팀 이름을 넣어 주세요');
     if (TEAMS.some(x => x.name === name)) return editNote(TEAMS.some(x => x.name === name && x.hidden) ? '숨긴 팀 중에 같은 이름이 있어요 — 경기 → 팀에서 「보이기」를 누르세요' : '같은 이름의 팀이 있어요 — 목록에서 고르세요');
     const tm = mkTeam(name, []); saveTeams();
-    d.side[t] = sideDraft(d.g, t, tm.id); drawEdit(true); return;
+    const sd = d.side[t] = sideDraft(d.g, t, tm.id);
+    if (!sd.players.length) for (let i = 0; i < 4; i++) { const p = mkPlayer({ cls: 1 }); sd.players.push(p); sd.entry.push(p.id); sd.st.push(p.id); }   // 코트 4명부터
+    drawEdit(true); const f = $('#modal [data-t="' + t + '"][data-pf=no]'); if (f) f.focus(); return;
   }
   if (d0.m === 'noTeam') { d.side[t].newTeam = null; drawEdit(true); return; }
   if (d0.m === 'addP') {
     const sd = d.side[t]; if (sd.entry.length >= 12) return editNote('엔트리는 12명까지예요 — 한 명을 빼면 추가할 수 있어요');
     const p = mkPlayer({ cls: 1 });
-    sd.players.push(p); sd.entry.push(p.id);
+    sd.players.push(p); sd.entry.push(p.id); if (sd.st.length < 4) sd.st.push(p.id);   // 처음 4명은 선발로
     drawEdit(true);
     const i = $('#modal [data-pid="' + p.id + '"][data-pf=no]'); if (i) { i.focus(); i.scrollIntoView({ block: 'nearest' }); }
     return;
@@ -2053,7 +2068,7 @@ function deleteGame(id) {
   if (!x) return;
   const lbl = [x.gno, x.date, x.a + ' vs ' + x.b].filter(Boolean).join(' ');
   const g0 = id === G.id ? G : Store.get(K_GAME(id));
-  const lv = g0 && g0.live && g0.live.room ? ' 태블릿 실시간 보기용 서버 기록도 같이 지워요.' : '';
+  const lv = g0 && g0.live && g0.live.room ? ' 공유하려고 올린 서버 기록도 같이 지워요.' : '';
   confirmBox('경기를 지울까요?', '<b>' + esc(lbl) + '</b> (기록 ' + x.n + '줄)을 이 기기에서 지워요.' + lv + ' 되돌릴 수 없어요.<br>필요하면 먼저 내보내기로 CSV를 받아 두세요.', '지우기', () => {
     const gd = id === G.id ? G : Store.get(K_GAME(id));          // 실시간 방이 있으면 서버 지울 목록에 넣고 지움 (한감사 11-27)
     if (gd && gd.live && gd.live.room) { if (gd === G) { G.live.on = false; clearTimeout(LV.t); } liveQueue(gd.live.room); liveDrain(); }
@@ -2543,6 +2558,7 @@ function modalClick(b, d) {
     if (d.sin != null) { m.inn = +d.sin; drawSub(); return; }
     return;
   }
+  if (d.m === 'no' && G.blank && APP_PAGE && ui.modal && ui.modal.type === 'edit') { goHome(); return; }   // 팀을 안 만들고 닫으면 첫 화면으로
   if (d.m === 'no') { const f = ui.modal && ui.modal.type === 'confirm' && ui.modal.onNo; closeModal(); if (f) f(); return; }
   if (d.m === 'yes') { const f = ui.modal.onYes; closeModal(); f(); return; }
   if (ui.modal && ui.modal.type === 'edit' && d.m && d.m !== 'rejump') { editClick(d); return; }
@@ -2625,22 +2641,23 @@ async function liveSend() {
     else if (ui.tab === 'report') renderReport();
   }
 }
-function liveLink() { return location.origin + location.pathname + '#view=' + G.live.room; }
+const SITE_URL = 'https://phins1dr.github.io/seoul-wr/stats/';
+function liveLink() { return (/\/(app|video)\.html$/.test(location.pathname) ? location.origin + location.pathname.replace(/[^/]*$/, '') : SITE_URL) + '#view=' + G.live.room; }
 function newRoom() { const a = new Uint8Array(15); crypto.getRandomValues(a); return Array.from(a, b => 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 56]).join(''); }
 function openLive() {
   ui.modal = { type: 'live' };
   const on = G.live && G.live.on;
   let b;
   if (!on) {
-    b = '<p>이 경기 기록을 태블릿에서 <b>라이브 화면</b>으로 실시간 보게 해요. 기록은 지금처럼 이 기기에 저장되고, 서버엔 팀 이름·날짜·등번호·여자/신인 표시·경기 기록만 올라가요 (선수 이름·등급 안 올림).</p>' +
-      '<p class="hint">켜면 링크가 생겨요. 태블릿에서 그 링크를 열면 5초마다 새로 고쳐져요. 등급은 태블릿에 같은 팀 명단이 있을 때만 보여요. 경기 끝나면 꼭 꺼 주세요. 못 끈 방은 마지막 기록 30일 뒤 이 기기에서 앱을 열 때 지워져요. 이 브라우저 기록을 지우면 서버 기록을 지울 수 없게 돼요.</p>' +
+    b = '<p>이 경기 리포트를 폰이나 태블릿에서 <b>보기 전용</b>으로 열 수 있게 해요. 경기 중이면 실시간으로 바뀌어요. 기록은 지금처럼 이 기기에 저장되고, 서버엔 팀 이름·날짜·등번호·여자/신인 표시·경기 기록만 올라가요 (선수 이름·등급 안 올림).</p>' +
+      '<p class="hint">켜면 링크가 생겨요. 링크를 열면 5초마다 새로 고쳐져요. 등급은 보는 기기에 같은 팀 명단이 있을 때만 보여요. 다 봤으면 꺼 주세요, 끄면 링크가 안 열려요. 못 끈 방은 마지막 기록 30일 뒤 이 기기에서 앱을 열 때 지워져요. 이 브라우저 기록을 지우면 서버 기록을 지울 수 없게 돼요.</p>' +
       (G.live && G.live.room ? '<p class="rline" style="color:var(--red)">지난번 끌 때 서버 기록을 못 지웠어요. 아래 「서버 기록 다시 지우기」를 눌러 주세요.</p>' : '');
   } else {
     const st = LV.err ? '<span style="color:var(--red)">전송 안 됨: ' + esc(LV.err) + '</span>' : LV.last ? '마지막 전송 ' + new Date(LV.last).toLocaleTimeString() : '전송 대기';
-    b = '<label class="fld">태블릿 링크 <input readonly value="' + esc(liveLink()) + '" onclick="this.select()"></label>' +
+    b = '<label class="fld">리포트 링크 <input readonly value="' + esc(liveLink()) + '" onclick="this.select()"></label>' +
       '<p class="hint">' + esc(LIVE_NOTE) + '</p><p class="rline">' + st + '</p>';
   }
-  openModal('<div class="mHead"><b>태블릿 실시간 보기</b><button class="xbtn" data-m="no" aria-label="닫기">×</button></div><div class="mBody">' + b + '</div>' +
+  openModal('<div class="mHead"><b>리포트 공유</b><button class="xbtn" data-m="no" aria-label="닫기">×</button></div><div class="mBody">' + b + '</div>' +
     '<div class="mFoot">' + (on ? '<button class="mbtn" data-live="off" style="color:var(--red)">끄고 서버에서 지우기</button><button class="mbtn" data-live="send">지금 보내기</button><button class="mbtn pri" data-copy="' + esc(liveLink() + '\n' + LIVE_NOTE) + '">링크·안내문 복사</button>'
       : (G.live && G.live.room ? '<button class="mbtn" data-live="off" style="color:var(--red)">서버 기록 다시 지우기</button>' : '<button class="mbtn" data-m="no">닫기</button>') + '<button class="mbtn pri" data-live="on">켜기</button>') + '</div>');
 }
@@ -2651,13 +2668,13 @@ function liveClick(d) {
   if (d.live === 'send') { liveSend(); return; }
   if (d.live === 'off') {
     const room = G.live.room;
-    confirmBox('실시간 보기를 끌까요?', '태블릿 링크가 더 이상 안 열리고, 서버에 올린 이 경기 기록을 지워요. 이 기기 기록은 그대로예요.', '끄고 지우기', async () => {
+    confirmBox('리포트 공유를 끌까요?', '링크가 더 이상 안 열리고, 서버에 올린 이 경기 기록을 지워요. 이 기기 기록은 그대로예요.', '끄고 지우기', async () => {
       G.live.on = false; clearTimeout(LV.t); save();   // 전송은 바로 멈춤. 방 id는 지우기 성공 뒤에 버림 (실패하면 다시 지울 수 있게)
       let r = null;
       try { const a = await fbAuth(); r = await fetch(fbDoc(room), { method: 'DELETE', headers: { Authorization: 'Bearer ' + a.id } }); } catch (x) { /* 연결 안 됨 */ }
       if (r && (r.ok || r.status === 404)) { G.live = null; save(); toast('실시간 보기 끔 · 서버 기록 지움'); }
       else if (r && r.status === 403) { G.live = null; save(); toast('껐어요 (이 기기가 방 주인이 아니라 서버 기록은 못 지움)', true); }
-      else toast('껐어요 · 서버 지우기 실패 — 「태블릿 연결」에서 다시 지우기', true);
+      else toast('껐어요 · 서버 지우기 실패 — 「리포트 공유」에서 다시 지우기', true);
       renderReport();
     });
   }
@@ -2729,7 +2746,7 @@ async function viewPoll() {
   setTimeout(viewPoll, document.hidden ? 30000 : 5000);   // 5초마다 (화면 꺼짐·다른 앱이면 30초) — 무료 읽기 한도 아끼기
 }
 function viewBadge() {
-  if (!VIEW) return '<button class="lvlink' + (G.live && G.live.on ? (LV.err ? ' bad' : ' on') : '') + '" data-live="open">태블릿 ' + (G.live && G.live.on ? '연결 중' : '연결') + '</button>';
+  if (!VIEW) return '<button class="lvlink' + (G.live && G.live.on ? (LV.err ? ' bad' : ' on') : '') + '" data-live="open">리포트 공유' + (G.live && G.live.on ? ' 중' : '') + '</button>';
   const s = LV.gone ? '방이 닫혔어요 (기록원이 껐거나 30일 지남)' : LV.err ? '연결 안 됨 · ' + LV.err : LV.viewAt ? '보기 전용 · ' + new Date(LV.viewAt).toLocaleTimeString() + ' 확인' : '불러오는 중…';
   return '<span class="lvview' + (LV.gone || LV.err ? ' bad' : '') + '">' + esc(s) + '</span>';
 }
@@ -2740,7 +2757,7 @@ if (VIEW) document.addEventListener('keydown', e => { if (!ui.modal) e.stopImmed
   resetUi();
   loadDb();
   loadIndex().forEach(x => getGame(x.id));          // 옛 형식 경기 → v3 (팀 목록에 자동 연결, 대회 없음)
-  ensureTeams();
+  if (CLASSIC) ensureTeams();
   Store.set(K_VER, DATA_V);
   if (VIEW) {                                       // 태블릿 보기 전용 링크
     document.body.classList.add('viewer');
@@ -2749,8 +2766,14 @@ if (VIEW) document.addEventListener('keydown', e => { if (!ui.modal) e.stopImmed
   }
   const last = Store.get(K_LAST);
   const expired = liveExpired();
-  G = (last && getGame(last)) || firstGame();
+  const ask = new URLSearchParams(location.search);
+  G = (ask.get('g') && getGame(ask.get('g'))) || (last && getGame(last)) || firstGame();
+  if (APP_PAGE && G.blank && !ask.has('new') && !ask.has('demo')) { location.replace('./'); return; }
+  if (APP_PAGE && G.vid && (!ask.size || ask.has('g'))) { location.replace(VIDEO_PAGE + encodeURIComponent(G.vid.job)); return; }
   save(); render();
+  if (APP_PAGE && ask.has('demo')) { demoGame(); ui.tab = 'report'; ui.rmode = 'post'; render(); }
+  else if (APP_PAGE && ask.has('new')) openEdit('new');
+  if (APP_PAGE && ask.size && !CLASSIC) history.replaceState(null, '', G.blank ? 'app.html?new' : 'app.html');
   liveSweep(expired).catch(() => {});
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
     navigator.serviceWorker.register('sw.js').catch(() => { /* 오프라인 기능만 빠짐 */ });

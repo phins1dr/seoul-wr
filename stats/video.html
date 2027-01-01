@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>영상 보며 기록</title>
+<meta name="theme-color" content="#FBF9F4">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="style.css?v=28">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<link rel="stylesheet" href="rec.css">
+</head>
+<body>
+<div id="app">
+
+<header class="top" id="top">
+  <a class="home" href="./" title="첫 화면으로">휠체어럭비 경기 기록</a>
+  <nav class="tabs" aria-label="화면">
+    <button data-tab="input" class="on">입력</button><button data-tab="report">리포트</button>
+  </nav>
+  <!-- 폰(폭<768)에서만 피리어드·경기 시간이 여기 들어옴. PC에서는 코트 가운데로 옮김 (app.js placeCtl) -->
+  <div class="period" id="period">
+    <button id="pPrev" class="plain" aria-label="이전 피리어드">◂<span class="lbl"> 이전</span></button>
+    <span class="mono pbadge" id="pLbl">1P</span>
+    <button id="pNext" class="plain" aria-label="다음 피리어드"><span class="lbl">다음 </span>▸</button>
+  </div>
+  <label class="gtime" id="gtime"><span class="gtl">경기 시간</span>
+    <input id="tIn" class="mono" type="text" inputmode="numeric" autocomplete="off" readonly placeholder="Enter">
+    <span id="tLock" class="tlock" hidden title="다음 결과를 기록하면 풀려요">잠금</span>
+  </label>
+  <label class="sw" title="자리 키를 차례로 눌러 공 만진 순서를 기록">
+    <input type="checkbox" id="passSw"><span class="track"></span><span>패스 라인</span>
+  </label>
+  <div class="tright">
+    <span class="save" id="saveSt"><span class="sdot"></span><span id="saveTxt">자동 저장됨</span></span>
+    <button class="hbtn" id="btnGames">경기</button>
+    <button class="hbtn" id="btnExport">내보내기</button>
+    <button class="hbtn icon" id="btnSet" aria-label="명단 설정" title="명단 설정">⚙</button>
+  </div>
+</header>
+
+<div class="body" id="inputView">
+  <main class="mainCol">
+    <div class="results">
+      <button class="btn res" data-res="score">득점 <span class="kbd">+</span></button>
+      <button class="btn res" data-res="to">턴오버 <span class="kbd">*</span></button>
+      <button class="btn res" data-res="err">실책 <span class="kbd">-</span></button>
+      <button class="btn res" data-res="dfoul">수비파울 <span class="kbd">/</span></button>
+      <button class="btn res" data-res="held">헬드볼 <span class="kbd">0</span></button>
+      <button class="btn res minorBtn" data-res="tout" title="타임아웃 (누가 불렀는지 고르기 · 통계엔 안 들어감)">타임아웃 <span class="kbd">3</span></button>
+      <button class="btn res minorBtn" data-res="poss" title="공격팀 표시가 틀렸을 때만 (기록·통계에 안 들어감)">공격 수정 <span class="kbd">.</span></button>
+      <button class="btn res del" data-res="back">지우기 <span class="kbd">⌫</span></button>
+    </div>
+    <div class="sboard" id="sboard" aria-label="점수판"></div>
+    <div class="overBanner" id="overBanner" hidden></div>
+    <div class="arena">
+      <aside class="bench" id="benchL"></aside>
+      <div class="courtWrap" id="courtWrap">
+        <div class="court" id="court"></div>
+        <div class="cTop" id="cTop"></div>
+        <div class="cBot" id="cBot"><div class="cPer" id="cPer"></div><button class="cswap" data-swap="1" title="두 팀 좌우 바꾸기 (기록은 그대로)">⇆ 코트 변경</button></div>
+      </div>
+      <aside class="bench R" id="benchR"></aside>
+    </div>
+    <div class="touchLine" id="touchLine"></div>
+  </main>
+  <section class="log" id="log"></section>
+</div>
+
+<div class="body report" id="reportView" hidden></div>
+
+<div id="modal" class="modalWrap" hidden></div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+</div>
+<script src="app.js?v=32"></script>
+<script src="rec.js"></script>
+</body>
+</html>
