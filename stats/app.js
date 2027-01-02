@@ -1102,147 +1102,7 @@ function stats() {
   });
   return { ann, ts, P, keyOf };
 }
-function mistakes(list, t) { return list.filter(x => x.mist && x.off === t).length; }
-function gameX(p, t) { let x = 0; for (let q = 1; q < p; q++) x += pMax(q); return x + (pMax(p) - t); }
-function flowSvg(S) {
-  const maxP = Math.max(4, G.period, ...G.events.map(e => e.period));
-  let total = 0; for (let q = 1; q <= maxP; q++) total += pMax(q);
-  const W = 900, H = 230, L = 40, R = 10, T = 12, chartH = 140, laneY = T + chartH + 22;
-  const X = x => L + (W - L - R) * x / total;
-  let diff = 0, maxAbs = 3; const pts = [];
-  const marks = [], subs = [], touts = [];
-  G.events.forEach((e, i) => {
-    const x = gameX(e.period, S.ts[i].t);
-    if (e.res === 'score') { diff += e.pteam === 'A' ? 1 : -1; maxAbs = Math.max(maxAbs, Math.abs(diff)); pts.push([x, diff]); }
-    if (e.res === 'to' || e.res === 'err') marks.push({ x, t: e.team });
-    if (e.res === 'sub') subs.push({ x, t: e.pteam });
-    if (isBenchTO(e)) touts.push({ x, t: e.pteam });
-  });
-  const n = G.events.length;
-  const lastX = n ? gameX(G.events[n - 1].period, S.ts[n - 1].t) : 0;
-  const Y = d => T + chartH / 2 - d * (chartH / 2 - 6) / maxAbs;
-  let path = 'M' + X(0) + ' ' + Y(0);
-  pts.forEach(([x, d]) => { path += ' H' + X(x).toFixed(1) + ' V' + Y(d).toFixed(1); });
-  path += ' H' + X(lastX).toFixed(1);
-  let g = '<svg viewBox="0 0 ' + W + ' ' + H + '" class="flow" role="img" aria-label="흐름 그래프">';
-  let acc = 0;
-  for (let q = 1; q <= maxP; q++) {
-    g += '<text x="' + (X(acc) + 4) + '" y="' + (T + 10) + '" class="fx">' + pShort(q) + '</text>';
-    if (q > 1) g += '<line x1="' + X(acc) + '" x2="' + X(acc) + '" y1="' + T + '" y2="' + (laneY + 26) + '" class="fp"/>';
-    acc += pMax(q);
-  }
-  subs.forEach(s => { g += '<line x1="' + X(s.x) + '" x2="' + X(s.x) + '" y1="' + T + '" y2="' + (T + chartH) + '" class="fs ' + s.t + '"/>'; });
-  touts.forEach(s => { g += '<line x1="' + X(s.x) + '" x2="' + X(s.x) + '" y1="' + T + '" y2="' + (T + chartH) + '" class="ft ' + s.t + '"/><text x="' + (X(s.x) + 3) + '" y="' + (T + chartH - 4) + '" class="ftx ' + s.t + '">T</text>'; });
-  g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(0) + '" y2="' + Y(0) + '" class="f0"/>';
-  g += '<text x="' + (L - 6) + '" y="' + (Y(maxAbs) + 4) + '" class="fy">+' + maxAbs + '</text><text x="' + (L - 6) + '" y="' + (Y(0) + 4) + '" class="fy">0</text><text x="' + (L - 6) + '" y="' + (Y(-maxAbs) + 4) + '" class="fy">−' + maxAbs + '</text>';
-  g += '<path d="' + path + '" class="fl"/>';
-  ['A', 'B'].forEach((t, k) => {
-    const y = laneY + k * 16;
-    g += '<text x="' + (L - 6) + '" y="' + (y + 4) + '" class="fy ' + t + '">' + esc(G.teams[t].name.slice(0, 3)) + '</text>';
-    marks.filter(m => m.t === t).forEach(m => { g += '<circle cx="' + X(m.x).toFixed(1) + '" cy="' + y + '" r="4" class="fm ' + t + '"/>'; });
-  });
-  g += '</svg>';
-  return '<div class="flowWrap">' + g + '<div class="legend"><span><i class="lg line"></i>점수차 (' + esc(G.teams.A.name) + ' 기준, 위 = 앞섬)</span><span><i class="lg dot A"></i><i class="lg dot B"></i>실수(턴오버·실책)</span><span><i class="lg vline"></i>교체</span><span><i class="lg tline"></i>T 타임아웃</span></div></div>';
-}
-/* ── 경기 흐름 그래프 (11-27 대표 요청: 옛 시트 「전광판」 탭 그래프와 같은 내용) ──
-   두 팀 누적 득점 선 + 턴오버·실책 ▼(그 팀 선 위) + 교체 눈금(아래 줄) + 타임아웃 T. p = 0 전체, 1~ 그 피리어드만 */
-function flow2Svg(S, p) {
-  const maxP = Math.max(4, G.period, ...G.events.map(e => e.period));
-  const ps = p ? [p] : Array.from({ length: maxP }, (_, k) => k + 1);
-  let off0 = 0; for (let q = 1; q < ps[0]; q++) off0 += pMax(q);
-  let total = 0; ps.forEach(q => { total += pMax(q); });
-  const W = 900, H = 270, L = 34, R = 46, T = 14, chartH = 170, laneY = T + chartH + 26;
-  const X = x => L + (W - L - R) * (x - off0) / total;
-  const cum = { A: 0, B: 0 }, pts = { A: [], B: [] }, start = { A: 0, B: 0 };
-  const marks = [], subs = [], touts = [];
-  G.events.forEach((e, i) => {
-    const inS = ps.includes(e.period);
-    if (!inS && e.period < ps[0] && e.res === 'score') { cum[e.pteam]++; start[e.pteam] = cum[e.pteam]; return; }
-    if (!inS) return;
-    const x = gameX(e.period, S.ts[i].t);
-    if (e.res === 'score') { cum[e.pteam]++; pts[e.pteam].push([x, cum[e.pteam]]); }
-    if (e.res === 'to' || e.res === 'err') marks.push({ x, t: e.team, k: e.res });
-    if (e.res === 'sub') subs.push({ x, t: e.pteam });
-    if (isBenchTO(e)) touts.push({ x, t: e.pteam });
-  });
-  const lo = Math.min(start.A, start.B), hi = Math.max(cum.A, cum.B, lo + 4);
-  const Y = v => T + chartH - (v - lo) * (chartH - 8) / (hi - lo);
-  const lastIn = (() => { let lx = null; G.events.forEach((e, i) => { if (ps.includes(e.period)) lx = gameX(e.period, S.ts[i].t); }); return lx; })();
-  const done = ps.every(q => periodDone(q));
-  const endX = done ? off0 + total : (lastIn == null ? off0 : lastIn);
-  const valAt = (t, x) => { let v = start[t]; pts[t].forEach(([px, pv]) => { if (px <= x) v = pv; }); return v; };
-  let g = '<svg viewBox="0 0 ' + W + ' ' + H + '" class="flow f2" role="img" aria-label="경기 흐름 그래프">';
-  // 눈금: 피리어드 경계(전체) 또는 1분 간격(한 피리어드)
-  if (p) { for (let s = 60; s < total; s += 60) g += '<line x1="' + X(off0 + s) + '" x2="' + X(off0 + s) + '" y1="' + T + '" y2="' + (T + chartH) + '" class="fg"/><text x="' + X(off0 + s) + '" y="' + (T + chartH + 14) + '" class="fx c">' + fmt(total - s) + '</text>'; }
-  else { let acc = off0; ps.forEach((q, k) => { g += '<text x="' + (X(acc) + 4) + '" y="' + (T + 10) + '" class="fx">' + pShort(q) + '</text>'; if (k) g += '<line x1="' + X(acc) + '" x2="' + X(acc) + '" y1="' + T + '" y2="' + (laneY + 22) + '" class="fp"/>'; acc += pMax(q); }); }
-  const step = Math.max(1, Math.ceil((hi - lo) / 5));
-  for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(v).toFixed(1) + '" y2="' + Y(v).toFixed(1) + '" class="fg"/><text x="' + (L - 6) + '" y="' + (Y(v) + 4).toFixed(1) + '" class="fy">' + v + '</text>';
-  subs.forEach(s => { const y = laneY + (s.t === 'A' ? 0 : 14); g += '<line x1="' + X(s.x).toFixed(1) + '" x2="' + X(s.x).toFixed(1) + '" y1="' + (y - 5) + '" y2="' + (y + 5) + '" class="fsub ' + s.t + '"/>'; });
-  touts.forEach(s => { g += '<line x1="' + X(s.x) + '" x2="' + X(s.x) + '" y1="' + T + '" y2="' + (T + chartH) + '" class="ft ' + s.t + '"/><text x="' + (X(s.x) + 3) + '" y="' + (T + 12) + '" class="ftx ' + s.t + '">T</text>'; });
-  ['A', 'B'].forEach(t => {
-    let d = 'M' + X(off0).toFixed(1) + ' ' + Y(start[t]).toFixed(1);
-    pts[t].forEach(([x, v]) => { d += ' H' + X(x).toFixed(1) + ' V' + Y(v).toFixed(1); });
-    d += ' H' + X(endX).toFixed(1);
-    g += '<path d="' + d + '" class="fl2 ' + t + '"/>';
-    g += '<text x="' + (X(endX) + 6).toFixed(1) + '" y="' + (Y(cum[t]) + 5 + (t === 'B' && Math.abs(Y(cum.A) - Y(cum.B)) < 14 ? 14 : 0)).toFixed(1) + '" class="fend ' + t + '">' + cum[t] + '</text>';
-  });
-  marks.forEach(m => { const x = X(m.x), y = Y(valAt(m.t, m.x)); g += '<path d="M' + (x - 5).toFixed(1) + ' ' + (y - 11).toFixed(1) + ' h10 l-5 8 z" class="fmk ' + m.t + (m.k === 'err' ? ' err' : '') + '"><title>' + esc(G.teams[m.t].name) + ' ' + RES[m.k] + '</title></path>'; });
-  ['A', 'B'].forEach((t, k) => { g += '<text x="' + (L - 6) + '" y="' + (laneY + k * 14 + 4) + '" class="fy ' + t + '">' + esc(G.teams[t].name.slice(0, 2)) + '</text>'; });
-  g += '</svg>';
-  return g + '<div class="legend"><span><i class="lg l2 A"></i>' + esc(G.teams.A.name) + ' 누적 득점</span><span><i class="lg l2 B"></i>' + esc(G.teams.B.name) + '</span>' +
-    '<span><i class="lg tri"></i>턴오버 <i class="lg tri err"></i>실책 (그 팀 선 위)</span><span><i class="lg tick"></i>교체 (아래 줄)</span><span><i class="lg tline"></i>T 타임아웃</span></div>';
-}
-function flowBlock(S, key) {   // 피리어드 고르기 + 그래프
-  const maxP = Math.max(4, G.period, ...G.events.map(e => e.period));
-  const cur = ui[key] == null ? 0 : ui[key];
-  const seg = '<span class="seg sm">' + [0].concat(Array.from({ length: maxP }, (_, k) => k + 1)).map(q => '<button data-fp="' + key + ':' + q + '" class="' + (cur === q ? 'on' : '') + '">' + (q ? pShort(q) : '전체') + '</button>').join('') + '</span>';
-  return { seg, svg: flow2Svg(S, cur) };
-}
-/* ── 출전 시간 (11-27): 교체 줄과 경기 시간으로 라인업·선수별 뛴 시간·비중. 시간 안 친 줄은 추정 시간으로 계산 ── */
-function playTime(S) {
-  const court = { A: G.starters.A.slice(), B: G.starters.B.slice() };
-  const lu = { A: {}, B: {} }, pl = { A: {}, B: {} };
-  let total = 0, est = false;
-  const add = (from, to) => {
-    const d = Math.max(0, from - to); if (!d) return;
-    total += d;
-    ['A', 'B'].forEach(t => { const k = court[t].slice().sort((a, b) => a - b).join(','); lu[t][k] = (lu[t][k] || 0) + d; court[t].forEach(i => { pl[t][i] = (pl[t][i] || 0) + d; }); });
-  };
-  const maxP = Math.max(G.period, ...G.events.map(e => e.period), 1);
-  for (let p = 1; p <= maxP; p++) {
-    let prev = pMax(p);
-    G.events.forEach((e, i) => {
-      if (e.period !== p) return;
-      if (e.res === 'sub') {
-        const t = S.ts[i].t; if (S.ts[i].est) est = true;
-        add(prev, t); prev = Math.min(prev, t);
-        const c = court[e.pteam], k = c.indexOf(e.subOut); if (k >= 0) c[k] = e.subIn;
-      }
-    });
-    if (periodDone(p)) add(prev, 0);
-    else { let lt = null; G.events.forEach((e, i) => { if (e.period === p && S.ts[i]) lt = S.ts[i].t; }); if (lt != null) add(prev, lt); }
-  }
-  return { lu, pl, total, est };
-}
-function playBlock(S, t) {
-  const P = playTime(S);
-  if (!P.total) return '<p class="rnone">아직 뛴 시간이 없어요.</p>';
-  const bar = v => '<span class="ptbar"><i style="width:' + Math.round(v / P.total * 100) + '%"></i></span>';
-  const all = Object.entries(P.lu[t]).sort((a, b) => b[1] - a[1]);
-  const lus = all.filter(x => x[1] >= 20), rest = all.filter(x => x[1] < 20).reduce((a, x) => a + x[1], 0);   // 20초 안 되는 라인업 = 교체 도중 잠깐 → 「그 외」
-  let h ='<div class="tscroll"><table class="rt pt"><tr><th>라인업 4명</th><th>등급 합</th><th>뛴 시간</th><th>비중</th></tr>' + lus.map(([k, v]) => {
-    const sum = k.split(',').reduce((z, i) => z + (pl(t, +i) && pl(t, +i).cls != null ? pl(t, +i).cls : 0), 0);
-    return '<tr><td class="mono">' + esc(lineupName(t, k)) + '</td><td class="mono">' + f1(sum) + '</td><td class="mono">' + fmt(v) + '</td><td class="ptc">' + bar(v) + ' <b class="mono">' + pct(v, P.total) + '</b></td></tr>';
-  }).join('') + (rest ? '<tr class="small"><td>그 외 (교체 도중 잠깐)</td><td></td><td class="mono">' + fmt(rest) + '</td><td class="ptc">' + bar(rest) + ' <b class="mono">' + pct(rest, P.total) + '</b></td></tr>' : '') + '</table></div>';
-  const ps =Object.entries(P.pl[t]).sort((a, b) => b[1] - a[1]);
-  h += '<div class="tscroll"><table class="rt pt"><tr><th>선수</th><th>등급</th><th>뛴 시간</th><th>비중</th></tr>' + ps.map(([i, v]) => {
-    const p = pl(t, +i);
-    return '<tr><td>' + esc(who(t, +i)) + '</td><td class="mono">' + (p && p.cls != null ? f1(p.cls) : '') + '</td><td class="mono">' + fmt(v) + '</td><td class="ptc">' + bar(v) + ' <b class="mono">' + pct(v, P.total) + '</b></td></tr>';
-  }).join('') + '</table></div>';
-  return h + '<p class="hint">비중 = 지금까지 경기 시간 ' + fmt(P.total) + ' 중 코트에 있던 시간.' + (P.est ? ' 시간을 안 친 교체는 앞뒤 기록으로 추정한 시간이에요.' : '') + '</p>';
-}
 function card(label, val, sub, tone) { return '<div class="kcard ' + (tone || '') + '"><small>' + label + '</small><b class="mono">' + val + '</b>' + (sub ? '<span>' + sub + '</span>' : '') + '</div>'; }
-function lineupName(t, key) { return key ? key.split(',').map(i => '#' + no(t, +i)).join(' ') : ''; }
 function lineupStats(S, t) {
   const map = {};
   S.P.forEach(x => {
@@ -1254,137 +1114,41 @@ function lineupStats(S, t) {
   });
   return Object.values(map).map(m => Object.assign(m, { per: m.n ? (m.opp - m.own) / m.n * 100 : 0 }));
 }
+/* 라이브·경기 결과·장면 목록 = report.html (틀 안에서 열림). 여기서는 기록을 그 화면이 읽는 모양으로 바꿔 넘기기만 함. 대회 통계는 아래 reportTour */
+function repData(mode) {
+  const ann = annotate(), ts = estTimes(), R = [], CL = { A: {}, B: {} }, NM = { A: {}, B: {} }, V = window.WRV, vid = G.vid && V && V.span ? G.vid : null;
+  ['A', 'B'].forEach(t => G.roster[t].forEach(p => { const n = esc(p.no); CL[t][n] = p.cls; if (p.name) NM[t][n] = esc(p.name); }));
+  const four = (t, c) => c.map(ix => esc(no(t, ix))).sort((a, b) => a - b);
+  let k = 1;
+  G.events.forEach((e, i) => {
+    const n = k, end = ENDS.includes(e.res);
+    if (end || (G.events[i + 1] && G.events[i + 1].period !== e.period && e.period >= 1)) k++;      // 공격 번호 = 정리된 표와 같은 셈
+    if (FIX[e.res] && !(e.res === 'held' && e.pass && e.pass.length)) return;
+    R.push({ p: e.period, t: ts[i].t, o: e.team, q: e.res === 'tout' && e.pidx == null && !isBenchTO(e) ? '' : e.pteam, r: RES[e.res], kd: esc(e.kind || (e.res === 'tout' ? '벤치' : '')),
+      i: e.res !== 'sub' && e.pidx != null ? esc(no(e.pteam, e.pidx)) : '', L: (e.pass || []).map(ix => esc(no(e.team, ix))), A: four('A', ann[i].court.A), B: four('B', ann[i].court.B), k: n, end: end ? 1 : 0, c: vid && e.cut != null ? e.cut : null, x: i });
+  });
+  const z = R[R.length - 1], p = Math.max(z ? z.p : 1, vid ? 1 : G.period), tm = z && z.p === p ? z.t : pMax(p), s = scores();
+  const over = (vid && V.done()) || p >= 4 && s.A !== s.B && tm <= (mode === 'live' ? 0 : 40);
+  return { gid: G.id, R, CL, NM, N: { A: esc(G.teams.A.name), B: esc(G.teams.B.name) }, p, tm, end: over, plen: (G.plen || 8) * 60, vid: vid ? vid.v : null, view: !!VIEW, share: !!(G.live && G.live.on), note: VIEW ? viewNote() : '' };
+}
+window.repGo = k => {          // 리포트 틀(report.html)에서 누른 것
+  if (k === 'share') { openLive(); return; }
+  ui.rmode = k; renderReport();
+};
 function renderReport() {
-  const seg = '<div class="seg">' + [['live', '라이브'], ['post', '경기 후'], ['tour', '대회']].map(([k, l]) => '<button data-rmode="' + k + '" class="' + (ui.rmode === k ? 'on' : '') + '">' + l + '</button>').join('') + '</div>';
-  if (ui.rmode === 'tour') { $('#reportView').innerHTML = '<div class="rWrap"><div class="rHead">' + seg + '<span class="rTitle">대회 통계 · 우리 팀·상대 모두 같은 표</span></div>' + reportTour() + '</div>'; return; }
-  const S = stats();
-  const s = scores();
-  const lb = gameLabel(G);
-  const head = '<div class="rHead">' + seg +
-    '<span class="rTitle">' + (lb ? esc(lb) + ' · ' : '') + esc(G.name || (G.teams.A.name + ' vs ' + G.teams.B.name)) + ' · ' + esc(G.date) + ' · <b class="mono">' + s.A + ':' + s.B + '</b></span>' +
-    (ui.rmode === 'post' && !VIEW ? '<button class="mbtn sm" data-live="open">리포트 공유' + (G.live && G.live.on ? ' 중' : '') + '</button>' : '') + '</div>';
-  const body = ui.rmode === 'live' ? reportLive(S, s) : reportPost(S, s);
-  $('#reportView').innerHTML = '<div class="rWrap">' + head + body + '</div>';
-}
-/* ── 경기 중 = 코치 라이브 화면 (11-27 시안 v5): 우리 줄·상대 줄 × 최근 5 공격 / 턴오버 / 라인업 ──
-   등급·번호는 이 기기의 엔트리 칸에서 붙임 (서버엔 안 올림 — 한감사 조건) */
-function lvChips(slots, t) {
-  const sum = slots.reduce((a, x) => a + (x && x.cls != null ? +x.cls : 0), 0);
-  return '<span class="lvchips">' + slots.map(x => '<span class="lvpn ' + t + '"><b>#' + esc(x ? x.no : '?') + '</b><i>' + (x && x.cls != null ? f1(x.cls) : '') + '</i></span>').join('') +
-    '<span class="lvsum">합 ' + f1(sum) + '</span></span>';
-}
-function lvRecent(S, t) {
-  const mine = S.P.filter(x => x.off === t);
-  const now = mine.slice(-5), prev = mine.slice(-10, -5);
-  const g = a => a.filter(x => x.e.res === 'score').length;
-  const dots = a => '<span class="lvseq">' + (a.length ? a.map(x => x.e.res === 'score' ? '<i class="G">+1</i>' : '<i class="R">TO</i>').join('') : '<span class="lvnone">—</span>') + '</span>';
-  return '<section class="lvc"><div class="lvh">최근 5 공격</div>' +
-    '<div class="lvduo"><span class="g"><small>득점</small><b>' + g(now) + '</b></span><span class="r"><small>턴오버</small><b>' + (now.length - g(now)) + '</b></span></div>' +
-    '<div class="lvseqs"><span>이전 5</span>' + dots(prev) + '<span>직전 5</span>' + dots(now) + '</div>' +
-    '<div class="lvleg">+1 득점 · TO 턴오버' + (prev.length ? ' · 이전 5 공격은 득점 ' + g(prev) + ' · 턴오버 ' + (prev.length - g(prev)) : '') + '</div></section>';
-}
-const LV_MISS = [[KINDS.err[0], '패스 미스', '패서'], [KINDS.err[1], '캐치 미스', '리시버'], [KINDS.err[2], '볼 커버 미스', '']];
-function lvTov(S, t) {
-  const mine = S.P.filter(x => x.off === t), tos = mine.filter(x => x.mist).map(x => x.e);
-  const row = (cls, label, sub, list) => {
-    const by = {}; list.forEach(e => { if (e.pidx != null) by[e.pidx] = (by[e.pidx] || 0) + 1; });
-    return '<div class="lvmt ' + cls + '"><span class="k">' + esc(label) + (sub ? '<small>(' + esc(sub) + ')</small>' : '') + '</span><span class="w">' +
-      Object.entries(by).sort((a, b) => b[1] - a[1]).map(([i, n]) => '<span class="lvmini ' + t + '"><b>#' + esc(no(t, +i)) + '</b><em>×' + n + '</em></span>').join('') +
-      '</span><span class="c">' + list.length + '</span></div>';
-  };
-  const errs = tos.filter(e => e.res === 'err'), vios = tos.filter(e => e.res === 'to');
-  let miss = LV_MISS.map(([k, l, sb]) => [l, sb, errs.filter(e => e.kind === k)]);
-  const etc = errs.filter(e => !LV_MISS.some(m => m[0] === e.kind));
-  if (etc.length) miss.push(['미스 (종류 안 고름)', '', etc]);
-  miss = miss.filter(m => m[2].length);
-  const cap = (rows, n) => rows.length > n ? rows.slice(0, n - 1).concat([['그 외', '', [].concat(...rows.slice(n - 1).map(r => r[2]))]]) : rows;
-  const vk = {}; vios.forEach(e => { const k = e.kind || '종류 안 고름'; (vk[k] = vk[k] || []).push(e); });
-  const vrows = cap(Object.entries(vk).sort((a, b) => b[1].length - a[1].length).map(([k, l]) => [k, '', l]), 3);
-  return '<section class="lvc"><div class="lvh">턴오버 <small>이번 경기</small></div>' +
-    '<div class="lvst"><b>' + tos.length + '</b><span class="u">회</span><span class="of">공격 ' + mine.length + '회 중</span></div>' +
-    '<div class="lvgt"><span>미스</span><span>' + errs.length + '</span></div>' + miss.map(m => row('red', m[0], m[1], m[2])).join('') +
-    '<div class="lvgt"><span>바이올레이션</span><span>' + vios.length + '</span></div>' + vrows.map(r => row('ora', r[0], '', r[2])).join('') +
-    '</section>';
-}
-function lvGames() {   // 같은 대회 경기 (대회 없으면 이 경기만). 지금 경기는 화면의 G 그대로
-  if (!G.tour) return [G];
-  return [G].concat(allGames().filter(g => g.id !== G.id && g.tour === G.tour));
-}
-function lvSide(g, t) {   // 다른 경기에서 이 경기 t팀이 어느 쪽인지
-  if (g === G) return t;
-  const id = G.teams[t].id;
-  return id && g.teams.A.id === id ? 'A' : id && g.teams.B.id === id ? 'B' : null;
-}
-function lvKey(g, t, idxs) { return idxs.map(i => (g.roster[t][i] && g.roster[t][i].pid) || (g.id + '-' + i)).sort().join(','); }
-function lvSlots(g, t, idxs) {   // 칩에 쓸 번호·등급: 그 경기 엔트리 칸 (지금 경기에 같은 선수가 있으면 지금 경기 칸)
-  return idxs.map(i => {
-    const x = g.roster[t][i]; if (!x) return null;
-    if (g === G || !x.pid) return x;
-    const side = lvSide(g, 'A') === t ? 'A' : 'B';
-    return G.roster[side].find(y => y.pid === x.pid) || x;
-  });
-}
-function lvLineup(S) {
-  const map = {};
-  S.P.filter(x => x.off === 'A').forEach(x => { const m = map[x.kB] || (map[x.kB] = { k: x.kB, n: 0, sc: 0 }); m.n++; if (x.e.res === 'score') m.sc++; });
-  const all = Object.values(map), tot = all.reduce((x, m) => x + m.n, 0), totSc = all.reduce((x, m) => x + m.sc, 0);
-  const lose = all.length < 2 ? null : all.filter(m => m.n >= 2 && m.sc / m.n < totSc / tot).sort((a, b) => a.sc / a.n - b.sc / b.n || b.n - a.n)[0];
-  let h = '<section class="lvc' + (lose && lose.n < SMALL ? ' low' : '') + '"><div class="lvh">라인업 <small>상대 라인업별 우리 공격</small></div>';
-  if (!lose) return h + '<p class="lvnone">' + (all.length < 2 ? '상대가 아직 라인업 하나로만 뛰었어요. 교체가 나오면 비교해요.' : '우리 평균보다 막힌 상대 라인업이 아직 없어요.') + '</p></section>';
-  const loseIdx = lose.k.split(',').map(Number);
-  h += '<div class="lvlr"><span class="lvwl L">LOSE</span>' + lvChips(lvSlots(G, 'B', loseIdx), 'B') + '<span class="lvcnt">공격 <b>' + lose.n + '</b>회 중 <b>' + lose.sc + '</b>득점</span></div>';
-  const loseKey = lvKey(G, 'B', loseIdx), win = {};
-  lvGames().forEach(g => {
-    const o = lvSide(g, 'A'), q = lvSide(g, 'B'); if (!o || !q) return;
-    const P = g === G ? S.P : withGame(g, () => stats().P);
-    P.filter(x => x.off === o && lvKey(g, q, x.court[q]) === loseKey).forEach(x => {
-      const k = lvKey(g, o, x.court[o]);
-      const m = win[k] || (win[k] = { n: 0, sc: 0, slots: lvSlots(g, o, x.court[o]) });
-      m.n++; if (x.e.res === 'score') m.sc++;
-    });
-  });
-  const best = Object.values(win).filter(m => m.n >= 2 && m.sc / m.n > lose.sc / lose.n).sort((a, b) => b.sc / b.n - a.sc / a.n || b.n - a.n)[0];
-  h += best ? '<div class="lvlr"><span class="lvwl W">WIN</span>' + lvChips(best.slots, 'A') + '<span class="lvcnt">이 상대에 <b>' + best.n + '</b>회 중 <b>' + best.sc + '</b>득점</span></div>'
-    : '<div class="lvlr"><span class="lvwl W">WIN</span><span class="lvnone">이 상대 라인업에 더 잘 된 우리 라인업 기록이 아직 없어요.</span></div>';
-  h += '<span class="lvsub">LOSE = 이번 경기 우리 공격이 막힌 상대 4명 · WIN = ' + (G.tour ? '대회 기준' : '이 경기 기준') + ' 그 상대에 가장 잘 된 우리 4명</span>';
-  if (lose.n < SMALL) h += '<span class="lvtag">표본 적음 (n&lt;10)</span>';
-  return h + '</section>';
-}
-function lvPred(hi) {   // 상대가 타임아웃 뒤·피리어드 시작에 꺼낸 라인업 (같은 대회)
-  const cnt = {}; let N = 0;
-  lvGames().forEach(g => {
-    const q = lvSide(g, 'B'); if (!q) return;
-    const ann = g === G ? annotate() : withGame(g, annotate);
-    const ev = g.events, take = i => { if (i < 0 || !ann[i]) return; const c = ann[i].court[q]; if (!c || c.length < 4) return; const k = lvKey(g, q, c); const m = cnt[k] || (cnt[k] = { n: 0, slots: lvSlots(g, q, c) }); m.n++; N++; };
-    let lastP = 0;
-    ev.forEach((e, i) => {
-      if (e.res !== 'tout' && e.res !== 'sub' && e.period !== lastP) { lastP = e.period; take(i); }
-      if (isBenchTO(e)) { let j = i + 1; while (j < ev.length && (ev[j].res === 'tout' || ev[j].res === 'sub')) j++; if (j < ev.length && ev[j].period === e.period) take(j); }
-    });
-  });
-  const top = Object.values(cnt).sort((a, b) => b.n - a.n).slice(0, 3);
-  let h = '<section class="lvc' + (N < SMALL ? ' low' : '') + (hi ? ' hi' : '') + '"><div class="lvh">예상 라인업 <small>' + (G.tour ? '대회 내' : '이 경기') + ' 타임아웃 후·피리어드 시작 ' + N + '회</small></div>';
-  if (!top.length) return h + '<p class="lvnone">아직 기록이 없어요.</p></section>';
-  h += top.map(m => '<div class="lvlr">' + lvChips(m.slots, 'B') + '<span class="lvcnt"><b>' + N + '</b>회 중 <b>' + m.n + '</b>회</span></div>').join('');
-  if (N < SMALL) h += '<span class="lvtag">표본 적음 (n&lt;10)</span>';
-  return h + '</section>';
-}
-function reportLive(S, s) {
-  const last = G.events.slice().reverse().find(e => !FIX[e.res] && e.res !== 'sub');
-  const tout = last && isBenchTO(last) ? last.pteam : null;
-  const who = tout ? '<span class="lvwho ' + tout + '"><i></i>' + esc(G.teams[tout].name) + ' 타임아웃</span>' : '<span class="lvwho"><i></i>LIVE</span>';
-  let ti = -1; G.events.forEach((e, i) => { if (e.period === G.period && S.ts[i] && S.ts[i].t != null) ti = i; });
-  const band = '<div class="lvband"><span class="sc">' + esc(G.teams.A.name) + ' <b>' + s.A + ' : ' + s.B + '</b> ' + esc(G.teams.B.name) + '</span>' +
-    '<span class="pp"><b>' + pShort(G.period) + '</b>' + (ti >= 0 ? ' ' + fmt(S.ts[ti].t) : '') + ' <small>기록 기준</small></span>' + who + '<button class="lvlink' + (ui.lvg ? ' on' : '') + '" data-lvg="1">' + (ui.lvg ? '◀ 라이브' : '그래프·출전') + '</button>' + viewBadge() + '</div>';
-  if (ui.lvg) {
-    if (ui.fpLive == null) ui.fpLive = G.period;
-    const fb = flowBlock(S, 'fpLive');
-    return '<div class="lv">' + band + '<div class="lvgraph"><section class="lvc"><div class="lvh">경기 흐름 ' + fb.seg + '</div>' + fb.svg + '</section>' +
-      '<div class="lvpt">' + ['A', 'B'].map(t => '<section class="lvc"><div class="lvh">출전 시간 <small>' + esc(G.teams[t].name) + '</small></div>' + playBlock(S, t) + '</section>').join('') + '</div></div></div>';
+  const box = $('#reportView'), tour = ui.rmode === 'tour' && !VIEW;
+  if (!$('#rep')) {
+    box.innerHTML = '<iframe id="rep" src="report.html?v=1" title="리포트"></iframe><div id="repTour"></div>';
+    $('#rep').addEventListener('load', () => { if (ui.tab === 'report') renderReport(); });
   }
-  return '<div class="lv">' + band + '<div class="lvgrid">' +
-    '<div class="lvside A">' + esc(G.teams.A.name) + '</div>' + lvRecent(S, 'A') + lvTov(S, 'A') + lvLineup(S) +
-    '<div class="lvside B">' + esc(G.teams.B.name) + '</div>' + lvRecent(S, 'B') + lvTov(S, 'B') + lvPred(tout === 'B') + '</div></div>';
+  const fr = $('#rep'), w = fr.contentWindow;
+  fr.hidden = tour; $('#repTour').hidden = !tour;
+  if (tour) {
+    if (w.REP) w.REP.stop();
+    const seg = '<div class="seg">' + [['live', '라이브'], ['post', '경기 결과'], ['list', '장면 목록'], ['tour', '대회']].map(([k, l]) => '<button data-rmode="' + k + '" class="' + (ui.rmode === k ? 'on' : '') + '">' + l + '</button>').join('') + '</div>';
+    $('#repTour').innerHTML = '<div class="rWrap"><div class="rHead">' + seg + '<span class="rTitle">대회 통계 · 우리 팀·상대 모두 같은 표</span></div>' + reportTour() + '</div>'; return;
+  }
+  if (w.REP) w.REP.set(repData(ui.rmode), ui.rmode);
 }
 function teamCounts(S, s, t) {   // 팀 비교 표 숫자 (경기 리포트·대회 통계 같이 씀)
   const ev = G.events.filter(e => e.team === t);
@@ -1393,101 +1157,7 @@ function teamCounts(S, s, t) {   // 팀 비교 표 숫자 (경기 리포트·대
     e1: errK(KINDS.err[0]), e2: errK(KINDS.err[1]), e3: errK(KINDS.err[2]), e4: ev.filter(e => e.res === 'err' && (!e.kind || e.kind === '기타')).length,
     df: G.events.filter(e => e.res === 'dfoul' && e.pteam === t).length };
 }
-function reportPost(S, s) {
-  const T = ui.rteam;
-  const fb = flowBlock(S, 'fpPost');
-  let h = '<section class="rsec"><h3>경기 흐름 ' + fb.seg + '</h3>' + fb.svg + '</section>';
-  const a = teamCounts(S, s, 'A'), b = teamCounts(S, s, 'B');
-  const row = (lbl, x, y, sub) => '<tr' + (sub ? ' class="sub"' : '') + '><td>' + lbl + '</td><td class="mono">' + x + '</td><td class="mono">' + y + '</td></tr>';
-  h += '<div class="rgrid"><section class="rsec"><h3>팀 비교</h3><table class="rt"><tr><th></th><th>' + esc(G.teams.A.name) + '</th><th>' + esc(G.teams.B.name) + '</th></tr>' +
-    row('공격 수', a.n, b.n) + row('득점', a.sc, b.sc) + row('득점률', pct(a.sc, a.n), pct(b.sc, b.n)) + row('턴오버', a.to, b.to) + row('실책', a.err, b.err) +
-    row('ㄴ 패스 미스(던짐)', a.e1, b.e1, 1) + row('ㄴ 패스 미스(받음)', a.e2, b.e2, 1) + row('ㄴ 볼커버 미스', a.e3, b.e3, 1) + row('ㄴ 기타·미분류', a.e4, b.e4, 1) +
-    row('수비파울', a.df, b.df) + '</table></section>';
-  h += '<section class="rsec"><h3>추가 지표 <span class="seg sm">' + ['A', 'B'].map(t => '<button data-rteam="' + t + '" class="' + (T === t ? 'on' : '') + '">' + esc(G.teams[t].name) + '</button>').join('') + '</span></h3>' + extraMetrics(T) + '</section></div>';
-  const lu = lineupStats(S, T).sort((x, y) => y.n - x.n);
-  h += '<section class="rsec"><h3>라인업 <small>' + esc(G.teams[T].name) + ' · 실수 차이 = 100공격당(상대 실수 − 우리 실수)</small></h3>' +
-    (lu.length ? '<div class="tscroll"><table class="rt"><tr><th>4명</th><th>등급 합</th><th>공격 수</th><th>실수 차이/100</th><th>득실</th></tr>' +
-      lu.map(m => { const sum = m.k.split(',').reduce((z, i) => z + (pl(T, +i) ? pl(T, +i).cls : 0), 0); return '<tr class="' + (m.n < SMALL ? 'small' : '') + '"><td class="mono">' + esc(lineupName(T, m.k)) + '</td><td class="mono">' + f1(sum) + '</td><td class="mono">' + m.n + '공격</td><td class="mono ' + (m.per >= 0 ? 'pos' : 'neg') + '">' + sgn(m.per) + '</td><td class="mono">' + m.pts + '−' + m.ptsOpp + '</td></tr>'; }).join('') + '</table></div>'
-      : '<p class="rnone">기록이 없어요.</p>') + '</section>';
-  h += '<section class="rsec"><h3>출전 시간 <small>' + esc(G.teams[T].name) + ' · 라인업·선수별 뛴 시간과 비중</small></h3>' + playBlock(S, T) + '</section>';
-  h += '<div class="rgrid wideL"><section class="rsec"><h3>패스 연결 <small>' + esc(G.teams[T].name) + ' · 선 굵기=횟수 · 빨강=그 연결 실책</small></h3>' + passNet(T) + '</section>';
-  h += '<section class="rsec"><h3>선수 <small>' + esc(G.teams[T].name) + ' · 코트 위 실수 차이 = 뛸 때 100공격당</small></h3>' + playerTable(S, T) + '</section></div>';
-  h += '<div class="rgrid"><section class="rsec"><h3>패스 패턴 <small>' + esc(G.teams[T].name) + ' · 라인업별 1번 옵션(첫 패스 제일 많이 받은 선수, 추정)</small></h3>' + passPattern(S, T) + '</section>';
-  h += '<section class="rsec"><h3>벤치 타임아웃 전후 <small>양 팀 · 타임아웃 직전 5 공격 → 직후 5 공격 득점</small></h3>' + toutTable(S) + '</section></div>';
-  h += '<p class="hint">회색 = 표본이 적은 칸(' + SMALL + '공격 미만). 공격 1회 = 득점·턴오버·실책으로 끝난 공격. 헬드볼 공격 유지·공격 수정 줄은 통계에서 빠져요.</p>';
-  return h;
-}
-/* 패스 패턴 (11-27 대표 설명): 인바운드 첫 패스 = 1번 옵션, 막히면 2·4번. 라인업별로 첫 패스 제일 많이 받은 선수를 1번 옵션으로 추정 → 1번에게 갔을 때 vs 다른 선수에게 갔을 때 득점 비교 */
-function passPattern(S, t) {
-  const lu = {};
-  S.P.forEach(x => {
-    const e = x.e;
-    if (x.off !== t || !e.pm || !e.pass || e.pass.length < 2) return;
-    const k = t === 'A' ? x.kA : x.kB;
-    (lu[k] || (lu[k] = { k, list: [] })).list.push(e);
-  });
-  const rows = Object.values(lu).sort((a, b) => b.list.length - a.list.length);
-  if (!rows.length) return '<p class="rnone">패스 라인으로 기록한 공격(첫 패스까지)이 없어요.</p>';
-  const sc = L => L.filter(e => e.res === 'score').length;
-  const frac = (L) => (L.length ? '<b class="mono">' + sc(L) + '/' + L.length + '</b> <span class="dim">' + pct(sc(L), L.length) + '</span>' : '<span class="dim">—</span>');
-  let tot1 = [], tot2 = [];
-  const body = rows.map(m => {
-    const fr = {}; m.list.forEach(e => { fr[e.pass[1]] = (fr[e.pass[1]] || 0) + 1; });
-    const opt = +Object.entries(fr).sort((a, b) => b[1] - a[1])[0][0];
-    const a = m.list.filter(e => e.pass[1] === opt), b = m.list.filter(e => e.pass[1] !== opt);
-    tot1 = tot1.concat(a); tot2 = tot2.concat(b);
-    return '<tr class="' + (m.list.length < SMALL ? 'small' : '') + '"><td class="mono">' + esc(lineupName(t, m.k)) + '</td><td><b class="mono">#' + esc(no(t, opt)) + '</b> <span class="dim">' + pct(a.length, m.list.length) + '</span></td><td>' + frac(a) + '</td><td>' + frac(b) + '</td></tr>';
-  }).join('');
-  let h = '<div class="tscroll"><table class="rt pt"><tr><th>4명</th><th>1번 옵션 (첫 패스 비중)</th><th>1번에게 → 득점</th><th>다른 선수에게 → 득점</th></tr>' + body + '</table></div>';
-  h += '<p class="rline">합계: 1번에게 갔을 때 ' + frac(tot1) + ' · 1번이 막혔을 때 ' + frac(tot2) + '</p>';
-  return h + '<p class="hint">첫 패스 = 인바운드 다음 받은 선수. 패스 라인 켜고 2명 이상 기록한 공격만. 상대 팀을 고르면 "1번 막으면" 근거로 써요.</p>';
-}
-/* 타임아웃 전후: 타임아웃마다 양 팀의 직전 5 공격 / 직후 5 공격 (피리어드 넘어가도 이어서 셈) */
-function toutTable(S) {
-  const TO = G.events.map((e, i) => ({ e, i })).filter(x => isBenchTO(x.e));
-  if (!TO.length) return '<p class="rnone">벤치 타임아웃 기록이 없어요.</p>';
-  const win = (i, t, dir) => { const L = S.P.filter(x => x.off === t && (dir < 0 ? x.i < i : x.i > i)); return dir < 0 ? L.slice(-5) : L.slice(0, 5); };
-  const g = L => L.filter(x => x.e.res === 'score').length;
-  const dots = L => '<span class="tods">' + L.map(x => '<i class="' + (x.e.res === 'score' ? 'G' : 'R') + '"></i>').join('') + '</span>';
-  const cell = (i, t) => { const b = win(i, t, -1), a = win(i, t, 1); return '<td class="tocell"><b class="mono">' + g(b) + '/' + b.length + '</b> → <b class="mono">' + g(a) + '/' + a.length + '</b><div class="todl">' + dots(b) + '<span class="tosep"></span>' + dots(a) + '</div></td>'; };
-  const sum = { A: [0, 0, 0, 0], B: [0, 0, 0, 0] };   // 부른 팀 기준 [전 득점, 전 공격, 후 득점, 후 공격]
-  const body = TO.map(({ e, i }) => {
-    const c = e.pteam, o = other(c), b = win(i, c, -1), a = win(i, c, 1);
-    const z = sum[c]; z[0] += g(b); z[1] += b.length; z[2] += g(a); z[3] += a.length;
-    let j = i; while (j > 0 && !(S.ts[j] && S.ts[j].t != null)) j--;
-    const when = pShort(e.period) + (S.ts[j] && S.ts[j].t != null ? ' ' + fmt(S.ts[j].t) : '');
-    return '<tr><td class="mono">' + when + '</td><td><span class="todot ' + c + '"></span>' + esc(G.teams[c].name) + '</td>' + cell(i, c) + cell(i, o) + '</tr>';
-  }).join('');
-  let h = '<div class="tscroll"><table class="rt pt"><tr><th>시점</th><th>부른 팀</th><th>부른 팀 득점</th><th>상대 득점</th></tr>' + body + '</table></div>';
-  h += ['A', 'B'].filter(t => sum[t][1] || sum[t][3]).map(t => { const z = sum[t]; return '<p class="rline">' + esc(G.teams[t].name) + ' 타임아웃 뒤: 득점률 <b class="mono">' + pct(z[0], z[1]) + '</b> → <b class="mono">' + pct(z[2], z[3]) + '</b></p>'; }).join('');
-  return h + '<p class="hint">초록 = 득점, 빨강 = 턴오버·실책. 시점은 타임아웃 직전 기록의 경기 시간.</p>';
-}
 function pmEnds(t) { return G.events.filter(e => ENDS.includes(e.res) && e.team === t && e.pm && e.pass && e.pass.length); }
-function extraMetrics(t) {
-  const L = pmEnds(t);
-  if (!L.length) return '<p class="rnone">패스 라인으로 기록한 공격이 없어요 (패스 라인 끈 기록은 빠져요).</p>';
-  const bk = [0, 1, 2, 3].map(k => ({ k, n: 0, sc: 0 }));
-  L.forEach(e => { const b = bk[Math.min(3, e.pass.length - 1)]; b.n++; if (e.res === 'score') b.sc++; });
-  const fast = bk[0].n + bk[1].n;
-  const sp = { no: { n: 0, sc: 0 }, yes: { n: 0, sc: 0 } };   // 중간에 안 끊긴 공격 / 파울·타임아웃·헬드볼로 끊겼다 이어진 공격
-  G.events.forEach((e, i) => { if (!ENDS.includes(e.res) || e.team !== t) return; const b = sp[possCuts(i, t).some(c => c.res !== 'sub') ? 'yes' : 'no']; b.n++; if (e.res === 'score') b.sc++; });
-  let h = !sp.yes.n ? '' : '<table class="rt"><tr><th>공격 흐름</th><th>득점률</th><th>공격</th></tr>' + [['한 번에 끝남', sp.no], ['끊겼다 이어짐', sp.yes]].map(([k, b]) => '<tr class="' + (b.n < SMALL ? 'small' : '') + '"><td>' + k + '</td><td class="mono">' + pct(b.sc, b.n) + '</td><td class="mono">' + b.n + '공격</td></tr>').join('') + '</table><p class="hint">끊김 = 수비파울·타임아웃·헬드볼. 아래 패스 숫자는 마지막 인바운드부터 끝까지만 세요 (끊기기 전 패스는 섞지 않음).</p>';
-  h += '<table class="rt"><tr><th>패스 수</th><th>득점률</th><th>공격</th></tr>' + bk.map(b => '<tr class="' + (b.n < SMALL ? 'small' : '') + '"><td>' + (b.k === 3 ? '3+' : b.k) + '</td><td class="mono">' + pct(b.sc, b.n) + '</td><td class="mono">' + b.n + '공격</td></tr>').join('') + '</table>';
-  h += '<p class="rline">속공 비율(0~1패스) <b class="mono">' + pct(fast, L.length) + '</b> <span>(' + L.length + '공격)</span></p>';
-  const g = { 하이: 0, 미드: 0, 로우: 0 }; let all = 0;
-  L.forEach(e => e.pass.forEach(i => { const p = pl(t, i); if (p) { g[grp(p.cls)]++; all++; } }));
-  h += '<p class="rline">터치 비중 ' + Object.keys(g).map(k => k + ' <b class="mono">' + pct(g[k], all) + '</b>').join(' · ') + '</p>';
-  const ib = {}, fr = {};
-  L.forEach(e => {
-    const m = ib[e.pass[0]] || (ib[e.pass[0]] = { n: 0, ok: 0 });
-    m.n++; if (e.pass.length >= 2 || e.res === 'score') m.ok++;
-    if (e.pass.length >= 2) { const r = fr[e.pass[1]] || (fr[e.pass[1]] = { n: 0, sc: 0 }); r.n++; if (e.res === 'score') r.sc++; }
-  });
-  h += '<table class="rt"><tr><th>인바운더</th><th>성공률</th><th>시도</th></tr>' + Object.entries(ib).sort((a, b) => b[1].n - a[1].n).map(([i, m]) => '<tr class="' + (m.n < 5 ? 'small' : '') + '"><td>' + esc(who(t, +i)) + '</td><td class="mono">' + pct(m.ok, m.n) + '</td><td class="mono">' + m.n + '</td></tr>').join('') + '</table>';
-  h += '<table class="rt"><tr><th>첫 수신자</th><th>그 공격 득점률</th><th>횟수</th></tr>' + Object.entries(fr).sort((a, b) => b[1].n - a[1].n).map(([i, m]) => '<tr class="' + (m.n < 5 ? 'small' : '') + '"><td>' + esc(who(t, +i)) + '</td><td class="mono">' + pct(m.sc, m.n) + '</td><td class="mono">' + m.n + '</td></tr>').join('') + '</table>';
-  h += '<p class="hint">인바운드 성공 = 첫 패스가 이어짐(또는 인바운더가 바로 득점).</p>';
-  return h;
-}
 function passNet(t) {
   const L = pmEnds(t);
   const edges = {}, nodes = {};
@@ -1539,16 +1209,6 @@ function playerData(S, t) {      // 선수별 숫자 (경기 리포트·대회 �
       thr: errs.filter(e => e.kind === KINDS.err[0]).length, rec: errs.filter(e => e.kind === KINDS.err[1]).length,
       tos: mine.filter(e => e.res === 'to').length, n: on.length, nOff: on.filter(x => x.off === t).length, own, opp, per: on.length ? (opp - own) / on.length * 100 : null };
   }).filter(d => d.n || d.touch || d.goals || d.err || d.tos);
-}
-function playerTable(S, t) {
-  const data = playerData(S, t);
-  if (!data.length) return '<p class="rnone">기록이 없어요.</p>';
-  data.sort((a, b) => b.n - a.n);
-  return '<div class="tscroll"><table class="rt pt"><tr><th>선수</th><th>구분</th><th>터치</th><th>어시</th><th>득점</th><th>실책<br><small>던짐/받음</small></th><th>턴오버</th><th>기여도</th><th>코트 위<br><small>실수 차이</small></th></tr>' +
-    data.map(d => '<tr><td>' + esc(who(t, d.i)) + '</td><td>' + grp(d.p.cls) + ' <span class="mono dim">' + f1(d.p.cls) + '</span></td><td class="mono">' + d.touch + '</td><td class="mono">' + d.ast + '</td><td class="mono">' + d.goals + '</td>' +
-      '<td class="mono">' + d.err + ' <span class="dim">(' + d.thr + '/' + d.rec + ')</span></td><td class="mono">' + d.tos + '</td><td class="mono">' + (Math.round(d.contrib * 10) / 10) + '</td>' +
-      '<td class="mono ' + (d.n < SMALL ? 'small' : (d.per >= 0 ? 'pos' : 'neg')) + '">' + (d.per == null ? '—' : sgn(d.per)) + ' <span class="dim">' + d.n + '공격</span></td></tr>').join('') + '</table></div>' +
-    '<p class="hint">터치·어시·기여도는 패스 라인으로 기록한 공격만. 기여도 = 득점 공격에서 공 만진 선수에게 1/n.</p>';
 }
 
 /* ══════════ 대회 통계 ══════════
@@ -2280,7 +1940,7 @@ function libClick(d) {
 function tableRows() {   // 정리된 표: 1줄 = 이벤트 (공격 수정·헬드볼 유지 줄은 빠짐)
   const ann = annotate(), ts = estTimes();
   const head = ['대회', '게임', '부', '날짜', '경기', '피리어드', '게임시간', '시간구분', '공격팀', '결과', '종류', '선수팀', '선수번호', '이름', '패스라인', '인바운드',
-    'A코트1', 'A코트2', 'A코트3', 'A코트4', 'B코트1', 'B코트2', 'B코트3', 'B코트4', '공격번호', '토막', '공격끝'];
+    'A코트1', 'A코트2', 'A코트3', 'A코트4', 'B코트1', 'B코트2', 'B코트3', 'B코트4', '공격번호', '토막', '공격끝', '수비행동', '막은선수', '컷'];
   const gname = G.name || (G.teams.A.name + ' vs ' + G.teams.B.name);
   const tname = G.tour && tourById(G.tour) ? tourById(G.tour).name : '';
   const rows = [head];
@@ -2293,7 +1953,7 @@ function tableRows() {   // 정리된 표: 1줄 = 이벤트 (공격 수정·헬�
     const kind = e.res === 'sub' ? '#' + no(e.pteam, e.subOut) + '→#' + no(e.pteam, e.subIn) : (e.kind || (e.res === 'tout' ? '벤치' : ''));
     rows.push([tname, G.gno || '', G.div || '', G.date, gname, pLabel(e.period), fmt(ts[i].t), ts[i].est ? '추정' : '입력', G.teams[e.team].name, RES[e.res], kind, e.res === 'tout' && e.pidx == null && !isBenchTO(e) ? '' : G.teams[e.pteam].name,
       e.pidx != null ? no(e.pteam, e.pidx) : '', e.pidx != null ? nm(e.pteam, e.pidx) : '', pass.join('>'), e.pm && pass.length ? pass[0] : '']
-      .concat(ann[i].court.A.map(ix => no('A', ix)), ann[i].court.B.map(ix => no('B', ix)), [num, part, end ? 'O' : '']));
+      .concat(ann[i].court.A.map(ix => no('A', ix)), ann[i].court.B.map(ix => no('B', ix)), [num, part, end ? 'O' : '', e.by ? e.by.k : e.res === 'tip' ? '쳐내기' : '', e.by && e.by.i != null ? no(other(e.team), e.by.i) : '', e.cut != null ? e.cut + 1 : '']));
   });
   return rows;
 }
@@ -2515,9 +2175,8 @@ document.addEventListener('click', e => {
     return;
   }
   if (d.filt) { ui.filterAll = !ui.filterAll; renderLog(); return; }
-  if (d.tab) { ui.tab = d.tab; render(); return; }
+  if (d.tab) { const f = $('#rep'); if (f && f.contentWindow.REP) f.contentWindow.REP.stop(); ui.tab = d.tab; render(); return; }
   if (d.live === 'open') { openLive(); return; }
-  if (d.lvg) { ui.lvg = !ui.lvg; renderReport(); return; }
   if (d.fp) { const [k, q] = d.fp.split(':'); ui[k] = +q; renderReport(); return; }
   if (d.rmode) { ui.rmode = d.rmode; renderReport(); return; }
   if (d.rteam) { ui.rteam = d.rteam; renderReport(); return; }
@@ -2770,10 +2429,8 @@ async function viewPoll() {
   if (!ui.modal) render();
   setTimeout(viewPoll, document.hidden ? 30000 : 5000);   // 5초마다 (화면 꺼짐·다른 앱이면 30초) — 무료 읽기 한도 아끼기
 }
-function viewBadge() {
-  if (!VIEW) return '<button class="lvlink' + (G.live && G.live.on ? (LV.err ? ' bad' : ' on') : '') + '" data-live="open">리포트 공유' + (G.live && G.live.on ? ' 중' : '') + '</button>';
-  const s = LV.gone ? '방이 닫혔어요 (기록원이 껐거나 30일 지남)' : LV.err ? '연결 안 됨 · ' + LV.err : LV.viewAt ? '보기 전용 · ' + new Date(LV.viewAt).toLocaleTimeString() + ' 확인' : '불러오는 중…';
-  return '<span class="lvview' + (LV.gone || LV.err ? ' bad' : '') + '">' + esc(s) + '</span>';
+function viewNote() {
+  return LV.gone ? '방이 닫혔어요 (기록원이 껐거나 30일 지남)' : LV.err ? '연결 안 됨 · ' + LV.err : LV.viewAt ? '보기 전용 · ' + new Date(LV.viewAt).toLocaleTimeString() + ' 확인' : '불러오는 중…';
 }
 if (VIEW) document.addEventListener('keydown', e => { if (!ui.modal) e.stopImmediatePropagation(); }, true);
 
