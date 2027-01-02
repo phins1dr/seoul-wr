@@ -1,5 +1,5 @@
 /* 오프라인용: 앱 파일은 네트워크 먼저(고친 게 바로 반영), 안 되면 저장본. 글꼴은 저장본 먼저. */
-const CACHE = 'wr10-v52';
+const CACHE = 'wr10-v53';
 const ASSETS = ['./', './index.html', './app.html', './video.html', './style.css?v=31', './app.js?v=36', './report.html?v=1', './rec.css?v=c0af8a82', './rec.js?v=9af2de5b', './manifest.webmanifest', './icon.svg', './img/icon-192.png', './img/input.webp', './img/report.webp?v=2', './img/phone.webp?v=2'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));

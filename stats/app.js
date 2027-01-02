@@ -1145,8 +1145,8 @@ function renderReport() {
   fr.hidden = tour; $('#repTour').hidden = !tour;
   if (tour) {
     if (w.REP) w.REP.stop();
-    const seg = '<div class="seg">' + [['live', '라이브'], ['post', '경기 결과'], ['list', '장면 목록'], ['tour', '대회']].map(([k, l]) => '<button data-rmode="' + k + '" class="' + (ui.rmode === k ? 'on' : '') + '">' + l + '</button>').join('') + '</div>';
-    $('#repTour').innerHTML = '<div class="rWrap"><div class="rHead">' + seg + '<span class="rTitle">대회 통계 · 우리 팀·상대 모두 같은 표</span></div>' + reportTour() + '</div>'; return;
+    const seg = '<div class="tTabs">' + [['live', '라이브'], ['post', '경기 결과'], ['list', '장면 목록'], ['tour', '대회']].map(([k, l]) => '<button data-rmode="' + k + '" class="' + (ui.rmode === k ? 'on' : '') + '">' + l + '</button>').join('') + '</div>';
+    $('#repTour').innerHTML = '<div class="tBar">' + seg + '</div><div class="rWrap">' + reportTour() + '</div>'; return;
   }
   if (w.REP) w.REP.set(repData(ui.rmode), ui.rmode);
 }
@@ -1248,10 +1248,12 @@ function tourCalc(games, focus) {
 }
 const per100 = (a, n) => (n ? Math.round(a / n * 1000) / 10 : '');
 function tpInfo(tid, pid, slot) { const tm = teamById(tid); const p = (tm && tm.players.find(x => x.id === pid)) || slot || { no: '?', name: '', cls: 0 }; return p; }
-function rowsTable(rows, opt) {   // rows[0] = 머리줄. opt.cls(i) = 줄 class, opt.btn(i) = 첫 칸 버튼
-  opt = opt || {};
-  return '<div class="tscroll"><table class="rt pt"><tr>' + rows[0].map(h => '<th>' + esc(h) + '</th>').join('') + '</tr>' +
-    rows.slice(1).map((r, i) => '<tr class="' + (opt.cls ? opt.cls(i) : '') + '">' + r.map((v, k) => '<td' + (k && typeof v === 'number' ? ' class="mono"' : '') + '>' + (k === 0 && opt.btn ? opt.btn(i, v) : esc(v)) + '</td>').join('') + '</tr>').join('') + '</table></div>';
+const tHeat = (c, v) => { const m = c === 'g' ? [110, 175, 170] : [212, 128, 138]; v = Math.max(0, Math.min(1, v || 0)); return 'background:rgb(' + m.map(x => Math.round(255 + (x - 255) * v)) + ')'; };   // 리포트 선수 표와 같은 색
+const tChip = (t, p) => '<span class="tn ' + t + '"><i>' + esc(p.no) + '</i><small>' + esc(f1(p.cls)) + '</small></span>';
+function rowsTable(rows, opt) {   // rows[0] = 머리줄. opt.cls(i) = 줄 class, opt.cell(i, k, v) = 칸 내용(없으면 글자 그대로), opt.heat(i, k, v) = 칸 색, opt.skip = 화면에서 뺄 칸(복사·CSV에는 있음)
+  opt = opt || {}; const see = (x, k) => !(opt.skip || []).includes(k), cell = (i, k, v) => (opt.cell && opt.cell(i, k, v)) || esc(v);
+  return '<div class="tscroll"><table class="rt pt"><tr>' + rows[0].filter(see).map(h => '<th>' + esc(h) + '</th>').join('') + '</tr>' +
+    rows.slice(1).map((r, i) => '<tr class="' + (opt.cls ? opt.cls(i) : '') + '">' + r.map((v, k) => (see(v, k) ? '<td class="' + (k ? 'mono' : '') + (v === 0 ? ' z' : '') + '"' + (opt.heat && v ? ' style="' + (opt.heat(i, k, v) || '') + '"' : '') + '>' + cell(i, k, v) + '</td>' : '')).join('') + '</tr>').join('') + '</table></div>';
 }
 function tcBlock(id, rows, fname) {
   const tn = (tourById(TV.tour) || {}).name || '', dv = TV.div || '전체';
@@ -1273,27 +1275,31 @@ function reportTour() {
     '<small>' + [tour.start ? tour.start + (tour.end && tour.end !== tour.start ? ' ~ ' + tour.end : '') : '', tour.place, '기록 있는 경기 ' + games.length + '개'].filter(Boolean).map(esc).join(' · ') + '</small></div></section>';
   if (!games.length) return h + '<section class="rsec"><p class="rnone">이 대회' + (TV.div ? ' ' + esc(TV.div) + '부' : '') + '에 기록한 경기가 없어요.</p></section>';
   const pre = shortTour(tour) + (TV.div ? '_' + TV.div : '');
-  const all = tourCalc(games, null);
+  const all = tourCalc(games, null), tc = id => (G.teams.A.id === id ? 'A' : G.teams.B.id === id ? 'B' : '');   // 지금 경기의 두 팀은 리포트와 같은 팀 색
   const teams = Object.values(all.T).sort((a, b) => b.w - a.w || (b.pf - b.pa) - (a.pf - a.pa) || a.name.localeCompare(b.name));
   if (!all.T[TV.team]) TV.team = all.T[G.teams.A.id] ? G.teams.A.id : teams[0].id;
   const tRows = [['팀', '경기', '승', '패', '무', '득점', '실점', '공격 수', '턴오버', '실책', '수비파울', '100공격당 실수', '득점률']]
     .concat(teams.map(r => [r.name, r.g, r.w, r.l, r.d, r.pf, r.pa, r.n, r.to, r.err, r.df, per100(r.to + r.err, r.n), r.n ? Math.round(r.pf / r.n * 100) + '%' : '']));
   h += '<section class="rsec"><h3>팀 <small>이 대회 기록한 경기 전부 합산 · 팀 이름을 누르면 아래에 그 팀 자세히</small>' + tcBlock('team', tRows, pre + '_팀') + '</h3>' +
-    rowsTable(tRows, { cls: i => (teams[i].id === TV.team ? 'pick' : ''), btn: (i, v) => '<button class="tTeamBtn" data-rtteam="' + teams[i].id + '">' + esc(v) + '</button>' }) + '</section>';
+    rowsTable(tRows, { cls: i => (teams[i].id === TV.team ? 'pick' : ''), cell: (i, k, v) => (k ? '' : '<button class="tTeamBtn ' + tc(teams[i].id) + '" data-rtteam="' + teams[i].id + '">' + esc(v) + '</button>') }) + '</section>';
   const F = tourCalc(games, TV.team), fid = TV.team, fname = all.T[fid].name;
   const gl = F.GL.sort((a, b) => gnoNum(a.g.gno) - gnoNum(b.g.gno) || String(a.g.date).localeCompare(b.g.date));
-  h += '<section class="rsec"><h3>' + esc(fname) + ' 경기 <small>우리 경기·다른 팀끼리 경기 모두</small></h3><div class="tGames">' +
+  h += '<section class="rsec"><h3><span class="tt ' + tc(fid) + '">' + esc(fname) + '</span> 경기 <small>우리 경기·다른 팀끼리 경기 모두</small></h3><div class="tGames">' +
     gl.map(x => '<span class="tg ' + (x.sf > x.sa ? 'w' : x.sf < x.sa ? 'l' : '') + '"><b>' + esc(x.g.gno || '—') + '</b> ' + (x.g.div ? esc(x.g.div) + ' · ' : '') + 'vs ' + esc(x.opp) + ' <span class="mono">' + x.sf + ':' + x.sa + '</span></span>').join('') + '</div></section>';
   const ps = Object.values(F.P).sort((a, b) => b.n - a.n);
+  const gMax = Math.max(1, ...ps.map(m => m.goals));
   const pRows = [['선수', '등급', '출전', '코트 위 공격', '득점', '턴오버', '실책', '100공격당 실수', '코트 위 실수 차이/100', '기여도']]
     .concat(ps.map(m => { const p = tpInfo(fid, m.pid, m.slot); return ['#' + p.no + (p.name ? ' ' + p.name : ''), m.cls.length ? m.cls.map(f1).join(' / ') : f1(p.cls), m.gp, m.nOff, m.goals, m.tos, m.err, per100(m.tos + m.err, m.nOff), m.n ? sgn((m.opp - m.own) / m.n * 100) : '', Math.round(m.contrib * 10) / 10]; }));
   h += '<section class="rsec"><h3>선수 <small>' + esc(fname) + ' · 100공격당 실수 = 본인 턴오버+실책 ÷ 뛸 때 우리 공격 · 실수 차이 = 뛸 때 (상대 실수 − 우리 실수)/100공격</small>' + tcBlock('player', pRows, pre + '_' + fname + '_선수') + '</h3>' +
-    rowsTable(pRows, { cls: i => (ps[i].n < SMALL ? 'small' : '') }) + '</section>';
+    rowsTable(pRows, { skip: [1], cls: i => (ps[i].n < SMALL ? 'small' : ''), heat: (i, k, v) => (k === 4 ? tHeat('g', v / gMax) : k === 5 || k === 6 ? tHeat('r', v / (5 * ps[i].gp)) : ''),
+      cell: (i, k) => { if (k) return ''; const p = tpInfo(fid, ps[i].pid, ps[i].slot); return tChip(tc(fid), p) + (p.name ? '<b class="tnm">' + esc(p.name) + '</b>' : ''); } }) + '</section>';
   const lu = Object.values(F.L).sort((a, b) => b.n - a.n);
   const lRows = [['4명', '등급 합', '공격 수', '실수 차이/100', '득실']]
     .concat(lu.map(m => { const pp = m.pids.map(id => tpInfo(fid, id)); return [pp.map(p => '#' + p.no).join(' '), m.sums.map(f1).join(' / '), m.n, sgn(m.n ? (m.opp - m.own) / m.n * 100 : 0), m.pts + '−' + m.ptsOpp]; }));
   h += '<section class="rsec"><h3>라인업 <small>' + esc(fname) + ' · 공격 수 = 그 4명이 뛸 때 양 팀 공격 전부</small>' + tcBlock('lineup', lRows, pre + '_' + fname + '_라인업') + '</h3>' +
-    rowsTable(lRows, { cls: i => (lu[i].n < SMALL ? 'small' : '') }) + '</section>';
+    rowsTable(lRows, { cls: i => (lu[i].n < SMALL ? 'small' : ''), cell: (i, k, v) => {
+      if (!k) return lu[i].pids.map(id => tpInfo(fid, id)).sort((a, b) => b.cls - a.cls || a.no - b.no).map(p => tChip(tc(fid), p)).join('');
+      if (k === 4) { const d = lu[i].pts - lu[i].ptsOpp; return '<span class="tpm ' + (d > 0 ? 'g' : d < 0 ? 'r' : '') + '">' + (d > 0 ? '+' : '') + d + '</span><small>' + esc(v) + '</small>'; } } }) + '</section>';
   h += '<p class="hint">회색 = 표본이 적은 칸(' + SMALL + '공격 미만). 승패는 저장된 점수 기준(끝나지 않은 경기도 들어가요). 복사·CSV 맨 앞에 대회·부 칸이 붙어요.</p>';
   return h;
 }

@@ -962,3 +962,38 @@ body.viewer #top{display:none!important}
 #reportView{padding:0;overflow:hidden;display:flex;align-items:stretch}#rep{flex:1;width:100%;height:100%;border:0;display:block}#repTour{flex:1;min-width:0;overflow:auto}
 @media (max-width:767px),(orientation:portrait) and (max-width:1100px){#reportView{height:calc(100dvh - var(--toph,92px));flex:none}}
 body.viewer #reportView{height:100dvh}
+
+/* ── 대회 화면: 리포트(report.html)와 같은 디자인 ── */
+#repTour{background:var(--bg);color:var(--ink);font-size:16px;line-height:1.5;word-break:keep-all}
+.tBar{background:var(--ink);color:#fff;padding:6px 12px;position:sticky;top:0;z-index:6}
+.tTabs{display:inline-flex;padding:3px;background:#ffffff22;border-radius:12px}
+.tTabs button{border:0;background:none;color:#fff;min-height:40px;padding:0 12px;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer}
+.tTabs button.on{background:#fff;color:var(--ink)}
+#repTour .rWrap{max-width:1204px;padding:12px;gap:12px}
+#repTour .rsec{background:var(--paper);border-radius:16px;padding:16px}
+#repTour .rsec h3{font-size:19px;line-height:1.3;font-weight:700;margin-bottom:12px}
+#repTour .rsec h3 small{font-size:14px}
+#repTour .tt.A,#repTour .tTeamBtn.A{color:var(--A)}#repTour .tt.B,#repTour .tTeamBtn.B{color:#A8480F}
+#repTour .tourCtl{font-size:16px;font-weight:600}#repTour .tourCtl small{font-size:14px;font-weight:400}
+#repTour .tourCtl select{height:44px;border-radius:10px;font-size:16px;background:#fff}
+#repTour .seg{border-radius:12px;padding:4px}#repTour .seg button{min-height:36px;font-size:15px;border-radius:9px}#repTour .seg button.on{background:var(--paper)}
+#repTour .rt{font-size:17px;border-collapse:separate;border-spacing:2px;margin:0}
+#repTour .rt th{font-size:13px;color:#4A443A;text-align:center;border:0;padding:4px 6px;vertical-align:bottom}
+#repTour .rt td{text-align:center;border:0;border-top:1px solid var(--line2);padding:6px 4px;height:42px;font-weight:700;border-radius:5px}
+#repTour .rt td.mono{font-family:var(--mono)}#repTour .rt td.z{color:#B5AC9A;font-weight:500}
+#repTour .rt th:first-child,#repTour .rt td:first-child{text-align:left;padding-left:8px;position:sticky;left:0;background:var(--paper);z-index:1}
+#repTour .rt tr.pick td{background:#F1ECE1}
+#repTour .rt tr.small td.mono{color:#9A917F;font-weight:500}
+#repTour .rt td small{font:600 13px/1 var(--mono);color:#6B6458;margin-left:6px}
+#repTour .tTeamBtn{font-size:17px;font-weight:700;min-height:32px}
+.tn{display:inline-grid;min-width:38px;margin-right:4px;border-radius:7px;overflow:hidden;border:1px solid #DDD5C6;text-align:center;vertical-align:middle;font-family:var(--mono)}
+.tn i{font:700 16px/1.25 var(--mono);background:#EFEAE0;color:#4A443A}.tn.A i{background:#E1E8F5;color:#22458F}.tn.B i{background:#F5E3D7;color:#8A3A0C}
+#repTour .rt td .tn small{font:700 13px/1.3 var(--mono);margin:0;background:#fff;color:var(--ink)}
+.tnm{font-size:15px;margin-left:4px}
+.tpm{display:inline-block;min-width:46px;padding:3px 8px;border-radius:99px;background:#6B6458;color:#fff;font:700 15px/1.3 var(--mono)}.tpm.g{background:#0F6B6B}.tpm.r{background:#9F1239}
+#repTour .tg{font-size:16px;border-radius:10px;padding:8px 12px;background:#fff;border:1.5px solid #D9D2C3}#repTour .tg .mono{font-weight:700}
+#repTour .tg.w{background:#E7F1F0;border-color:#9CC7C3}#repTour .tg.l{background:#F7E6E9;border-color:#DDA9B2}
+#repTour .mbtn.sm{height:36px;border-radius:10px;font-size:14px;font-weight:600}
+#repTour .hint,#repTour .rnone{font-size:14px;color:var(--muted);margin:0}
+@media (max-width:900px){#repTour .rsec h3 small{order:3;width:100%}#repTour .tcBtns{margin-left:auto}}
+@media (max-width:600px){.tTabs button{padding:0 8px;min-height:44px}#repTour .rWrap{padding:10px}#repTour .rsec{padding:12px}#repTour .rt{font-size:15px}#repTour .rsec h3{font-size:17px}}
